@@ -1,0 +1,2099 @@
+<!doctype html>
+<html lang="en" xmlns:mso="urn:schemas-microsoft-com:office:office" xmlns:msdt="uuid:C2F41010-65B3-11d1-A29F-00AA00C14882">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Text Behind Subject Studio</title>
+<style>
+:root{
+  --bg:#0b0c0e; --panel:#141619; --panel2:#1b1e23; --line:#282c33;
+  --ink:#e8eaed; --dim:#9aa1ab; --dim2:#6b737e;
+  --acc:#ffd60a; --acc2:#4da3ff; --ok:#38d39f; --bad:#ff5b5b;
+  --r:10px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font:13px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  overflow:hidden;
+}
+h1{font-size:14px;margin:0;letter-spacing:-.01em;font-weight:650}
+h1 small{color:var(--dim2);font-weight:400;margin-left:8px;letter-spacing:0}
+
+/* ---------- shell ---------- */
+#app{display:flex;flex-direction:column;height:100%}
+header{
+  display:flex;align-items:center;gap:14px;
+  padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);
+  flex:0 0 auto;
+}
+header .spacer{flex:1}
+#main{flex:1;display:flex;min-height:0}
+
+/* ---------- left rail ---------- */
+#rail{
+  width:318px;flex:0 0 318px;border-right:1px solid var(--line);
+  background:var(--panel);overflow-y:auto;overflow-x:hidden;
+}
+#rail::-webkit-scrollbar{width:10px}
+#rail::-webkit-scrollbar-thumb{background:#2a2f36;border-radius:8px;border:3px solid var(--panel)}
+
+.sec{border-bottom:1px solid var(--line)}
+.sec>summary{
+  list-style:none;cursor:pointer;padding:11px 14px;
+  font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);
+  display:flex;align-items:center;gap:8px;user-select:none;
+}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary:before{content:"▸";color:var(--dim2);font-size:10px;transition:transform .15s}
+.sec[open]>summary:before{transform:rotate(90deg)}
+.sec>summary:hover{color:var(--ink)}
+.sec .body{padding:2px 14px 16px}
+.badge{
+  margin-left:auto;font-size:10px;letter-spacing:0;text-transform:none;
+  padding:1px 7px;border-radius:20px;background:#22262c;color:var(--dim2);
+}
+.badge.on{background:rgba(56,211,159,.15);color:var(--ok)}
+.badge.warn{background:rgba(255,214,10,.15);color:var(--acc)}
+
+.row{display:flex;align-items:center;gap:8px;margin:9px 0}
+.row label{flex:0 0 96px;color:var(--dim);font-size:12px}
+.row.col{flex-direction:column;align-items:stretch;gap:5px}
+.row.col label{flex:none}
+.hint{color:var(--dim2);font-size:11px;line-height:1.45;margin:6px 0 0}
+.hint b{color:var(--dim);font-weight:600}
+
+input[type=text],input[type=number],select,textarea{
+  background:var(--panel2);color:var(--ink);border:1px solid var(--line);
+  border-radius:7px;padding:6px 8px;font:inherit;font-size:12px;width:100%;
+  outline:none;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--acc2)}
+textarea{resize:vertical;min-height:70px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px}
+select{cursor:pointer}
+input[type=range]{width:100%;accent-color:var(--acc);height:18px}
+input[type=color]{
+  width:34px;height:26px;padding:0;border:1px solid var(--line);
+  border-radius:6px;background:var(--panel2);cursor:pointer;flex:0 0 34px
+}
+.val{flex:0 0 46px;text-align:right;color:var(--dim2);font-size:11px;font-variant-numeric:tabular-nums}
+
+button{
+  background:var(--panel2);color:var(--ink);border:1px solid var(--line);
+  border-radius:7px;padding:7px 12px;font:inherit;font-size:12px;cursor:pointer;
+}
+button:hover:not(:disabled){border-color:#3a4048;background:#22262c}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.pri{background:var(--acc);color:#111;border-color:var(--acc);font-weight:650}
+button.pri:hover:not(:disabled){background:#ffe14d}
+button.gho{background:transparent}
+.btnrow{display:flex;gap:7px;flex-wrap:wrap}
+
+.drop{
+  border:1.5px dashed #333942;border-radius:var(--r);padding:16px 12px;text-align:center;
+  color:var(--dim2);cursor:pointer;transition:.15s;font-size:12px;
+}
+.drop:hover,.drop.over{border-color:var(--acc);color:var(--ink);background:rgba(255,214,10,.04)}
+.drop b{display:block;color:var(--ink);font-size:12px;margin-bottom:3px}
+.file{
+  display:flex;align-items:center;gap:7px;margin-top:8px;padding:7px 9px;
+  background:var(--panel2);border-radius:7px;font-size:11px;color:var(--dim);
+  border:1px solid var(--line);
+}
+.file .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:0 0 6px}
+.file .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{
+  padding:4px 9px;border-radius:20px;border:1px solid var(--line);background:var(--panel2);
+  font-size:11px;cursor:pointer;color:var(--dim);
+}
+.chip:hover{border-color:#3a4048;color:var(--ink)}
+.chip.on{background:var(--acc);color:#111;border-color:var(--acc);font-weight:600}
+.sw{display:flex;flex-wrap:wrap;gap:5px}
+.sw i{
+  width:22px;height:22px;border-radius:6px;cursor:pointer;border:2px solid transparent;
+  display:block;
+}
+.sw i.on{border-color:var(--ink)}
+
+/* ---------- stage ---------- */
+#stagewrap{
+  flex:1;display:flex;flex-direction:column;min-width:0;background:#08090a;
+}
+#stagetop{
+  display:flex;align-items:center;gap:10px;padding:8px 14px;
+  border-bottom:1px solid var(--line);background:var(--panel);flex:0 0 auto;
+}
+#stage{
+  flex:1;display:flex;align-items:center;justify-content:center;padding:18px;min-height:0;
+  position:relative;
+}
+#cv{
+  max-width:100%;max-height:100%;background:#000;border-radius:6px;
+  box-shadow:0 8px 40px rgba(0,0,0,.6);
+  background-image:
+    linear-gradient(45deg,#1a1a1a 25%,transparent 25%),
+    linear-gradient(-45deg,#1a1a1a 25%,transparent 25%),
+    linear-gradient(45deg,transparent 75%,#1a1a1a 75%),
+    linear-gradient(-45deg,transparent 75%,#1a1a1a 75%);
+  background-size:18px 18px;
+  background-position:0 0,0 9px,9px -9px,-9px 0;
+}
+#empty{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:8px;color:var(--dim2);pointer-events:none;text-align:center;
+}
+#empty .big{font-size:15px;color:var(--dim)}
+
+#transport{
+  flex:0 0 auto;padding:10px 14px;border-top:1px solid var(--line);background:var(--panel);
+  display:flex;align-items:center;gap:11px;
+}
+#scrub{flex:1}
+#tc{font-variant-numeric:tabular-nums;color:var(--dim);font-size:11px;min-width:112px;text-align:right}
+#cueNow{
+  flex:0 0 auto;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  color:var(--dim2);font-size:11px;font-style:italic;
+}
+
+/* ---------- overlay ---------- */
+#ov{
+  position:fixed;inset:0;background:rgba(6,7,8,.9);backdrop-filter:blur(3px);
+  display:none;align-items:center;justify-content:center;z-index:50;
+}
+#ov.on{display:flex}
+#ovbox{
+  width:440px;background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:22px;text-align:center;
+}
+#ovbox h3{margin:0 0 4px;font-size:14px}
+#ovmsg{color:var(--dim);font-size:12px;margin:0 0 14px;min-height:17px}
+#ovsub{color:var(--dim2);font-size:11px;margin:10px 0 0;font-variant-numeric:tabular-nums}
+.bar{height:5px;background:#23272d;border-radius:4px;overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:var(--acc);transition:width .15s;border-radius:4px}
+#ovlog{
+  margin-top:12px;max-height:110px;overflow-y:auto;text-align:left;
+  font:11px/1.6 ui-monospace,Menlo,monospace;color:var(--dim2);
+  background:#0e1013;border-radius:7px;padding:8px 10px;border:1px solid var(--line);
+}
+#ovlog div.ok{color:var(--ok)}
+#ovlog div.bad{color:var(--bad)}
+
+/* status strip */
+#status{
+  padding:6px 14px;font-size:11px;color:var(--dim2);border-top:1px solid var(--line);
+  background:#0e1013;flex:0 0 auto;display:flex;gap:14px;align-items:center;
+}
+#status .k{color:var(--dim)}
+.tag{padding:1px 6px;border-radius:4px;background:#22262c;font-size:10px}
+.tag.ok{background:rgba(56,211,159,.15);color:var(--ok)}
+.tag.bad{background:rgba(255,91,91,.15);color:var(--bad)}
+.tag.warn{background:rgba(255,214,10,.15);color:var(--acc)}
+kbd{
+  background:#22262c;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;
+  padding:0 4px;font:11px ui-monospace,Menlo,monospace;color:var(--dim)
+}
+
+/* parsed-cue preview — the check that a misparse never reaches the render */
+#cuePreview{margin-top:9px}
+#cuePreview:empty{display:none}
+#cuePreview .cp{
+  display:flex;gap:8px;padding:3px 7px;border-radius:5px;background:#0e1013;
+  border:1px solid var(--line);margin-bottom:3px;font-size:11px;align-items:baseline;
+}
+#cuePreview .cp b{
+  color:var(--dim2);font-weight:400;font-variant-numeric:tabular-nums;
+  font-family:ui-monospace,Menlo,monospace;font-size:10px;flex:0 0 74px;
+}
+#cuePreview .cp span{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cuePreview .cp.bad{border-color:var(--bad)}
+#cuePreview .cp.bad span{color:var(--bad)}
+#cuePreview .more{color:var(--dim2);font-size:11px;padding:2px 7px}
+</style>
+
+<!--[if gte mso 9]><xml>
+<mso:CustomDocumentProperties>
+<mso:xd_Signature msdt:dt="string"></mso:xd_Signature>
+<mso:display_urn_x003a_schemas-microsoft-com_x003a_office_x003a_office_x0023_Editor msdt:dt="string">Shivam Kumar</mso:display_urn_x003a_schemas-microsoft-com_x003a_office_x003a_office_x0023_Editor>
+<mso:Order msdt:dt="string">2617000.00000000</mso:Order>
+<mso:xd_ProgID msdt:dt="string"></mso:xd_ProgID>
+<mso:_ExtendedDescription msdt:dt="string"></mso:_ExtendedDescription>
+<mso:display_urn_x003a_schemas-microsoft-com_x003a_office_x003a_office_x0023_Author msdt:dt="string">Shivam Kumar</mso:display_urn_x003a_schemas-microsoft-com_x003a_office_x003a_office_x0023_Author>
+<mso:ComplianceAssetId msdt:dt="string"></mso:ComplianceAssetId>
+<mso:TemplateUrl msdt:dt="string"></mso:TemplateUrl>
+<mso:ContentTypeId msdt:dt="string">0x0101004EDF40AC4D31EA4E960EFED807ECEC09</mso:ContentTypeId>
+<mso:TriggerFlowInfo msdt:dt="string"></mso:TriggerFlowInfo>
+<mso:_SourceUrl msdt:dt="string"></mso:_SourceUrl>
+<mso:_SharedFileIndex msdt:dt="string"></mso:_SharedFileIndex>
+<mso:TaxCatchAll msdt:dt="string"></mso:TaxCatchAll>
+<mso:MediaServiceImageTags msdt:dt="string"></mso:MediaServiceImageTags>
+<mso:lcf76f155ced4ddcb4097134ff3c332f msdt:dt="string"></mso:lcf76f155ced4ddcb4097134ff3c332f>
+</mso:CustomDocumentProperties>
+</xml><![endif]-->
+</head>
+<body>
+<div id="app">
+
+<header>
+  <h1>Text Behind Subject <small>studio</small></h1>
+  <span id="modelTag" class="tag warn">model idle</span>
+  <div class="spacer"></div>
+  <span style="color:var(--dim2);font-size:11px">
+    <kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> step · <kbd>R</kbd> re-matte
+  </span>
+</header>
+
+<div id="main">
+
+  <!-- ============ LEFT RAIL ============ -->
+  <div id="rail">
+
+    <details class="sec" open>
+      <summary>1 · Footage <span id="bVid" class="badge">none</span></summary>
+      <div class="body">
+        <div class="drop" id="dropVid">
+          <b>Drop a video</b>MP4 / MOV / WebM — or click to choose
+        </div>
+        <input type="file" id="fVid" accept="video/*" hidden>
+        <div id="vidInfo" style="display:none" class="file">
+          <span class="dot"></span><span class="nm" id="vidName"></span>
+        </div>
+        <p class="hint" id="vidMeta"></p>
+      </div>
+    </details>
+
+    <details class="sec" open>
+      <summary>2 · Subtitles <span id="bSub" class="badge">none</span></summary>
+      <div class="body">
+        <div class="drop" id="dropSub">
+          <b>Drop subtitles</b>.srt · .vtt · Premiere .txt
+        </div>
+        <input type="file" id="fSub" accept=".srt,.vtt,.txt,text/plain" hidden>
+        <div class="row col" style="margin-top:10px">
+          <label>…or paste</label>
+          <textarea id="subPaste" placeholder="1&#10;00:00:01,000 --> 00:00:03,200&#10;your line here"></textarea>
+          <button class="gho" id="btnPaste">Parse pasted text</button>
+        </div>
+        <div class="row"><label>Max chars</label>
+          <input type="range" id="maxChars" min="8" max="48" value="22"><span class="val" id="vMaxChars">22</span>
+        </div>
+        <div class="row"><label>Uppercase</label>
+          <input type="checkbox" id="upper" checked>
+          <label style="flex:1;margin-left:12px">Split long cues</label>
+          <input type="checkbox" id="splitLong" checked>
+        </div>
+        <p class="hint" id="subMeta">Every cue is forced to <b>one line</b>. Longer cues are split into
+        evenly-timed sub-cues so nothing wraps.</p>
+        <div id="cuePreview"></div>
+      </div>
+    </details>
+
+    <details class="sec" open>
+      <summary>3 · Type <span id="bStyle" class="badge">plain</span></summary>
+      <div class="body">
+        <div class="row col"><label>Style</label>
+          <div class="chips" id="styleChips"></div>
+        </div>
+        <div class="row"><label>Font</label><select id="font"></select></div>
+        <div class="row col"><label>Palette</label><div class="sw" id="palSw"></div></div>
+        <div class="row"><label>Size</label>
+          <input type="range" id="size" min="4" max="34" step="0.5" value="15"><span class="val" id="vSize">15%</span>
+        </div>
+        <div class="row"><label>Tracking</label>
+          <input type="range" id="track" min="-8" max="20" step="0.5" value="0"><span class="val" id="vTrack">0</span>
+        </div>
+        <div class="row"><label>X</label>
+          <input type="range" id="px" min="0" max="100" value="50"><span class="val" id="vPx">50%</span>
+        </div>
+        <div class="row"><label>Y</label>
+          <input type="range" id="py" min="0" max="100" value="42"><span class="val" id="vPy">42%</span>
+        </div>
+        <div class="row"><label>Rotate</label>
+          <input type="range" id="rot" min="-12" max="12" step="0.5" value="0"><span class="val" id="vRot">0°</span>
+        </div>
+        <div class="row"><label>Opacity</label>
+          <input type="range" id="opa" min="10" max="100" value="100"><span class="val" id="vOpa">100%</span>
+        </div>
+        <div class="row"><label>Fit width</label>
+          <input type="checkbox" id="fitW" checked>
+          <span class="hint" style="margin:0;flex:1">shrink to stay inside frame</span>
+        </div>
+      </div>
+    </details>
+
+    <details class="sec" open>
+      <summary>4 · Matte <span id="bMatte" class="badge">auto</span></summary>
+      <div class="body">
+        <div class="row"><label>Edge</label>
+          <input type="range" id="mFeather" min="0" max="6" step="0.25" value="1"><span class="val" id="vFeather">1</span>
+        </div>
+        <div class="row"><label>Grow / shrink</label>
+          <input type="range" id="mGrow" min="-6" max="6" step="0.25" value="-1"><span class="val" id="vGrow">-1</span>
+        </div>
+        <div class="row"><label>Contrast</label>
+          <input type="range" id="mGain" min="2" max="24" step="0.5" value="12"><span class="val" id="vGain">12</span>
+        </div>
+        <div class="row"><label>Threshold</label>
+          <input type="range" id="mBias" min="20" max="80" value="50"><span class="val" id="vBias">50</span>
+        </div>
+        <div class="row"><label>De-flicker</label>
+          <input type="range" id="mSmooth" min="0" max="90" value="50"><span class="val" id="vSmooth">50</span>
+        </div>
+        <div class="row"><label>View</label>
+          <select id="viewMode">
+            <option value="comp">Composite</option>
+            <option value="matte">Matte only</option>
+            <option value="overlay">Overlay (what exports)</option>
+            <option value="off">Text on top (no mask)</option>
+          </select>
+        </div>
+        <p class="hint"><b>De-flicker</b> blends each matte with the one before it. Raise it if edges
+        shimmer on a locked-off shot; drop it to 0 for fast movement.</p>
+      </div>
+    </details>
+
+    <details class="sec" open>
+      <summary>5 · Export <span id="bExp" class="badge">overlay</span></summary>
+      <div class="body">
+        <div class="row col"><label>Lane</label>
+          <select id="expMode">
+            <option value="overlay">A · Overlay .mov — alpha, person knocked out</option>
+            <option value="composite">B · Composite .mp4 — flattened + audio</option>
+            <option value="matte">C · Matte .mp4 + text .mov — track-matte comp</option>
+          </select>
+        </div>
+        <p class="hint" id="expHelp"></p>
+        <div class="row"><label>Chunk</label>
+          <select id="chunkLen">
+            <option value="0">whole video (one file)</option>
+            <option value="10">10 s segments</option>
+            <option value="15" selected>15 s segments</option>
+            <option value="30">30 s segments</option>
+            <option value="60">60 s segments</option>
+          </select>
+        </div>
+        <div class="row"><label>FPS</label>
+          <select id="expFps">
+            <option value="0">match source</option>
+            <option value="24">24</option><option value="25">25</option>
+            <option value="30">30</option><option value="50">50</option><option value="60">60</option>
+          </select>
+        </div>
+        <div class="row"><label>Scale</label>
+          <select id="expScale">
+            <option value="1">100 % — native</option>
+            <option value="0.75">75 %</option>
+            <option value="0.5">50 % — proxy</option>
+          </select>
+        </div>
+        <div class="row"><label>Range</label>
+          <select id="expRange">
+            <option value="all">whole video</option>
+            <option value="cues">first cue → last cue</option>
+            <option value="preview">preview 3 s from playhead</option>
+          </select>
+        </div>
+        <div class="btnrow" style="margin-top:12px">
+          <button class="pri" id="btnExport" disabled style="flex:1">Export</button>
+          <button class="gho" id="btnEst">Estimate</button>
+        </div>
+        <p class="hint" id="estOut"></p>
+      </div>
+    </details>
+
+    <details class="sec">
+      <summary>Project</summary>
+      <div class="body">
+        <div class="btnrow">
+          <button class="gho" id="btnSaveCfg">Save settings</button>
+          <button class="gho" id="btnLoadCfg">Load settings</button>
+        </div>
+        <input type="file" id="fCfg" accept=".json" hidden>
+        <p class="hint">Settings only — footage and subtitles are re-linked each session.</p>
+      </div>
+    </details>
+
+  </div>
+
+  <!-- ============ STAGE ============ -->
+  <div id="stagewrap">
+    <div id="stagetop">
+      <button class="gho" id="btnPlay">▶ Play</button>
+      <button class="gho" id="btnPrev">◀</button>
+      <button class="gho" id="btnNext">▶</button>
+      <span style="color:var(--dim2);font-size:11px">frame</span>
+      <div class="spacer" style="flex:1"></div>
+      <span id="cueCount" style="color:var(--dim2);font-size:11px"></span>
+    </div>
+
+    <div id="stage">
+      <canvas id="cv" width="1280" height="720"></canvas>
+      <div id="empty">
+        <div class="big">Drop a video and a subtitle file to begin</div>
+        <div>The matte is generated in this browser — nothing is uploaded.</div>
+      </div>
+    </div>
+
+    <div id="transport">
+      <input type="range" id="scrub" min="0" max="1000" value="0">
+      <span id="cueNow"></span>
+      <span id="tc">00:00.00 / 00:00.00</span>
+    </div>
+
+    <div id="status">
+      <span><span class="k">segment</span> <span id="sSeg" class="tag">–</span></span>
+      <span><span class="k">frame</span> <span id="sFrame" class="tag">–</span></span>
+      <span><span class="k">source</span> <span id="sSrc" class="tag">–</span></span>
+      <span><span class="k">matte covers</span> <span id="sCover" class="tag">–</span></span>
+      <span id="sNote" style="margin-left:auto"></span>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ============ PROGRESS OVERLAY ============ -->
+<div id="ov"><div id="ovbox">
+  <h3 id="ovttl">Working</h3>
+  <p id="ovmsg"></p>
+  <div class="bar"><i id="ovbar"></i></div>
+  <p id="ovsub"></p>
+  <div id="ovlog"></div>
+  <div class="btnrow" style="justify-content:center;margin-top:14px">
+    <button class="gho" id="ovcancel">Cancel</button>
+    <button class="gho" id="ovclose" style="display:none">Close</button>
+  </div>
+</div></div>
+
+<!-- MediaPipe Selfie Segmentation: classic script, so this file works from file:// -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/selfie_segmentation.js" crossorigin="anonymous"></script>
+
+<script>
+/* ==========================================================================
+   TEXT BEHIND SUBJECT STUDIO
+   --------------------------------------------------------------------------
+   Pipeline, per frame:
+
+       video frame ──┬──────────────────────────────► background plate
+                     │
+                     ├──► segmenter ──► matte ──┬──► person (video ∩ matte)
+                     │                          │
+       cue text ─────┴──► text layer ───────────┴──► text ∖ matte
+
+   Composite order is background → text → person, which is what puts the type
+   behind the subject. The exported OVERLAY lane ships only the third layer
+   (text with a person-shaped hole), so the master footage is never re-encoded.
+
+   Everything is canvas-native. The caption studio rasterises DOM/SVG per
+   frame, which is fine for an 8-second graphic and fatal across 4 minutes —
+   here every glyph is drawn with Canvas2D text calls instead.
+   ========================================================================== */
+
+const $ = s => document.querySelector(s);
+/* The spliced muxer block closes over two globals that live ABOVE the range it
+   was lifted from. Both must exist before it runs or the first export dies. */
+const SR = 48000;                       // audio sample rate for the muxers
+const TE = new TextEncoder();           // box fourcc / atom names
+
+/* ==========================================================================
+   0 · PALETTES + FONTS   (carried over from caption-motion-studio)
+   ========================================================================== */
+const PALETTES = [
+  {n:'White',        bg:'#0e0e10', ink:'#0e0e10', c1:'#ffffff', c2:'#ffffff', c3:'#d8d8d8'},
+  {n:'Glow Red',     bg:'#0e0e10', ink:'#0e0e10', c1:'#ff4b3e', c2:'#ff2d1f', c3:'#c9241a'},
+  {n:'Glow Amber',   bg:'#0d0c0a', ink:'#0d0c0a', c1:'#ffc247', c2:'#ff8a00', c3:'#c96f10'},
+  {n:'Glow Cyan',    bg:'#080d12', ink:'#080d12', c1:'#5ee7ff', c2:'#00a8cc', c3:'#0b7c99'},
+  {n:'Coral / Navy', bg:'#f9503c', ink:'#152a5c', c1:'#ffffff', c2:'#ffd23f', c3:'#152a5c'},
+  {n:'Yellow / Blk', bg:'#f5cf00', ink:'#1c1c1c', c1:'#f5cf00', c2:'#fdf6e3', c3:'#1c1c1c'},
+  {n:'Red / White',  bg:'#e03127', ink:'#ffffff', c1:'#e03127', c2:'#ffffff', c3:'#ffffff'},
+  {n:'Blk / Amber',  bg:'#111111', ink:'#f5b21a', c1:'#ffffff', c2:'#f5b21a', c3:'#ffffff'},
+  {n:'Post Yellow',  bg:'#f2f2f2', ink:'#1a1a1a', c1:'#f7ff00', c2:'#ffffff', c3:'#1a1a1a'},
+  {n:'Mono',         bg:'#ffffff', ink:'#111111', c1:'#ffffff', c2:'#111111', c3:'#111111'},
+  {n:'Mint',         bg:'#0f1f18', ink:'#0f1f18', c1:'#ffffff', c2:'#4ade80', c3:'#ffffff'},
+  {n:'Hot Pink',     bg:'#111111', ink:'#111111', c1:'#ffffff', c2:'#ff3d8b', c3:'#ffffff'},
+  {n:'Electric',     bg:'#0b1020', ink:'#1338cf', c1:'#ffffff', c2:'#00c2ff', c3:'#ffffff'}
+];
+const FONTS = {
+  impact  :{label:'Impact (condensed)', css:'Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Bold", sans-serif', weight:400, tracking:0},
+  black   :{label:'Arial Black',        css:'"Arial Black","Helvetica Neue",Helvetica,Arial,sans-serif', weight:900, tracking:-.01},
+  grotesk :{label:'Grotesk bold',       css:'"Helvetica Neue",Helvetica,Arial,sans-serif', weight:800, tracking:-.02},
+  system  :{label:'System UI',          css:'ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif', weight:800, tracking:-.01},
+  serif   :{label:'Serif display',      css:'Georgia,"Times New Roman",serif', weight:700, tracking:-.005}
+};
+
+/* ==========================================================================
+   1 · STYLES
+   --------------------------------------------------------------------------
+   Ported from CAP_STYLES, reduced to the lock-ups that read well when a body
+   is standing in front of them. Anything with a heavy full-width panel is out:
+   behind a subject it reads as a colour block, not as type.
+
+   Each style returns a draw plan. `panel` paints first, then shadow, then the
+   glyphs. Per-word colour comes from word(ctx, index, total).
+   ========================================================================== */
+const STYLES = {
+  plain:{label:'Plain', fill:p=>p.c1},
+
+  hardshadow:{label:'Hard shadow', fill:p=>p.c1,
+    shadow:{dx:.055, dy:.055, blur:0, color:p=>p.ink}},
+
+  softglow:{label:'Soft glow', fill:p=>p.c1,
+    shadow:{dx:0, dy:0, blur:.22, color:p=>p.c2}},
+
+  outline:{label:'Outline only', fill:()=>'transparent',
+    stroke:{w:.035, color:p=>p.c1}},
+
+  sticker:{label:'Sticker', fill:p=>p.c1,
+    stroke:{w:.055, color:p=>p.ink, behind:true},
+    shadow:{dx:.05, dy:.05, blur:0, color:p=>p.c2}},
+
+  newsprint:{label:'Newsprint', tilt:3.5,
+    shadow:{dx:.035, dy:.035, blur:0, color:p=>p.ink},
+    word:(p,i)=>({fill: i%2===0 ? p.c2 : p.c1})},
+
+  slab:{label:'Angled slab', fill:p=>p.c1, panel:'skew', panelColor:p=>p.ink, pad:[.42,.26]},
+
+  knockout:{label:'Knockout block', fill:p=>p.bg, panel:'rect', panelColor:p=>p.c1, pad:[.34,.20]},
+
+  marker:{label:'Marker word', fill:p=>p.c1,
+    word:(p,i,n,emph)=>(i===emph ? {fill:p.ink, marker:p.c2} : {fill:p.c1})},
+
+  gradient:{label:'Gradient fill', grad:true},
+
+  thin:{label:'Thin caps', fill:p=>p.c1, weightOverride:300, trackBoost:12}
+};
+
+/* ==========================================================================
+   2 · STATE
+   ========================================================================== */
+const S = {
+  style:'plain', font:'impact', pal:0,
+  size:15, track:0, px:50, py:42, rot:0, opa:100, fitW:true,
+  upper:true, maxChars:22, splitLong:true,
+  /* Matte defaults, tuned against real talking-head footage after the aspect
+     and threshold fixes. gain 12 gives a decisive edge instead of a wide ramp;
+     grow -1 pulls the boundary in ~1 working pixel so the type meets the
+     silhouette instead of standing off it; feather 1 is a finishing radius
+     only, since the upscale already supplies most of the softness. */
+  feather:1, grow:-1, gain:12, bias:50, smooth:50,
+  view:'comp',
+  expMode:'overlay', chunkLen:15, expFps:0, expScale:1, expRange:'all'
+};
+let VIDEO=null, VIDNAME='', CUES=[], RAW_SUB='';
+let VW=0, VH=0, DUR=0, SRC_FPS=30;
+let playing=false, rafId=null, cancelFlag=false;
+
+/* canvases */
+const cv = $('#cv'), ctx = cv.getContext('2d', {willReadFrequently:false});
+const plate  = document.createElement('canvas');          // video frame
+const textCv = document.createElement('canvas');          // type layer
+const matteCv= document.createElement('canvas');          // full-res matte (grey)
+const personCv=document.createElement('canvas');          // video ∩ matte
+const outCv  = document.createElement('canvas');          // overlay result
+const flatCv = document.createElement('canvas');          // flattened, lane B only
+const rawCv  = document.createElement('canvas');          // segmenter native output
+const pctx  = plate.getContext('2d');
+const tctx  = textCv.getContext('2d');
+const mctx  = matteCv.getContext('2d');
+const pectx = personCv.getContext('2d');
+const octx  = outCv.getContext('2d');
+const fctx  = flatCv.getContext('2d');
+const rctx  = rawCv.getContext('2d',{willReadFrequently:true});
+
+let prevMatte = null;        // Float32Array for temporal smoothing
+let prevW=0, prevH=0;
+let MATTE_COVER = 0;         // fraction of frame the matte claims as subject
+
+/* ==========================================================================
+   3 · SUBTITLE PARSING
+   --------------------------------------------------------------------------
+   Accepts SRT, WebVTT, and the tab-separated block Premiere pastes out of the
+   Text panel. Everything lands as {start, end, text}.
+   ========================================================================== */
+/* One timecode. The separator before the last group decides its meaning:
+   ':' means FRAMES (Premiere / broadcast), '.' or ',' means MILLISECONDS.
+   Deciding that from the captured separator — rather than by hunting for the
+   last ':' in the string — is what keeps 00:00:04:23 and 00:00:04,230 apart. */
+function tc2s(t){
+  const m = String(t).trim().match(/^(?:(\d{1,3}):)?(\d{1,2}):(\d{1,2})(?:([.,:])(\d{1,3}))?$/);
+  if(!m) return null;
+  const h=+(m[1]||0), mi=+m[2], s=+m[3];
+  let frac = 0;
+  if(m[5]!=null){
+    if(m[4]===':') frac = (+m[5]) / (SRC_FPS||30);              // frames
+    else           frac = +('0.' + m[5].padEnd(3,'0').slice(0,3)); // milliseconds
+  }
+  return h*3600 + mi*60 + s + frac;
+}
+
+/* --------------------------------------------------------------------------
+   One parser, every shape.
+
+   The old version had a branch per known format, and a file that fitted none
+   of them fell into the loosest branch and got mangled — a range written
+   "00:00:04:23 - 00:00:07:23" was read as start=00:00:04:23 with the caption
+   body "- 00:00:07:23", which then rendered on screen as the caption.
+
+   So: classify each LINE, don't pattern-match whole files. A line is a timing
+   line, a sequence number, or body text. Separators between two timecodes vary
+   (-->, -, –, —, "to"); speaker labels may be inline or on their own line.
+   Nothing that parses as a timecode is ever allowed to become caption text.
+   -------------------------------------------------------------------------- */
+const TCP = String.raw`\d{1,3}:\d{1,2}(?::\d{1,2})?(?:[.,:]\d{1,3})?`;
+const RE_RANGE  = new RegExp(String.raw`^\s*(${TCP})\s*(?:-->|--|–|—|-|to|>)\s*(${TCP})\s*(.*)$`,'i');
+const RE_SINGLE = new RegExp(String.raw`^\s*(${TCP})\s*(.*)$`);
+const RE_ONLYTC = new RegExp(String.raw`^\s*(?:${TCP})\s*$`);
+const RE_INDEX  = /^\s*\d{1,5}\s*$/;
+const RE_META   = /^(WEBVTT|NOTE|STYLE|REGION|Kind:|Language:)/i;
+
+const clean = s => s.replace(/<[^>]+>/g,'')        // <i>, <c.colour>, <00:00:01.000>
+                    .replace(/\{[^}]*\}/g,'')      // ASS/SSA overrides
+                    .replace(/\s+/g,' ').trim();
+
+/* Strip an inline speaker label. This MUST run before clean(), because the
+   tab or double-space that separates the label from the dialogue is the only
+   thing marking where the label ends — clean() collapses it to a single space
+   and the label becomes indistinguishable from the first word of the line. */
+const stripSpeaker = s => String(s)
+  .replace(/^\s*([A-Z][\w .'\-]{0,23}):\s*/,'')
+  .replace(/^\s*([A-Z][\w .'\-]{0,23}?)(?:\t+|\s{2,})/,'');
+
+/* A speaker label: short, no terminal punctuation, and never a whole sentence. */
+const looksLikeSpeaker = s =>
+  /^[A-Z][\w .'\-]{0,23}:$/.test(s) ||
+  (s.length<=24 && /^[A-Z][A-Za-z .'\-]*$/.test(s) && s.split(/\s+/).length<=3 && !/[.?!,]$/.test(s));
+
+function parseSubs(txt){
+  txt = String(txt).replace(/\r\n?/g,'\n').replace(/^﻿/,'');
+  const cues=[];
+  let cur=null;
+
+  for(const rawLine of txt.split('\n')){
+    const line = rawLine.trim();
+    if(!line){ cur=null; continue; }          // blank closes the current block
+    if(RE_META.test(line)) continue;
+
+    /* 1 — a timecode RANGE, with whatever separator */
+    let m = line.match(RE_RANGE);
+    if(m){
+      const a=tc2s(m[1]), b=tc2s(m[2]);
+      if(a!=null && b!=null){
+        cur={start:a, end:b, body:[]};
+        const rest=clean(stripSpeaker(m[3]));
+        if(rest) cur.body.push(rest);
+        cues.push(cur);
+        continue;
+      }
+    }
+
+    /* 2 — a lone timecode, or a timecode followed by inline text.
+       Require two colons so a line like "1:1 coaching" is never eaten. */
+    m = line.match(RE_SINGLE);
+    if(m && (m[1].match(/:/g)||[]).length>=2){
+      const a=tc2s(m[1]);
+      if(a!=null){
+        cur={start:a, end:null, body:[]};
+        const rest=clean(stripSpeaker(m[2]));
+        if(rest && !RE_ONLYTC.test(rest)) cur.body.push(rest);
+        cues.push(cur);
+        continue;
+      }
+    }
+
+    /* 3 — an SRT sequence number */
+    if(RE_INDEX.test(line) && (!cur || !cur.body.length)) continue;
+
+    /* 4 — body text */
+    const c=clean(line);
+    if(c && cur) cur.body.push(c);
+  }
+
+  /* ---- assemble ---- */
+  const out=[];
+  for(const c of cues){
+    let body=c.body.slice();
+    /* a speaker label sitting alone on the first body line, or inline */
+    if(body.length>1 && looksLikeSpeaker(body[0])) body.shift();
+    if(body.length){
+      body[0]=body[0].replace(/^([A-Z][\w .'\-]{0,23}):\s*/,'')
+                     .replace(/^([A-Z][\w .'\-]{0,23}?)(?:\t+|\s{2,})/,'');
+    }
+    const text=clean(body.join(' '));
+    /* a timecode must never survive as caption text */
+    if(!text || RE_ONLYTC.test(text)) continue;
+    out.push({start:c.start, end:c.end, text});
+  }
+
+  out.sort((a,b)=>a.start-b.start);
+  /* fill any missing end from the next start */
+  for(let i=0;i<out.length;i++){
+    if(out[i].end==null || out[i].end<=out[i].start)
+      out[i].end = (i<out.length-1 ? Math.max(out[i].start+0.3, out[i+1].start-0.02)
+                                   : out[i].start+2.2);
+    if(i<out.length-1) out[i].end = Math.min(out[i].end, out[i+1].start);
+  }
+  return out;
+}
+
+/* Force one line per cue. A cue longer than maxChars is split on word
+   boundaries into sub-cues that share the original duration by weight, so the
+   text still tracks the voice. */
+function toOneLine(cues){
+  const max = S.maxChars, out=[];
+  for(const c of cues){
+    let t = c.text.replace(/\s+/g,' ').trim();
+    if(S.upper) t = t.toUpperCase();
+    if(!S.splitLong || t.length<=max){ out.push({...c, text:t}); continue; }
+
+    const words = t.split(' '), parts=[]; let cur='';
+    for(const w of words){
+      if(!cur) { cur = w; continue; }
+      if((cur+' '+w).length<=max) cur += ' '+w;
+      else { parts.push(cur); cur = w; }
+    }
+    if(cur) parts.push(cur);
+
+    const total = parts.reduce((n,p)=>n+p.length,0) || 1;
+    let t0 = c.start;
+    const span = c.end - c.start;
+    parts.forEach((p,i)=>{
+      const d = span * (p.length/total);
+      out.push({start:t0, end: i===parts.length-1 ? c.end : t0+d, text:p});
+      t0 += d;
+    });
+  }
+  return out;
+}
+
+const cueAt = t => { for(const c of CUES) if(t>=c.start && t<c.end) return c; return null; };
+
+/* ==========================================================================
+   4 · TEXT RENDERING  (canvas-native — this is the speed decision)
+   ========================================================================== */
+function fontSpec(px, weight, face){
+  return `${weight} ${px}px ${face}`;
+}
+
+function measure(c, words, px, gap){
+  let w = 0;
+  for(let i=0;i<words.length;i++){ w += c.measureText(words[i]).width; if(i) w += gap; }
+  return w;
+}
+
+function drawText(c, cue, W, H, forExport){
+  if(!cue) return;
+  const P   = PALETTES[S.pal];
+  const st  = STYLES[S.style] || STYLES.plain;
+  const F   = FONTS[S.font] || FONTS.impact;
+  const weight = st.weightOverride || F.weight;
+
+  let px = H * (S.size/100);
+  const words = cue.text.split(' ');
+  const emph  = words.reduce((bi,w,i,a)=> w.length>a[bi].length ? i : bi, 0);
+
+  let gap, w;
+  const setF = size => { c.font = fontSpec(size, weight, F.css); };
+  const trackPx = size => (F.tracking + (S.track + (st.trackBoost||0))/1000) * size;
+
+  setF(px);
+  gap = c.measureText(' ').width + trackPx(px);
+  w   = measure(c, words, px, gap);
+
+  if(S.fitW){
+    const avail = W * 0.94;
+    if(w > avail){ px *= avail/w; setF(px); gap = c.measureText(' ').width + trackPx(px); w = measure(c, words, px, gap); }
+  }
+
+  const cx = W * (S.px/100), cy = H * (S.py/100);
+  const x0 = cx - w/2;
+
+  c.save();
+  c.globalAlpha = S.opa/100;
+  c.translate(cx, cy);
+  const tilt = (S.rot || st.tilt || 0);
+  if(tilt) c.rotate(tilt*Math.PI/180);
+  c.translate(-cx, -cy);
+  c.textBaseline = 'alphabetic';
+  c.textAlign = 'left';
+
+  /* --- panel --------------------------------------------------------- */
+  if(st.panel){
+    const pad = st.pad || [.34,.22];
+    const bx = x0 - px*pad[0], by = cy - px*0.80 - px*pad[1];
+    const bw = w + px*pad[0]*2, bh = px*1.04 + px*pad[1]*2;
+    c.fillStyle = st.panelColor(P);
+    if(st.panel==='skew'){
+      const sk = bh*0.10;
+      c.beginPath();
+      c.moveTo(bx, by+sk); c.lineTo(bx+bw, by-sk);
+      c.lineTo(bx+bw, by+bh-sk); c.lineTo(bx, by+bh+sk);
+      c.closePath(); c.fill();
+    } else {
+      const r = px*0.16;
+      c.beginPath();
+      if(c.roundRect) c.roundRect(bx,by,bw,bh,r); else c.rect(bx,by,bw,bh);
+      c.fill();
+    }
+  }
+
+  /* --- marker strip behind the emphasis word -------------------------- */
+  if(st.word){
+    let x = x0;
+    for(let i=0;i<words.length;i++){
+      const spec = st.word(P, i, words.length, emph);
+      const ww = c.measureText(words[i]).width;
+      if(spec && spec.marker){
+        c.fillStyle = spec.marker;
+        c.fillRect(x - px*0.08, cy - px*0.74, ww + px*0.16, px*0.92);
+      }
+      x += ww + gap;
+    }
+  }
+
+  /* --- shadow pass ---------------------------------------------------- */
+  const paintWords = (dx, dy, forceFill) => {
+    let x = x0 + dx;
+    for(let i=0;i<words.length;i++){
+      const spec = st.word ? st.word(P, i, words.length, emph) : null;
+      /* Decide on the colour STRING, not on ctx.fillStyle — assigning
+         'transparent' makes the canvas normalise it to 'rgba(0, 0, 0, 0)',
+         so comparing the property back never matches and outline-only styles
+         paint an invisible fill for nothing. */
+      const col = forceFill || (spec && spec.fill) || (st.fill ? st.fill(P) : P.c1);
+      const useGrad = st.grad && !forceFill;
+      if(useGrad){
+        const g = c.createLinearGradient(0, cy-px*0.78, 0, cy+px*0.16);
+        g.addColorStop(0, P.c1); g.addColorStop(1, P.c3 || P.c2);
+        c.fillStyle = g;
+      } else c.fillStyle = col;
+      if(useGrad || col !== 'transparent') c.fillText(words[i], x, cy + dy);
+      x += c.measureText(words[i]).width + gap;
+    }
+  };
+
+  if(st.shadow){
+    const sh = st.shadow;
+    if(sh.blur > 0){
+      c.save();
+      c.shadowColor = sh.color(P);
+      c.shadowBlur  = px * sh.blur;
+      for(let k=0;k<3;k++) paintWords(0,0);       // stack for a denser glow
+      c.restore();
+    } else {
+      paintWords(px*sh.dx, px*sh.dy, sh.color(P));
+    }
+  }
+
+  /* --- outline behind the fill ---------------------------------------- */
+  if(st.stroke && st.stroke.behind){
+    c.lineJoin='round'; c.lineWidth = px*st.stroke.w*2;
+    c.strokeStyle = st.stroke.color(P);
+    let x = x0;
+    for(const wd of words){ c.strokeText(wd, x, cy); x += c.measureText(wd).width + gap; }
+  }
+
+  paintWords(0,0);
+
+  if(st.stroke && !st.stroke.behind){
+    c.lineJoin='round'; c.lineWidth = px*st.stroke.w;
+    c.strokeStyle = st.stroke.color(P);
+    let x = x0;
+    for(const wd of words){ c.strokeText(wd, x, cy); x += c.measureText(wd).width + gap; }
+  }
+
+  c.restore();
+}
+
+/* ==========================================================================
+   5 · SEGMENTER
+   --------------------------------------------------------------------------
+   MediaPipe Selfie Segmentation, model 1 (landscape, 256x144). It runs on the
+   GPU in a few milliseconds, which is the only reason a 4-minute export is
+   realistic in a browser. The raw mask is soft, so everything downstream —
+   gain, threshold, grow, feather, temporal blend — exists to firm it up.
+   ========================================================================== */
+let seg=null, segReady=false, segBusy=null;
+
+function initSeg(){
+  if(seg) return seg;
+  if(typeof SelfieSegmentation === 'undefined'){
+    setModelTag('offline', 'bad');
+    throw new Error('Segmentation library did not load. This file needs one-time internet access to fetch the model from the CDN.');
+  }
+  seg = new SelfieSegmentation({locateFile:f =>
+    `https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/${f}`});
+  seg.setOptions({modelSelection:1, selfieMode:false});
+  seg.onResults(res => {
+    if(segBusy){ const r = segBusy; segBusy = null; r(res.segmentationMask); }
+  });
+  return seg;
+}
+const setModelTag = (t,cls)=>{ const e=$('#modelTag'); e.textContent='model '+t; e.className='tag '+(cls||''); };
+
+async function segment(src){
+  const s = initSeg();
+  if(!segReady){ setModelTag('loading…','warn'); }
+  /* onResults is the only way a result comes back. If the model stalls — a
+     failed CDN fetch, a lost GPU context — that promise never settles and
+     renderLock stays held forever, freezing the preview with no error. Time it
+     out so a stall degrades to "type on top" instead of a dead UI. */
+  const mask = await new Promise((res,rej)=>{
+    let settled=false;
+    const to = setTimeout(()=>{ if(!settled){ settled=true; segBusy=null;
+      rej(new Error('Segmenter timed out — check the model loaded, then press R.')); } }, 8000);
+    segBusy = m => { if(settled) return; settled=true; clearTimeout(to); res(m); };
+    s.send({image:src}).catch(e=>{ if(!settled){ settled=true; clearTimeout(to); rej(e); } });
+  });
+  if(!segReady){ segReady=true; setModelTag('ready','ok'); }
+  return mask;
+}
+
+/* Turn the soft mask into the matte we actually composite with. */
+function buildMatte(mask, W, H){
+  /* Work at the MASK'S OWN aspect ratio, upsampled 2x.
+
+     The old code forced the mask into a fixed 256x256 square. MediaPipe's
+     landscape model returns 256x144, so a 16:9 frame was squashed vertically
+     into the square and stretched back out on the way to full res — a
+     non-uniform round trip that smears the silhouette and is the direct cause
+     of the blobby halo around hair and shoulders.
+
+     Upsampling 2x BEFORE the contrast curve matters just as much: thresholding
+     at 256 and then scaling up enlarges a hard staircase edge, while
+     thresholding on the interpolated field places the boundary sub-pixel and
+     lets the final upscale act as a natural feather. */
+  const mw = mask.width || 256, mh = mask.height || 144;
+  const rw = Math.min(512, Math.max(256, mw*2));
+  const rh = Math.max(2, Math.round(rw * mh / mw));
+  rawCv.width=rw; rawCv.height=rh;
+
+  /* MediaPipe hands the mask back in one of two shapes depending on the build:
+     opaque greyscale (confidence in RGB), or solid white with the confidence
+     in the ALPHA channel — which is why the official demo composites it with
+     'source-in'. Reading the red channel works for the first and returns a
+     flat 255 for the second, which mattes the entire frame and erases every
+     pixel of type. Painting the mask over BLACK collapses both conventions:
+     white-over-black gives luminance = alpha, and opaque grey passes through
+     untouched. Then the red channel is honest either way. */
+  rctx.globalCompositeOperation = 'source-over';
+  rctx.fillStyle = '#000';
+  rctx.fillRect(0,0,rw,rh);
+  rctx.drawImage(mask, 0,0, rw,rh);
+  const img = rctx.getImageData(0,0,rw,rh), d = img.data;
+
+  /* Grow/shrink is a THRESHOLD SHIFT, not a geometric one.
+     The previous implementation redrew the matte scaled about the frame centre,
+     which translates the silhouette away from the subject — at the edges of
+     frame it slid the matte off the person entirely. On a smooth confidence
+     field, moving where the 50% crossing sits expands or contracts the boundary
+     uniformly and sub-pixel, which is what dilate/erode actually means here. */
+  const gain = S.gain, bias = S.bias/100 - S.grow*0.03;
+  const a = S.smooth/100;
+  if(!prevMatte || prevW!==rw || prevH!==rh){ prevMatte = new Float32Array(rw*rh); prevW=rw; prevH=rh; prevMatte.fill(0); }
+
+  let sum = 0;
+  for(let i=0, p=0; i<d.length; i+=4, p++){
+    let v = d[i]/255;                                  // person confidence
+    v = 1/(1+Math.exp(-gain*(v-bias)));                // contrast curve
+    v = a ? prevMatte[p]*a + v*(1-a) : v;              // temporal blend
+    prevMatte[p] = v;
+    sum += v;
+    /* Write the confidence into ALPHA, not luminance.
+       Both composite steps downstream key off source alpha: 'destination-out'
+       punches the person out of the type, and 'source-in' keeps the plate
+       where the matte is solid. An opaque greyscale matte has alpha 255
+       everywhere, so destination-out erases the ENTIRE text layer and
+       source-in keeps the ENTIRE frame as subject — the composite then looks
+       exactly like untouched footage, while the Matte-only view still looks
+       perfect because it renders luminance. White RGB + variable alpha is the
+       only form that works for both. */
+    const o = Math.max(0,Math.min(255, v*255))|0;
+    d[i]=d[i+1]=d[i+2]=255; d[i+3]=o;
+  }
+  rctx.putImageData(img,0,0);
+
+  /* Coverage is the tell. A healthy talking-head matte sits around 15–45 %.
+     Near 100 % means the whole frame is being treated as subject and the type
+     will be completely erased; near 0 % means no subject was found and the
+     type will simply sit on top. Either way, say so rather than rendering a
+     silently wrong frame. */
+  MATTE_COVER = sum/(rw*rh);
+  const cvEl = $('#sCover');
+  cvEl.textContent = (MATTE_COVER*100).toFixed(0)+'%';
+  if(MATTE_COVER > 0.95){ cvEl.className='tag bad'; note('Matte covers the whole frame — type is being erased. Raise Threshold.','bad'); }
+  else if(MATTE_COVER < 0.02){ cvEl.className='tag warn'; note('No subject found — type will sit on top. Lower Threshold.',''); }
+  else { cvEl.className='tag ok'; note(''); }
+
+  /* One clean upscale. The alpha edge is already sub-pixel accurate at working
+     resolution, so bilinear interpolation to full res IS most of the feather —
+     the blur on top is a small finishing radius, not the thing carving the
+     edge. A large blur here is what pushed the cut-out well clear of the
+     silhouette and left a visible gap in the type around hair and shoulders. */
+  matteCv.width=W; matteCv.height=H;
+  mctx.clearRect(0,0,W,H);
+  const feather = S.feather * (H/1080);
+  mctx.save();
+  mctx.filter = feather>0.05 ? `blur(${feather.toFixed(2)}px)` : 'none';
+  mctx.imageSmoothingEnabled = true;
+  mctx.imageSmoothingQuality = 'high';
+  mctx.drawImage(rawCv, 0,0, W,H);
+  mctx.restore();
+}
+
+/* ==========================================================================
+   6 · COMPOSITE
+   ========================================================================== */
+function sizeAll(W,H){
+  for(const c of [plate,textCv,personCv,outCv]){ if(c.width!==W||c.height!==H){ c.width=W; c.height=H; } }
+}
+
+/* Returns nothing; leaves results in textCv / personCv / outCv. */
+function composite(frameSrc, cue, W, H){
+  sizeAll(W,H);
+
+  pctx.clearRect(0,0,W,H);
+  pctx.drawImage(frameSrc, 0,0, W,H);
+
+  tctx.clearRect(0,0,W,H);
+  drawText(tctx, cue, W, H, true);
+
+  // person = video ∩ matte
+  pectx.clearRect(0,0,W,H);
+  pectx.drawImage(matteCv, 0,0);
+  pectx.globalCompositeOperation='source-in';
+  pectx.drawImage(plate, 0,0);
+  pectx.globalCompositeOperation='source-over';
+
+  // overlay = text ∖ matte   (this is export lane A)
+  octx.clearRect(0,0,W,H);
+  octx.drawImage(textCv, 0,0);
+  octx.globalCompositeOperation='destination-out';
+  octx.drawImage(matteCv, 0,0);
+  octx.globalCompositeOperation='source-over';
+}
+
+function paintPreview(W,H){
+  cv.width=W; cv.height=H;
+  ctx.clearRect(0,0,W,H);
+  /* matteCv is white-on-transparent now, so the inspection view needs a black
+     ground under it to read as the familiar silhouette. */
+  if(S.view==='matte'){ ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H); ctx.drawImage(matteCv,0,0); return; }
+  if(S.view==='overlay'){ ctx.drawImage(outCv,0,0); return; }
+  if(S.view==='off'){ ctx.drawImage(plate,0,0); ctx.drawImage(textCv,0,0); return; }
+  ctx.drawImage(plate,0,0);
+  ctx.drawImage(outCv,0,0);          // text already knocked out
+  ctx.drawImage(personCv,0,0);
+}
+
+/* ==========================================================================
+   7 · TRANSPORT
+   ========================================================================== */
+const fmt = t => {
+  if(!isFinite(t)) t=0;
+  const m = Math.floor(t/60), s = t%60;
+  return `${String(m).padStart(2,'0')}:${s.toFixed(2).padStart(5,'0')}`;
+};
+
+let renderLock = false;
+async function renderAt(t, opts={}){
+  if(!VIDEO || renderLock) return;
+  renderLock = true;
+  try{
+    if(Math.abs(VIDEO.currentTime - t) > 1/(SRC_FPS*4) && !opts.live){
+      await seekTo(t);
+    }
+    const W = VW, H = VH;
+    let mask=null;
+    if(S.view!=='off'){
+      try { mask = await segment(VIDEO); }
+      catch(e){ note(e.message,'bad'); }
+    }
+    if(mask) buildMatte(mask, W, H);
+    else { matteCv.width=W; matteCv.height=H; mctx.clearRect(0,0,W,H); }
+    composite(VIDEO, cueAt(t), W, H);
+    paintPreview(W,H);
+    updateHud(t);
+  } finally { renderLock=false; }
+}
+
+function seekTo(t){
+  return new Promise(res=>{
+    let done=false;
+    const ok=()=>{ if(done) return; done=true; VIDEO.removeEventListener('seeked',ok); res(); };
+    VIDEO.addEventListener('seeked',ok);
+    VIDEO.currentTime = Math.max(0, Math.min(DUR-1e-3, t));
+    setTimeout(ok, 900);                          // never hang on a bad seek
+  });
+}
+
+function updateHud(t){
+  $('#tc').textContent = `${fmt(t)} / ${fmt(DUR)}`;
+  $('#scrub').value = DUR ? (t/DUR*1000)|0 : 0;
+  const c = cueAt(t);
+  $('#cueNow').textContent = c ? '“'+c.text+'”' : '';
+  $('#sFrame').textContent = Math.round(t*SRC_FPS);
+}
+
+async function play(){
+  if(!VIDEO) return;
+  playing = !playing;
+  $('#btnPlay').textContent = playing ? '❚❚ Pause' : '▶ Play';
+  if(!playing){ VIDEO.pause(); return; }
+  VIDEO.play();
+  const loop = async () => {
+    if(!playing){ return; }
+    if(VIDEO.ended){ playing=false; $('#btnPlay').textContent='▶ Play'; return; }
+    await renderAt(VIDEO.currentTime, {live:true});
+    rafId = requestAnimationFrame(loop);
+  };
+  loop();
+}
+
+/* ==========================================================================
+   8 · MUXERS  (verbatim from caption-motion-studio.html — qtrle .mov + avc1 mp4)
+   ========================================================================== */
+const b1=(...v)=>new Uint8Array(v);
+const b2=v=>new Uint8Array([v>>8&255,v&255]);
+const b4=v=>new Uint8Array([v>>>24&255,v>>>16&255,v>>>8&255,v&255]);
+const bs=s=>TE.encode(s);
+function cat(list){
+  let n=0; for(const a of list) n+=a.length;
+  const o=new Uint8Array(n); let p=0;
+  for(const a of list){ o.set(a,p); p+=a.length; }
+  return o;
+}
+const box=(type,...kids)=>{ const b=cat(kids); return cat([b4(b.length+8),bs(type),b]); };
+const fbox=(type,ver,flags,...kids)=>box(type,b1(ver,flags>>16&255,flags>>8&255,flags&255),...kids);
+const MATRIX=cat([b4(0x10000),b4(0),b4(0),b4(0),b4(0x10000),b4(0),b4(0),b4(0),b4(0x40000000)]);
+
+/* VisualSampleEntry — shared by avc1 and 'rle ' */
+function visualEntry(fourcc,w,h,depth,name,extra){
+  const cn=new Uint8Array(32); cn[0]=Math.min(31,name.length);
+  cn.set(bs(name).slice(0,31),1);
+  return box(fourcc,
+    b1(0,0,0,0,0,0), b2(1),                 // reserved, data_reference_index
+    b2(0), b2(0), b4(0),b4(0),b4(0),        // pre_defined, reserved
+    b2(w), b2(h),
+    b4(0x00480000), b4(0x00480000),         // 72 dpi
+    b4(0), b2(1),                           // reserved, frame_count
+    cn, b2(depth), b2(0xFFFF),              // compressorname, depth, pre_defined -1
+    ...(extra?[extra]:[]));
+}
+
+/* AudioSampleEntry — shared by 'sowt' (PCM) and 'mp4a' (AAC) */
+function audioEntry(fourcc,ch,bits,sr,extra){
+  return box(fourcc,
+    b1(0,0,0,0,0,0), b2(1),                 // reserved, data_reference_index
+    b2(0), b2(0), b4(0),                    // version, revision, vendor
+    b2(ch), b2(bits),
+    b2(0), b2(0),                           // compression_id, packet_size
+    b4(sr<<16),                             // 16.16 fixed sample rate
+    ...(extra?[extra]:[]));
+}
+/* MPEG-4 descriptor length: the 4-byte expandable form, which every demuxer
+   accepts. The single-byte form is legal but trips some older parsers. */
+const dlen=v=>new Uint8Array([0x80,0x80,0x80,v&0x7F]);
+const desc=(tag,body)=>cat([b1(tag),dlen(body.length),body]);
+function esds(asc,avgBitrate){
+  const dsi=desc(0x05,asc);
+  const dcd=desc(0x04,cat([b1(0x40,0x15),b1(0,0x18,0),b4(avgBitrate),b4(avgBitrate),dsi]));
+  const sl =desc(0x06,b1(0x02));
+  return fbox('esds',0,0,desc(0x03,cat([b2(1),b1(0),dcd,sl])));
+}
+
+/* One track. `kind` picks the media header and handler; everything else is the
+   same sample-table machinery for video and audio alike. */
+function buildTrak(t){
+  const n=t.sizes.length;
+  const mediaDur=t.durations!=null ? t.durations : n*t.delta;
+  const stbl=box('stbl',
+    fbox('stsd',0,0,b4(1),t.entry),
+    fbox('stts',0,0,b4(1),b4(n),b4(t.delta)),
+    ...(t.syncs?[fbox('stss',0,0,b4(t.syncs.length),...t.syncs.map(b4))]:[]),
+    ...(t.ctts?[fbox('ctts',0,0,b4(t.ctts.length),...t.ctts.flatMap(e=>[b4(e[0]),b4(e[1])]))]:[]),
+    fbox('stsc',0,0,b4(1),b4(1),b4(n),b4(1)),
+    t.fixedSize
+      ? fbox('stsz',0,0,b4(t.fixedSize),b4(n))
+      : fbox('stsz',0,0,b4(0),b4(n),...t.sizes.map(b4)),
+    fbox('stco',0,0,b4(1),b4(t.dataOffset)));
+  const minf=box('minf',
+    t.kind==='soun' ? fbox('smhd',0,0,b2(0),b2(0))
+                    : fbox('vmhd',0,1,b2(0),b2(0),b2(0),b2(0)),
+    box('dinf',fbox('dref',0,0,b4(1),fbox('url ',0,1))),
+    stbl);
+  const mdia=box('mdia',
+    fbox('mdhd',0,0,b4(0),b4(0),b4(t.timescale),b4(mediaDur),b2(0x55c4),b2(0)),
+    fbox('hdlr',0,0,b4(0),bs(t.kind),b4(0),b4(0),b4(0),
+         bs(t.kind==='soun'?'SoundHandler\0':'VideoHandler\0')),
+    minf);
+  /* tkhd duration is in MOVIE timescale; mdhd is in MEDIA timescale. Audio at
+     48 kHz alongside a 30 fps video means the two differ by 1600x — writing
+     the media duration into tkhd makes the track run absurdly long. */
+  const movieDur=Math.round(mediaDur*t.movieTimescale/t.timescale);
+  const trak=box('trak',
+    fbox('tkhd',0,3,b4(0),b4(0),b4(t.id),b4(0),b4(movieDur),
+      b4(0),b4(0),b2(0),b2(0),b2(t.kind==='soun'?0x0100:0),b2(0),MATRIX,
+      b4((t.w||0)<<16),b4((t.h||0)<<16)),
+    ...(t.editMedia?[box('edts',fbox('elst',0,0,b4(1),
+        b4(movieDur),b4(t.editMedia),b4(0x10000)))]:[]),
+    mdia);
+  return {trak,movieDur};
+}
+
+function buildMoovMulti(tracks,movieTimescale){
+  const built=tracks.map(t=>buildTrak({...t,movieTimescale}));
+  const dur=Math.max(...built.map(b=>b.movieDur),1);
+  return box('moov',
+    fbox('mvhd',0,0,b4(0),b4(0),b4(movieTimescale),b4(dur),
+      b4(0x10000),b2(0x100),b2(0),b4(0),b4(0),MATRIX,
+      b4(0),b4(0),b4(0),b4(0),b4(0),b4(0),b4(tracks.length+1)),
+    ...built.map(b=>b.trak));
+}
+
+/* chunks: one Uint8Array per track, laid out back to back inside a single mdat.
+   moovFn receives the absolute file offset of each track's chunk. */
+function isoFile(brand,compat,chunks,moovFn,mime){
+  const ftyp=box('ftyp',bs(brand),b4(512),...compat.map(bs));
+  const offsets=[]; let cur=ftyp.length+8;
+  for(const c of chunks){ offsets.push(cur); cur+=c.length; }
+  const payload=cat(chunks);
+  const mdat=cat([b4(payload.length+8),bs('mdat'),payload]);
+  return new Blob([ftyp,mdat,moovFn(offsets)],{type:mime||'video/quicktime'});
+}
+
+/* 16-bit little-endian interleaved stereo — the payload for a 'sowt' track */
+function pcm16(L,R){
+  const n=L.length, o=new Uint8Array(n*4), dv=new DataView(o.buffer);
+  for(let i=0;i<n;i++){
+    dv.setInt16(i*4,   Math.max(-32768,Math.min(32767,Math.round(L[i]*32767))), true);
+    dv.setInt16(i*4+2, Math.max(-32768,Math.min(32767,Math.round(R[i]*32767))), true);
+  }
+  return o;
+}
+
+/* --- QuickTime Animation (qtrle) encoder, 32-bit ARGB ----------------- */
+/* Per line: a skip byte, then codes until 0xFF.
+     code < 0  -> repeat the next single pixel (-code) times
+     code > 0  -> copy (code) literal pixels
+   Pixels are A,R,G,B big-endian. Every frame is a keyframe (header 0x0000),
+   which keeps the encoder simple and the file seekable. */
+function qtrleFrame(px,w,h){
+  const out=[]; // per-line byte arrays
+  const same=(i,j)=>px[i]===px[j]&&px[i+1]===px[j+1]&&px[i+2]===px[j+2]&&px[i+3]===px[j+3];
+  for(let y=0;y<h;y++){
+    const row=y*w, line=[1];                    // skip byte: 1 == skip 0 pixels
+    let x=0;
+    while(x<w){
+      const i=(row+x)*4;
+      let run=1;
+      while(x+run<w && run<128 && same(i,(row+x+run)*4)) run++;
+      if(run>=3){
+        line.push(256-run, px[i+3],px[i],px[i+1],px[i+2]);
+        x+=run;
+      }else{
+        const lit=[]; let count=0;
+        while(x<w && count<127){
+          const j=(row+x)*4;
+          let r=1;
+          while(x+r<w && r<3 && same(j,(row+x+r)*4)) r++;
+          if(r>=3 && count>0) break;            // a run starts here — stop the literal
+          lit.push(px[j+3],px[j],px[j+1],px[j+2]);
+          count++; x++;
+        }
+        if(!count){ const j=(row+x)*4; lit.push(px[j+3],px[j],px[j+1],px[j+2]); count=1; x++; }
+        line.push(count,...lit);
+      }
+    }
+    line.push(0xFF);                            // -1: end of line
+    out.push(Uint8Array.from(line));
+  }
+  const body=cat(out);
+  return cat([b4(body.length+6), b2(0x0000), body]);   // size includes these 6
+}
+
+function buildMOV(frames,w,h,fps,audio){
+  const vChunk=cat(frames);
+  const chunks=[vChunk];
+  const aBytes = audio ? pcm16(audio.L,audio.R) : null;
+  if(aBytes) chunks.push(aBytes);
+  return isoFile('qt  ',['qt  '],chunks,offs=>{
+    const tracks=[{
+      id:1, kind:'vide', w, h,
+      entry:visualEntry('rle ',w,h,32,'Animation',null),
+      timescale:fps, sizes:frames.map(f=>f.length), delta:1,
+      syncs:frames.map((_,i)=>i+1), dataOffset:offs[0]
+    }];
+    if(aBytes) tracks.push({
+      id:2, kind:'soun',
+      entry:audioEntry('sowt',2,16,SR,null),
+      timescale:SR,
+      sizes:new Array(audio.L.length),        // count only; size is fixed
+      fixedSize:4, delta:1, dataOffset:offs[1]
+    });
+    return buildMoovMulti(tracks,1000);
+  });
+}
+/* Samples arrive in DECODE order. If the encoder emitted B-frames their
+   presentation order differs, and without a ctts box the player shows them
+   scrambled. Build composition offsets, normalised to be non-negative so the
+   version-0 (unsigned) box is legal. */
+function buildCtts(samples){
+  const raw=samples.map((s,i)=>(s.cts===undefined?i:s.cts)-i);
+  if(!raw.some(o=>o!==0)) return null;
+  const min=Math.min(...raw), offs=raw.map(o=>o-min);
+  if(!offs.some(o=>o!==0)) return null;
+  const runs=[]; let run=1;
+  for(let i=1;i<=offs.length;i++){
+    if(i<offs.length && offs[i]===offs[i-1]) run++;
+    else { runs.push([run,offs[i-1]]); run=1; }
+  }
+  return runs;
+}
+
+function buildMP4(samples,w,h,fps,avcC,aac){
+  const syncs=[]; samples.forEach((s,i)=>{ if(s.key) syncs.push(i+1); });
+  const chunks=[cat(samples.map(s=>s.data))];
+  if(aac) chunks.push(cat(aac.samples.map(s=>s.data)));
+  return isoFile('isom',['isom','iso2','avc1','mp41'],chunks,offs=>{
+    const tracks=[{
+      id:1, kind:'vide', w, h,
+      entry:visualEntry('avc1',w,h,24,'AVC Coding',box('avcC',avcC)),
+      timescale:fps, sizes:samples.map(s=>s.data.length), delta:1,
+      syncs:syncs.length?syncs:null, ctts:buildCtts(samples), dataOffset:offs[0]
+    }];
+    if(aac) tracks.push({
+      id:2, kind:'soun',
+      entry:audioEntry('mp4a',2,16,aac.rate,esds(aac.asc,aac.bitrate||128000)),
+      timescale:aac.rate,
+      sizes:aac.samples.map(s=>s.data.length),
+      delta:1024,                                  // one AAC frame
+      /* AAC decoders emit ~1024 priming samples before real audio. Without an
+         edit list trimming them the whole track sits ~21 ms late against the
+         picture, which is audible on a sharp transient. */
+      editMedia:aac.priming==null?1024:aac.priming,
+      dataOffset:offs[1]
+    });
+    return buildMoovMulti(tracks,1000);
+  },'video/mp4');
+}
+
+/* --- lane 1: .mov with alpha ----------------------------------------- */
+
+/* ==========================================================================
+   9 · ENCODERS
+   ========================================================================== */
+/* Probe for an H.264 encoder and SAY WHY when there isn't one.
+   "not available in this browser" was a lie dressed as a diagnosis: the usual
+   cause is not the browser at all, it's the frame size. Hardware encoders cap
+   out (commonly 4096, sometimes 1920 on older Macs), and a 2708-wide master
+   fails every profile while the same clip at 50 % scale encodes fine. Report
+   the real reason and the fix. */
+async function pickCodec(w,h,fps,log){
+  const say = m => { if(log) log(m); };
+  if(typeof VideoEncoder==='undefined'){
+    say('VideoEncoder is undefined — this browser has no WebCodecs.');
+    return null;
+  }
+  const bitrate = Math.round(w*h*fps*0.14);
+  const CODECS = ['avc1.640034','avc1.640033','avc1.640032','avc1.640028',
+                  'avc1.4d0034','avc1.4d0028','avc1.42E034','avc1.42E028','avc1.42E01F'];
+  for(const codec of CODECS){
+    try{
+      const s = await VideoEncoder.isConfigSupported({
+        codec,width:w,height:h,framerate:fps,bitrate,avc:{format:'avcc'}});
+      if(s && s.supported){ say(`encoder: ${codec} @ ${w}x${h}`); return {codec,bitrate}; }
+    }catch(e){}
+  }
+  /* Nothing at this size. Is it the SIZE or the codec? Re-probe smaller. */
+  for(const div of [2,3,4]){
+    const sw=Math.round(w/div/2)*2, sh=Math.round(h/div/2)*2;
+    for(const codec of CODECS){
+      try{
+        const s = await VideoEncoder.isConfigSupported({
+          codec,width:sw,height:sh,framerate:fps,bitrate:Math.round(bitrate/div/div),avc:{format:'avcc'}});
+        if(s && s.supported){
+          say(`No encoder accepts ${w}x${h}, but ${sw}x${sh} works.`);
+          say(`→ Set Scale to ${div===2?'50 %':Math.round(100/div)+' %'} and export again.`);
+          return null;
+        }
+      }catch(e){}
+    }
+  }
+  say(`No H.264 encoder at any size (tried ${CODECS.length} profiles).`);
+  return null;
+}
+
+/* --------------------------------------------------------------------------
+   H.264 is a licensed codec. Chromium builds that ship without proprietary
+   codecs expose VideoEncoder but support no avc1 profile at any size — which
+   is exactly the signature we hit. VP9 and VP8 are royalty-free and present in
+   every Chromium, so they are the dependable path; they just need a WebM
+   container instead of MP4, which is why buildWebM exists below.
+   -------------------------------------------------------------------------- */
+async function pickAnyCodec(w,h,fps,log){
+  const say = m => { if(log) log(m); };
+  const bitrate = Math.round(w*h*fps*0.14);
+  const avc = await pickCodec(w,h,fps,log);
+  if(avc) return {family:'avc', codec:avc.codec, bitrate:avc.bitrate};
+  if(typeof VideoEncoder==='undefined') return null;
+  for(const [family,codec] of [['vp9','vp09.00.10.08'],['vp9','vp09.00.20.08'],['vp8','vp8']]){
+    try{
+      const s = await VideoEncoder.isConfigSupported({codec,width:w,height:h,framerate:fps,bitrate});
+      if(s && s.supported){
+        say(`Falling back to ${family.toUpperCase()} in a .webm container — royalty-free, always present in Chromium.`);
+        return {family, codec, bitrate};
+      }
+    }catch(e){}
+  }
+  say('No VP9 or VP8 encoder either — this browser cannot encode video at all.');
+  return null;
+}
+
+/* --------------------------------------------------------------------------
+   Minimal WebM (EBML) muxer — one video track, no seeking index.
+   Mirrors what buildMP4/buildMOV do for the ISO family. Only what a player
+   needs: EBML header, Info, Tracks, and Clusters of SimpleBlocks.
+   -------------------------------------------------------------------------- */
+const EID = h => Uint8Array.from(h.match(/../g).map(x=>parseInt(x,16)));
+function evint(n){                       // EBML size: value + leading marker bit
+  let len=1; while(n >= Math.pow(2,7*len)-1) len++;
+  const a=new Uint8Array(len);
+  let v=n + Math.pow(2,7*len);
+  for(let i=len-1;i>=0;i--){ a[i]=v&255; v=Math.floor(v/256); }
+  return a;
+}
+function euint(n){                       // unsigned, minimal bytes
+  const b=[]; do{ b.unshift(n&255); n=Math.floor(n/256); }while(n>0);
+  return Uint8Array.from(b);
+}
+function efloat(x){
+  const a=new Uint8Array(8); new DataView(a.buffer).setFloat64(0,x,false); return a;
+}
+const eel = (id,payload) => cat([EID(id), evint(payload.length), payload]);
+const estr = s => TE.encode(s);
+
+function buildWebM(samples, w, h, fps, family){
+  const header = eel('1A45DFA3', cat([
+    eel('4286',euint(1)), eel('42F7',euint(1)), eel('42F2',euint(4)), eel('42F3',euint(8)),
+    eel('4282',estr('webm')), eel('4287',euint(2)), eel('4285',euint(2))
+  ]));
+  const durMs = samples.length / fps * 1000;
+  const info = eel('1549A966', cat([
+    eel('2AD7B1', euint(1000000)),                       // 1 ms timecode scale
+    eel('4D80', estr('tbs-studio')), eel('5741', estr('tbs-studio')),
+    eel('4489', efloat(durMs))
+  ]));
+  const tracks = eel('1654AE6B', eel('AE', cat([
+    eel('D7',euint(1)), eel('73C5',euint(1)), eel('83',euint(1)),
+    eel('86', estr(family==='vp8' ? 'V_VP8' : 'V_VP9')),
+    eel('E0', cat([ eel('B0',euint(w)), eel('BA',euint(h)) ]))
+  ])));
+
+  /* One cluster per keyframe. SimpleBlock timecodes are int16 RELATIVE to the
+     cluster, so a cluster must never span more than ~32 s — keyframes every
+     2 s keep that safe with room to spare. */
+  const clusters=[]; let cur=null, curT=0;
+  samples.forEach((s,i)=>{
+    const tMs = Math.round(i/fps*1000);
+    if(!cur || (s.key && tMs-curT > 900)){
+      if(cur) clusters.push(eel('1F43B675', cat([eel('E7',euint(curT)), cat(cur)])));
+      cur=[]; curT=tMs;
+    }
+    const rel = tMs-curT;
+    const blk = cat([
+      evint(1),                                        // track number
+      Uint8Array.from([(rel>>8)&255, rel&255]),        // int16 relative timecode
+      Uint8Array.from([s.key?0x80:0x00]),              // flags: keyframe
+      s.data
+    ]);
+    cur.push(eel('A3', blk));
+  });
+  if(cur && cur.length) clusters.push(eel('1F43B675', cat([eel('E7',euint(curT)), cat(cur)])));
+
+  const segment = eel('18538067', cat([info, tracks, cat(clusters)]));
+  return new Blob([cat([header, segment])], {type:'video/webm'});
+}
+
+/* Encode a sequence of canvases to H.264 samples. `pull(i)` must return a
+   canvas (or null to stop). Frames are pulled one at a time and released
+   immediately — nothing accumulates except the compressed samples. */
+async function encodeVideo(pull, count, w, h, fps, cfg, onTick){
+  if(!cfg) throw new Error('No usable video encoder — see the lines above for the reason.');
+  const samples=[]; let avcC=null, err=null;
+  const enc = new VideoEncoder({
+    output:(chunk,meta)=>{
+      if(meta && meta.decoderConfig && meta.decoderConfig.description && !avcC)
+        avcC = new Uint8Array(meta.decoderConfig.description);
+      const data = new Uint8Array(chunk.byteLength);
+      chunk.copyTo(data);
+      samples.push({data, key:chunk.type==='key', cts:Math.round(chunk.timestamp/1e6*fps)});
+    },
+    error:e=>{ err=e; }
+  });
+  const conf = {codec:cfg.codec,width:w,height:h,framerate:fps,
+                bitrate:cfg.bitrate,latencyMode:'quality'};
+  if(cfg.family==='avc') conf.avc={format:'avcc'};   // VP8/VP9 reject this key
+  enc.configure(conf);
+
+  for(let i=0;i<count;i++){
+    if(cancelFlag) break;
+    const c = await pull(i);
+    if(!c) break;
+    const vf = new VideoFrame(c, {timestamp: Math.round(i/fps*1e6), duration: Math.round(1/fps*1e6)});
+    enc.encode(vf, {keyFrame: i % Math.round(fps*2) === 0});
+    vf.close();
+    if(enc.encodeQueueSize > 8) await new Promise(r=>setTimeout(r,4));   // backpressure
+    if(onTick) onTick(i);
+    if(err) throw err;
+  }
+  await enc.flush();
+  enc.close();
+  if(err) throw err;
+  return {samples, avcC, family:cfg.family};
+}
+
+/* Original audio → AAC, for lane B only. */
+async function grabAudio(file, from, to){
+  if(typeof AudioEncoder==='undefined') return null;
+  try{
+    const ac = new (window.AudioContext||window.webkitAudioContext)({sampleRate:SR});
+    const buf = await ac.decodeAudioData(await file.arrayBuffer());
+    const a = Math.floor(from*SR), b = Math.min(buf.length, Math.floor(to*SR));
+    const n = Math.max(0,b-a);
+    if(!n) return null;
+    const L = buf.getChannelData(0).slice(a,b);
+    const R = buf.numberOfChannels>1 ? buf.getChannelData(1).slice(a,b) : L;
+    return await encodeAAC({L,R});
+  }catch(e){ return null; }
+}
+
+async function encodeAAC(mix){
+  const cfg={codec:'mp4a.40.2',sampleRate:SR,numberOfChannels:2,bitrate:128000};
+  const sup=await AudioEncoder.isConfigSupported(cfg).catch(()=>null);
+  if(!sup||!sup.supported) return null;
+  const out=[]; let asc=null;
+  const enc=new AudioEncoder({
+    output:(chunk,meta)=>{
+      if(meta&&meta.decoderConfig&&meta.decoderConfig.description&&!asc)
+        asc=new Uint8Array(meta.decoderConfig.description);
+      const d=new Uint8Array(chunk.byteLength); chunk.copyTo(d); out.push({data:d});
+    },
+    error:()=>{}
+  });
+  enc.configure(cfg);
+  const N=1024, total=mix.L.length;
+  for(let off=0; off<total; off+=N){
+    const len=Math.min(N,total-off);
+    const inter=new Float32Array(len*2);
+    for(let i=0;i<len;i++){ inter[i*2]=mix.L[off+i]; inter[i*2+1]=mix.R[off+i]; }
+    enc.encode(new AudioData({format:'f32',sampleRate:SR,numberOfFrames:len,
+      numberOfChannels:2,timestamp:Math.round(off/SR*1e6),data:inter}));
+    if(enc.encodeQueueSize>16) await new Promise(r=>setTimeout(r,2));
+  }
+  await enc.flush(); enc.close();
+  if(!asc) return null;
+  return {samples:out, asc, rate:SR, bitrate:128000, priming:1024};
+}
+
+/* ==========================================================================
+   10 · EXPORT
+   --------------------------------------------------------------------------
+   The three lanes, and why they exist:
+
+   A · OVERLAY .mov (alpha, qtrle, lossless)
+       Ships ONLY the type with a person-shaped hole in it. Your master
+       footage is never decoded-and-re-encoded, your audio is never touched,
+       and the file sits on V2 above the original clip. This is the lane to
+       use for anything longer than a hook. Mostly-transparent frames are what
+       RLE is good at, so the files stay far smaller than qtrle's reputation.
+
+   B · COMPOSITE .mp4 (H.264 + AAC)
+       One flattened file, audio muxed in. Convenient, but it re-encodes your
+       picture — fine for a social cut, wrong for a master.
+
+   C · MATTE .mp4 + TEXT .mov
+       A greyscale person matte (tiny, H.264) plus the type on its own. You
+       comp them in Premiere/Resolve with a track matte. Smallest files, most
+       control, most steps — this is the escape hatch for very long pieces.
+
+   Every lane renders in SEGMENTS. Nothing holds a whole timeline of frames in
+   memory: a segment is encoded, written, and released before the next starts.
+   ========================================================================== */
+const LANE_HELP = {
+  overlay:'Type only, person knocked out, lossless alpha. <b>The file looks empty on its own</b> — that is correct. Drop it on V2 <i>over</i> your original clip and the type appears behind you. Master and audio untouched. <b>Use this one.</b>',
+  composite:'Everything flattened into one H.264 file with audio — plays on its own. Re-encodes your picture, and <b>needs a WebCodecs H.264 encoder</b> (Chrome; large frames may need Scale at 50 %).',
+  matte:'Greyscale matte + separate type layer for a track-matte comp. Works without an encoder — the matte falls back to lossless .mov. Most control, most assembly.'
+};
+
+function segRanges(from, to, fps){
+  const len = S.chunkLen;
+  if(!len) return [[from,to]];
+  const out=[];
+  for(let t=from; t<to-1e-6; t+=len) out.push([t, Math.min(to, t+len)]);
+  return out;
+}
+
+function rangeFor(){
+  if(S.expRange==='cues' && CUES.length) return [Math.max(0,CUES[0].start-0.2), Math.min(DUR,CUES[CUES.length-1].end+0.2)];
+  if(S.expRange==='preview'){ const t=VIDEO.currentTime; return [t, Math.min(DUR, t+3)]; }
+  return [0, DUR];
+}
+
+async function saveBlob(blob, name, dirHandle){
+  if(dirHandle){
+    const fh = await dirHandle.getFileHandle(name,{create:true});
+    const ws = await fh.createWritable();
+    await ws.write(blob); await ws.close();
+    return 'folder';
+  }
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 30000);
+  return 'download';
+}
+
+const baseName = () => (VIDNAME.replace(/\.[^.]+$/,'') || 'shot').replace(/[^\w\-]+/g,'_');
+
+async function doExport(){
+  if(!VIDEO){ return; }
+  cancelFlag=false;
+  playing=false; VIDEO.pause();
+  ovOpen('Exporting');
+
+  const fps   = S.expFps || SRC_FPS;
+  const scale = S.expScale;
+  const W = Math.round(VW*scale/2)*2, H = Math.round(VH*scale/2)*2;
+  const [from,to] = rangeFor();
+  const segs = segRanges(from,to,fps);
+  const totalFrames = Math.round((to-from)*fps);
+
+  let dir=null;
+  if(segs.length>1 && window.showDirectoryPicker){
+    try{
+      ovMsg('Choose a folder for the segments…');
+      dir = await window.showDirectoryPicker({mode:'readwrite'});
+    }catch(e){ dir=null; ovLog('No folder chosen — falling back to one download per segment.','' ); }
+  }
+
+  ovLog(`${segs.length} segment(s) · ${totalFrames} frames · ${W}×${H} @ ${fps}fps`);
+  /* Environment, recorded once per export. Whether an encoder exists depends on
+     the browser AND on whether the page is a secure context — worth having in
+     the log rather than inferred from a failure message. */
+  ovLog(`env · ${/Chrome\/[\d.]+/.exec(navigator.userAgent)?.[0]
+              || /Version\/[\d.]+ Safari/.exec(navigator.userAgent)?.[0]
+              || 'unknown browser'} · secure:${window.isSecureContext
+              } · VideoEncoder:${typeof VideoEncoder!=='undefined'}`);
+
+  /* Check up front that there is any type to export at all. A range sitting in
+     a gap between cues produces a technically perfect, completely empty
+     overlay — which reads as a broken export rather than a mis-set range. */
+  const inRange = CUES.filter(c => c.end > from && c.start < to);
+  if(!inRange.length){
+    ovLog(`⚠ No cues between ${fmt(from)} and ${fmt(to)} — this export will contain NO type.`,'bad');
+    ovLog('Set Range to "first cue → last cue", or move the playhead onto a cue.','bad');
+  } else {
+    ovLog(`${inRange.length} cue(s) in range · first "${inRange[0].text.slice(0,34)}"`);
+  }
+  const t0 = performance.now();
+  let done=0;
+
+  try{
+    for(let si=0; si<segs.length && !cancelFlag; si++){
+      const [a,b] = segs[si];
+      const n = Math.max(1, Math.round((b-a)*fps));
+      const tag = segs.length>1 ? `_${String(si+1).padStart(3,'0')}` : '';
+      ovMsg(`Segment ${si+1} / ${segs.length}`);
+
+      /* --- the frame source, shared by every lane ---------------------- */
+      const renderFrame = async i => {
+        const t = a + i/fps;
+        await seekTo(t);
+        let mask=null;
+        try{ mask = await segment(VIDEO); }catch(e){ throw e; }
+        buildMatte(mask, W, H);
+        composite(VIDEO, cueAt(t), W, H);
+        done++;
+        const pc = done/totalFrames;
+        ovBar(pc);
+        const el=(performance.now()-t0)/1000;
+        ovSub(`${done} / ${totalFrames} frames · ${(done/el).toFixed(1)} fps · ${fmtEta(el/Math.max(pc,1e-6)-el)} left`);
+        return t;
+      };
+
+      /* Count what is actually IN each layer on the first frame of a segment.
+         "The export had no text" is otherwise undebuggable after the fact —
+         this turns it into a number, and names the usual cause (the playhead
+         or range sitting in a gap between cues, so there is no cue to draw). */
+      const opaque = c2d => {
+        const d = c2d.getImageData(0,0,W,H).data;
+        let k=0; for(let i=3;i<d.length;i+=64) if(d[i]>8) k++;   // sample 1 in 16
+        return k*16;
+      };
+      const reportLayers = () => {
+        const tp = opaque(tctx), op = opaque(octx);
+        const cue = cueAt(a);
+        ovLog(`frame 1 · type ${tp.toLocaleString()} px · after knockout ${op.toLocaleString()} px`,
+              tp===0 ? 'bad' : '');
+        if(tp===0) ovLog(cue ? '✗ A cue is active but drew nothing — check Size/Opacity.'
+                             : `✗ No cue at ${fmt(a)} — this segment has no type in it.`, 'bad');
+        else if(op===0) ovLog('✗ The matte erased all of it. Raise Threshold or lower Grow.','bad');
+      };
+
+      if(S.expMode==='overlay'){
+        const frames=[];
+        for(let i=0;i<n && !cancelFlag;i++){
+          await renderFrame(i);
+          if(i===0) reportLayers();
+          frames.push(qtrleFrame(octx.getImageData(0,0,W,H).data, W, H));
+          if(i%12===0) await new Promise(r=>setTimeout(r,0));
+        }
+        if(cancelFlag) break;
+        const blob = buildMOV(frames, W, H, fps, null);
+        frames.length=0;
+        await saveBlob(blob, `${baseName()}_overlay${tag}.mov`, dir);
+        ovLog(`✓ ${baseName()}_overlay${tag}.mov — ${mb(blob.size)}`,'ok');
+      }
+
+      else if(S.expMode==='composite'){
+        const vcfg = await pickAnyCodec(W,H,fps,ovLog);
+        const {samples, avcC, family} = await encodeVideo(async i=>{
+          await renderFrame(i);
+          if(i===0) reportLayers();
+          // flatten: plate → overlay → person, into one reused canvas
+          if(flatCv.width!==W||flatCv.height!==H){ flatCv.width=W; flatCv.height=H; }
+          fctx.clearRect(0,0,W,H);
+          fctx.drawImage(plate,0,0); fctx.drawImage(outCv,0,0); fctx.drawImage(personCv,0,0);
+          return flatCv;
+        }, n, W, H, fps, vcfg);
+        if(cancelFlag) break;
+        if(family==='avc'){
+          if(!avcC) throw new Error('Encoder produced no AVC config.');
+          const aac = VIDFILE ? await grabAudio(VIDFILE, a, b) : null;
+          const blob = buildMP4(samples, W, H, fps, avcC, aac);
+          await saveBlob(blob, `${baseName()}_composite${tag}.mp4`, dir);
+          ovLog(`✓ ${baseName()}_composite${tag}.mp4 — ${mb(blob.size)}${aac?' + audio':' (no audio)'}`,'ok');
+        } else {
+          /* WebM here carries picture only — this lane's audio path is the AAC
+             muxer, which is MP4-specific. Say so rather than shipping a file
+             that is silently mute. */
+          const blob = buildWebM(samples, W, H, fps, family);
+          await saveBlob(blob, `${baseName()}_composite${tag}.webm`, dir);
+          ovLog(`✓ ${baseName()}_composite${tag}.webm — ${mb(blob.size)} (picture only, no audio)`,'ok');
+        }
+      }
+
+      else {
+        /* ---- lane C: matte + type ------------------------------------
+           This lane never actually needed WebCodecs. H.264 is only nicer
+           for the matte because it is small; a matte is flat black and
+           white, which is the best case for RLE, so a .mov fallback costs
+           little and keeps the lane working on any browser. Previously a
+           missing encoder threw and killed the whole export — including the
+           type layer, which has nothing to do with H.264. */
+        const flattenMatte = () => {
+          if(flatCv.width!==W||flatCv.height!==H){ flatCv.width=W; flatCv.height=H; }
+          fctx.fillStyle='#000'; fctx.fillRect(0,0,W,H);
+          fctx.drawImage(matteCv,0,0);          // H.264 and qtrle both want it opaque
+          return flatCv;
+        };
+        const textFrames=[];
+        const h264 = await pickAnyCodec(W,H,fps,ovLog);
+
+        if(h264){
+          const {samples, avcC, family} = await encodeVideo(async i=>{
+            await renderFrame(i);
+            textFrames.push(qtrleFrame(tctx.getImageData(0,0,W,H).data, W, H));
+            if(i===0) reportLayers();
+            return flattenMatte();
+          }, n, W, H, fps, h264);
+          if(cancelFlag) break;
+          if(family==='avc' && avcC){
+            const mBlob = buildMP4(samples, W, H, fps, avcC, null);
+            await saveBlob(mBlob, `${baseName()}_matte${tag}.mp4`, dir);
+            ovLog(`✓ ${baseName()}_matte${tag}.mp4 — ${mb(mBlob.size)}`,'ok');
+          } else if(family!=='avc'){
+            const mBlob = buildWebM(samples, W, H, fps, family);
+            await saveBlob(mBlob, `${baseName()}_matte${tag}.webm`, dir);
+            ovLog(`✓ ${baseName()}_matte${tag}.webm — ${mb(mBlob.size)}`,'ok');
+          }
+        } else {
+          ovLog('Writing the matte as lossless .mov instead — no encoder needed.','');
+          const matteFrames=[];
+          for(let i=0;i<n && !cancelFlag;i++){
+            await renderFrame(i);
+            textFrames.push(qtrleFrame(tctx.getImageData(0,0,W,H).data, W, H));
+            flattenMatte();
+            matteFrames.push(qtrleFrame(fctx.getImageData(0,0,W,H).data, W, H));
+            if(i===0) reportLayers();
+            if(i%12===0) await new Promise(r=>setTimeout(r,0));
+          }
+          if(cancelFlag) break;
+          const mBlob = buildMOV(matteFrames, W, H, fps, null);
+          matteFrames.length=0;
+          await saveBlob(mBlob, `${baseName()}_matte${tag}.mov`, dir);
+          ovLog(`✓ ${baseName()}_matte${tag}.mov — ${mb(mBlob.size)}`,'ok');
+        }
+
+        const tBlob = buildMOV(textFrames, W, H, fps, null);
+        textFrames.length=0;
+        await saveBlob(tBlob, `${baseName()}_text${tag}.mov`, dir);
+        ovLog(`✓ ${baseName()}_text${tag}.mov — ${mb(tBlob.size)}`,'ok');
+      }
+    }
+
+    if(cancelFlag) ovLog('Cancelled.','bad');
+    else {
+      const el=(performance.now()-t0)/1000;
+      ovMsg('Done');
+      ovLog(`Finished in ${fmtEta(el)} · ${(done/el).toFixed(1)} fps average`,'ok');
+      if(dir) ovLog('Files written to the folder you picked.','ok');
+    }
+  }catch(e){
+    ovLog('✗ '+e.message,'bad');
+    ovMsg('Stopped');
+  }
+  $('#ovcancel').style.display='none';
+  $('#ovclose').style.display='';
+}
+
+const mb = b => b>1e9 ? (b/1e9).toFixed(2)+' GB' : (b/1e6).toFixed(1)+' MB';
+const fmtEta = s => { s=Math.max(0,Math.round(s)); const m=Math.floor(s/60); return m? `${m}m ${s%60}s` : `${s}s`; };
+
+/* rough, honest estimate so a 4-minute job doesn't surprise anyone */
+function estimate(){
+  if(!VIDEO){ $('#estOut').innerHTML='Load a video first.'; return; }
+  const fps = S.expFps||SRC_FPS, scale=S.expScale;
+  const W=Math.round(VW*scale), H=Math.round(VH*scale);
+  const [a,b]=rangeFor(); const n=Math.round((b-a)*fps);
+  const perFrame = 0.055 + (W*H)/(1920*1080)*0.02;         // seek + segment + composite
+  const secs = n*perFrame;
+  const px = W*H;
+  /* qtrle floor: every row costs a skip byte, an end byte, and 5 bytes per
+     128-pixel run — even a fully transparent one. At 1080p that is ~83 KB per
+     frame before a single glyph is drawn, which is the number that decides
+     whether a 4-minute export is sane. Do not optimistic-guess this. */
+  const rleFrame = H * (Math.ceil(W/128)*5 + 2) * 1.35;
+  let size;
+  if(S.expMode==='overlay')        size = n * rleFrame;
+  else if(S.expMode==='composite') size = (b-a) * px*fps*0.14/8;
+  else                             size = n*rleFrame + (b-a)*px*fps*0.035/8;
+  const nSeg = segRanges(a,b,fps).length;
+  let warn='';
+  if(size > 8e9) warn = '<br><b style="color:var(--bad)">Over 8 GB.</b> Drop to 50% scale, or use lane C — its matte is H.264 and a fraction of the size.';
+  else if(!S.chunkLen && size > 1.5e9) warn = '<br><b style="color:var(--acc)">One file over 1.5 GB.</b> Switch to 15 s segments.';
+  $('#estOut').innerHTML =
+    `<b>${n}</b> frames · ≈ <b>${fmtEta(secs)}</b> to render · ≈ <b>${mb(size)}</b> total` +
+    (S.chunkLen? ` across <b>${nSeg}</b> files (${mb(size/nSeg)} each)` : ' in one file') + warn;
+}
+
+/* ==========================================================================
+   11 · OVERLAY UI
+   ========================================================================== */
+const ovOpen = t => { $('#ov').classList.add('on'); $('#ovttl').textContent=t; $('#ovlog').innerHTML='';
+  $('#ovbar').style.width='0'; $('#ovsub').textContent=''; $('#ovcancel').style.display=''; $('#ovclose').style.display='none'; };
+const ovMsg = m => $('#ovmsg').textContent=m;
+const ovBar = p => $('#ovbar').style.width=(Math.min(1,p)*100).toFixed(1)+'%';
+const ovSub = s => $('#ovsub').textContent=s;
+const ovLog = (s,c) => { const d=document.createElement('div'); d.className=c||''; d.textContent=s;
+  $('#ovlog').appendChild(d); $('#ovlog').scrollTop=1e6; };
+const note = (s,c)=>{ const e=$('#sNote'); e.textContent=s; e.className=c==='bad'?'tag bad':'tag'; };
+
+/* ==========================================================================
+   12 · LOADING
+   ========================================================================== */
+let VIDFILE=null;
+
+function loadVideo(file){
+  VIDFILE=file; VIDNAME=file.name;
+  const v=document.createElement('video');
+  v.src=URL.createObjectURL(file); v.muted=true; v.playsInline=true; v.preload='auto';
+  v.onloadedmetadata=async ()=>{
+    VIDEO=v; VW=v.videoWidth; VH=v.videoHeight; DUR=v.duration;
+    SRC_FPS = 30;
+    $('#vidInfo').style.display='flex'; $('#vidName').textContent=file.name;
+    $('#vidMeta').innerHTML=`<b>${VW}×${VH}</b> · ${fmt(DUR)} · ${mb(file.size)}`;
+    $('#bVid').textContent=`${VW}×${VH}`; $('#bVid').className='badge on';
+    $('#sSrc').textContent=`${VW}×${VH}`;
+    $('#empty').style.display='none';
+    $('#btnExport').disabled=false;
+    /* guessFps drives playback and then seeks back to 0. Racing it against the
+       first render left the preview showing a frame nobody asked for. */
+    await guessFps(v);
+    await renderAt(Math.min(0.5,DUR/2));
+  };
+  v.onerror=()=>note('This browser could not decode that file. Try an H.264 MP4.','bad');
+}
+
+/* rVFC gives real frame cadence; fall back to 30 after a short sample. */
+function guessFps(v){
+  return new Promise(resolve=>{
+    if(!v.requestVideoFrameCallback){ $('#sSeg').textContent='30 fps (assumed)'; return resolve(); }
+    const times=[]; let last=null, n=0, done=false;
+    const finish=()=>{
+      if(done) return; done=true;
+      const good=times.filter(d=>d>1e-4).sort((a,b)=>a-b);
+      if(good.length>4){
+        const f=Math.round(1/good[good.length>>1]);
+        if(f>=20&&f<=61) SRC_FPS=f;
+      }
+      $('#sSeg').textContent=SRC_FPS+' fps src';
+      v.pause(); v.currentTime=0;
+      resolve();
+    };
+    const sample=(now,meta)=>{
+      if(last!=null) times.push(meta.mediaTime-last);
+      last=meta.mediaTime;
+      if(++n<14 && !v.paused) v.requestVideoFrameCallback(sample); else finish();
+    };
+    setTimeout(finish, 2500);                       // never block loading on this
+    v.muted=true;
+    v.play().then(()=>v.requestVideoFrameCallback(sample)).catch(finish);
+  });
+}
+
+function loadSubs(text){
+  RAW_SUB=text;
+  const parsed = parseSubs(text);
+  if(!parsed.length){ note('No cues found in that file.','bad'); return; }
+  window.__RAWCUES = parsed;
+  rebuildCues();
+}
+function rebuildCues(){
+  if(!window.__RAWCUES) return;
+  CUES = toOneLine(window.__RAWCUES);
+  $('#bSub').textContent = CUES.length+' cues'; $('#bSub').className='badge on';
+  $('#cueCount').textContent = `${window.__RAWCUES.length} cues → ${CUES.length} one-liners`;
+  $('#subMeta').innerHTML = `<b>${CUES.length}</b> one-line cues · longest <b>${
+    CUES.reduce((m,c)=>Math.max(m,c.text.length),0)}</b> chars`;
+
+  /* Show what actually parsed. A caption that is still a timecode, or a cue
+     with no text, is flagged here rather than discovered burnt into a render. */
+  const pv=$('#cuePreview'); pv.innerHTML='';
+  CUES.slice(0,6).forEach(c=>{
+    const bad = !c.text || RE_ONLYTC.test(c.text) || /^\s*[-–—>]/.test(c.text);
+    const row=document.createElement('div');
+    row.className='cp'+(bad?' bad':'');
+    row.innerHTML=`<b>${fmt(c.start)}→${fmt(c.end)}</b><span></span>`;
+    row.querySelector('span').textContent = c.text || '(empty)';
+    pv.appendChild(row);
+  });
+  if(CUES.length>6){
+    const m=document.createElement('div'); m.className='more';
+    m.textContent=`+ ${CUES.length-6} more`; pv.appendChild(m);
+  }
+  if(VIDEO) renderAt(VIDEO.currentTime);
+}
+
+/* ==========================================================================
+   13 · WIRING
+   ========================================================================== */
+function wireDrop(dropId, inputId, accept, handler){
+  const d=$('#'+dropId), i=$('#'+inputId);
+  d.onclick=()=>i.click();
+  i.onchange=e=>{ const f=e.target.files[0]; if(f) handler(f); };
+  ['dragenter','dragover'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.add('over');}));
+  ['dragleave','drop'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.remove('over');}));
+  d.addEventListener('drop',e=>{ const f=e.dataTransfer.files[0]; if(f) handler(f); });
+}
+wireDrop('dropVid','fVid','video/*', loadVideo);
+wireDrop('dropSub','fSub','.srt', f => f.text().then(loadSubs));
+$('#btnPaste').onclick = ()=>{ const t=$('#subPaste').value.trim(); if(t) loadSubs(t); };
+
+/* style chips */
+const chips=$('#styleChips');
+for(const k in STYLES){
+  const b=document.createElement('div');
+  b.className='chip'+(k===S.style?' on':''); b.textContent=STYLES[k].label; b.dataset.k=k;
+  b.onclick=()=>{ S.style=k; [...chips.children].forEach(c=>c.classList.toggle('on',c.dataset.k===k));
+    $('#bStyle').textContent=STYLES[k].label; redraw(); };
+  chips.appendChild(b);
+}
+/* fonts */
+for(const k in FONTS){ const o=document.createElement('option'); o.value=k; o.textContent=FONTS[k].label; $('#font').appendChild(o); }
+$('#font').value=S.font;
+/* palettes */
+const psw=$('#palSw');
+PALETTES.forEach((p,i)=>{
+  const e=document.createElement('i');
+  e.style.background=`linear-gradient(135deg,${p.c1} 0 50%,${p.c2} 50% 100%)`;
+  e.title=p.n; e.className=i===S.pal?'on':'';
+  e.onclick=()=>{ S.pal=i; [...psw.children].forEach((c,j)=>c.className=j===i?'on':''); redraw(); };
+  psw.appendChild(e);
+});
+
+function bind(id, key, fmtFn, after){
+  const el=$('#'+id), out=$('#v'+id.charAt(0).toUpperCase()+id.slice(1));
+  const apply=()=>{
+    S[key] = el.type==='checkbox' ? el.checked : (isNaN(+el.value)? el.value : +el.value);
+    if(out) out.textContent = fmtFn? fmtFn(S[key]) : S[key];
+    (after||redraw)();
+  };
+  el.oninput=apply; el.onchange=apply;
+  if(out) out.textContent = fmtFn? fmtFn(S[key]) : S[key];
+}
+let redrawTimer=null;
+function redraw(){
+  clearTimeout(redrawTimer);
+  redrawTimer=setTimeout(()=>{ if(VIDEO) renderAt(VIDEO.currentTime); }, 40);
+}
+
+bind('size','size',v=>v+'%');        bind('track','track');
+bind('px','px',v=>v+'%');            bind('py','py',v=>v+'%');
+bind('rot','rot',v=>v+'°');          bind('opa','opa',v=>v+'%');
+bind('mFeather','feather');          bind('mGrow','grow');
+bind('mGain','gain');                bind('mBias','bias');
+bind('mSmooth','smooth');
+bind('maxChars','maxChars',null,()=>{ rebuildCues(); });
+$('#fitW').onchange=e=>{S.fitW=e.target.checked;redraw();};
+$('#upper').onchange=e=>{S.upper=e.target.checked;rebuildCues();};
+$('#splitLong').onchange=e=>{S.splitLong=e.target.checked;rebuildCues();};
+$('#font').onchange=e=>{S.font=e.target.value;redraw();};
+$('#viewMode').onchange=e=>{S.view=e.target.value;redraw();};
+$('#expFps').onchange=e=>{S.expFps=+e.target.value;};
+$('#expScale').onchange=e=>{S.expScale=+e.target.value;};
+$('#expRange').onchange=e=>{S.expRange=e.target.value;};
+$('#chunkLen').onchange=e=>{S.chunkLen=+e.target.value;};
+$('#expMode').onchange=e=>{
+  S.expMode=e.target.value;
+  $('#bExp').textContent=e.target.value;
+  $('#expHelp').innerHTML=LANE_HELP[e.target.value];
+};
+$('#expHelp').innerHTML=LANE_HELP.overlay;
+
+$('#scrub').oninput=e=>{ if(!VIDEO) return; playing=false; $('#btnPlay').textContent='▶ Play'; VIDEO.pause();
+  renderAt(+e.target.value/1000*DUR); };
+$('#btnPlay').onclick=play;
+$('#btnPrev').onclick=()=>VIDEO&&renderAt(Math.max(0,VIDEO.currentTime-1/SRC_FPS));
+$('#btnNext').onclick=()=>VIDEO&&renderAt(Math.min(DUR,VIDEO.currentTime+1/SRC_FPS));
+$('#btnExport').onclick=doExport;
+$('#btnEst').onclick=estimate;
+$('#ovcancel').onclick=()=>{ cancelFlag=true; };
+$('#ovclose').onclick=()=>$('#ov').classList.remove('on');
+
+$('#btnSaveCfg').onclick=()=>{
+  const b=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(b);
+  a.download='tbs-settings.json'; a.click();
+};
+$('#btnLoadCfg').onclick=()=>$('#fCfg').click();
+$('#fCfg').onchange=e=>{ const f=e.target.files[0]; if(!f) return;
+  f.text().then(t=>{ try{ Object.assign(S,JSON.parse(t)); location.reload(); }catch(err){} }); };
+
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,textarea,select')) return;
+  if(e.code==='Space'){ e.preventDefault(); play(); }
+  if(e.code==='ArrowLeft') $('#btnPrev').click();
+  if(e.code==='ArrowRight') $('#btnNext').click();
+  if(e.key==='r'||e.key==='R'){ prevMatte=null; redraw(); }
+});
+
+/* warm the model early so the first preview isn't a 3-second stall */
+window.addEventListener('load',()=>{
+  try{ initSeg(); setModelTag('warming','warn'); }catch(e){ }
+});
+</script>
+</body>
+</html>

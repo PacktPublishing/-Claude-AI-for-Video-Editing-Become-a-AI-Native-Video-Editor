@@ -1,0 +1,3274 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:mso="urn:schemas-microsoft-com:office:office" xmlns:msdt="uuid:C2F41010-65B3-11d1-A29F-00AA00C14882">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Number Motion Studio</title>
+<style>
+/* ============================================================
+   NUMBER MOTION STUDIO
+   Single-file animated number system.
+   Styles: futura (geometric overlap) | liquid (rounded trails)
+   ============================================================ */
+
+:root{
+  --ui-bg:#0e0f13;
+  --ui-panel:#16181f;
+  --ui-line:#262a35;
+  --ui-text:#e6e8ef;
+  --ui-dim:#8b91a4;
+  --ui-accent:#ff3d3d;
+  --ui-radius:10px;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--ui-bg);
+  color:var(--ui-text);
+  font:13px/1.45 ui-sans-serif,-apple-system,"Segoe UI",Inter,system-ui,sans-serif;
+  display:grid;
+  grid-template-columns:1fr 320px;   /* stage left, controls right */
+  height:100vh;
+  overflow:hidden;
+}
+
+/* ---------- control panel ---------- */
+#panel{
+  order:2;
+  background:var(--ui-panel);
+  border-left:1px solid var(--ui-line);
+  overflow-y:auto;
+  padding:18px 16px 60px;
+}
+#panel h1{
+  font-size:12px;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--ui-text);font-weight:700;margin-bottom:2px;
+}
+#panel .sub{font-size:11px;color:var(--ui-dim);margin-bottom:18px}
+#brand{margin-bottom:12px}
+#summary{font-size:10px;color:var(--ui-dim);font-variant-numeric:tabular-nums;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.transport{display:grid;grid-template-columns:1fr 40px 40px;gap:6px;margin-bottom:14px}
+.transport button{padding:10px 8px}
+
+details{border-top:1px solid var(--ui-line)}
+details:last-of-type{border-bottom:1px solid var(--ui-line)}
+summary{
+  list-style:none;cursor:pointer;user-select:none;display:flex;align-items:center;
+  font-size:10px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;
+  color:var(--ui-dim);padding:13px 2px;transition:color .15s;
+}
+summary::-webkit-details-marker{display:none}
+summary:hover{color:var(--ui-text)}
+details[open]>summary{color:var(--ui-text)}
+summary i{
+  margin-left:auto;width:7px;height:7px;border-right:1.5px solid currentColor;
+  border-bottom:1.5px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);
+  transition:transform .18s;
+}
+details[open]>summary i{transform:rotate(225deg) translate(-1px,-1px)}
+summary .tag{
+  margin-left:8px;font-size:9px;letter-spacing:.06em;text-transform:none;
+  color:var(--ui-accent);font-weight:600;max-width:110px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+details .body{padding:0 0 16px}
+details .body>label:first-child{margin-top:0}
+.seg.wrap{flex-wrap:wrap}
+.seg.wrap button{flex:1 0 28%}
+button.wide{width:100%;margin-top:10px}
+label{display:block;font-size:11px;color:var(--ui-dim);margin:10px 0 4px}
+input[type=text],input[type=number],select{
+  width:100%;background:#0b0c10;border:1px solid var(--ui-line);
+  color:var(--ui-text);border-radius:7px;padding:8px 9px;font:inherit;
+}
+input[type=text]:focus,select:focus{outline:none;border-color:var(--ui-accent)}
+input[type=range]{width:100%;accent-color:var(--ui-accent);margin-top:4px}
+input[type=file]{width:100%;font-size:11px;color:var(--ui-dim)}
+.row{display:flex;gap:8px}
+.row>*{flex:1;min-width:0}
+.val{float:right;color:var(--ui-text);font-variant-numeric:tabular-nums}
+button{
+  font:inherit;font-weight:600;cursor:pointer;border:1px solid var(--ui-line);
+  background:#1e2129;color:var(--ui-text);border-radius:7px;padding:9px 10px;
+  transition:.15s;
+}
+button:hover{border-color:#3a4050;background:#252934}
+button.primary{background:var(--ui-accent);border-color:var(--ui-accent);color:#fff}
+button.primary:hover{filter:brightness(1.12)}
+button.primary.paused{background:#2c3040;border-color:#3a4050;color:var(--ui-text)}
+button.on{border-color:var(--ui-accent);color:var(--ui-accent)}
+.btns{display:flex;gap:8px;margin-top:14px}
+.seg{display:flex;gap:6px;margin-top:6px}
+.seg button{flex:1;font-size:11px;padding:7px 4px}
+.swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.sw{
+  border:2px solid transparent;border-radius:9px;padding:6px;cursor:pointer;
+  background:#0b0c10;text-align:center;
+}
+.sw.on{border-color:var(--ui-accent)}
+.sw .chips{display:flex;height:22px;border-radius:5px;overflow:hidden}
+.sw .chips i{flex:1}
+.sw span{display:block;font-size:9px;color:var(--ui-dim);margin-top:5px;letter-spacing:.04em}
+.grid9{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:6px}
+.grid9 button{padding:0;height:24px;font-size:0;position:relative}
+.grid9 button::after{content:"";position:absolute;inset:38% 40%;background:#4a5164;border-radius:2px}
+.grid9 button.on::after{background:var(--ui-accent)}
+.hint{font-size:10px;color:#5f6577;margin-top:8px;line-height:1.5}
+.hint b{color:#8b91a4;font-weight:600}
+
+/* ---------- export ---------- */
+#overlay{
+  position:absolute;inset:0;display:none;place-items:center;
+  background:rgba(8,9,12,.9);backdrop-filter:blur(6px);z-index:20;
+}
+#overlay.on{display:grid}
+.ovcard{width:340px;text-align:center}
+.ovcard h3{font-size:12px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:14px;font-weight:700}
+.bar{height:5px;background:#23262f;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ui-accent);transition:width .1s linear}
+.ovcard p{font:11px/1.6 ui-monospace,monospace;color:var(--ui-dim);margin-top:10px}
+.ovcard button{margin-top:16px;padding:7px 18px;font-size:11px}
+
+/* ---------- stage ---------- */
+#viewport{
+  order:1;
+  position:relative;display:grid;place-items:center;overflow:hidden;
+  min-width:0;min-height:0;
+  background:
+    linear-gradient(45deg,#1a1c22 25%,transparent 25%,transparent 75%,#1a1c22 75%),
+    linear-gradient(45deg,#1a1c22 25%,#131519 25%,#131519 75%,#1a1c22 75%);
+  background-size:28px 28px;background-position:0 0,14px 14px;
+}
+#stageWrap{position:relative}
+#stage{
+  position:absolute;top:0;left:0;
+  transform-origin:top left;
+  overflow:hidden;
+  box-shadow:0 24px 80px rgba(0,0,0,.6);
+}
+#stage.transparent{background:none!important}
+#bgLayer{position:absolute;inset:0;will-change:transform,opacity,clip-path}
+#frameImg{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;display:none;
+}
+#frameDim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+#block{
+  position:absolute;display:flex;
+  will-change:transform;
+}
+#block.stack{flex-direction:column;align-items:center}
+#block.stack-up{flex-direction:column-reverse;align-items:center}
+#block.inline{flex-direction:row;align-items:flex-end}
+#numrow{display:flex;align-items:center}
+#labelbox{display:flex;align-items:center}
+#labelbox:empty{display:none}
+.lbl{will-change:transform,opacity,clip-path}
+.lbl svg text{
+  transform-box:fill-box; transform-origin:center bottom;
+  will-change:transform,opacity,filter;
+}
+
+/* glyph wrapper — target for whole-glyph (wipe/flip/zoom) effects */
+.glyph{
+  display:block;
+  will-change:transform,opacity,clip-path,filter;
+  backface-visibility:hidden;
+}
+.glyph svg{display:block;overflow:visible}
+.glyph svg *{
+  transform-box:fill-box;
+  transform-origin:center center;
+  will-change:transform,opacity,stroke-dashoffset;
+}
+#badge{
+  position:absolute;right:14px;bottom:12px;
+  font:600 10px/1 ui-sans-serif,sans-serif;letter-spacing:.2em;
+  color:#fff;opacity:.5;text-transform:uppercase;pointer-events:none;
+}
+#readout{
+  position:absolute;left:14px;top:12px;font:11px/1 ui-monospace,monospace;
+  color:var(--ui-dim);background:rgba(0,0,0,.5);padding:6px 9px;border-radius:6px;
+  pointer-events:none;
+}
+</style>
+
+<!--[if gte mso 9]><xml>
+<mso:CustomDocumentProperties>
+<mso:xd_Signature msdt:dt="string"></mso:xd_Signature>
+<mso:display_urn_x003a_schemas-microsoft-com_x003a_office_x003a_office_x0023_Editor msdt:dt="string">Shivam Kumar</mso:display_urn_x003a_schemas-microsoft-com_x003a_office_x003a_office_x0023_Editor>
+<mso:Order msdt:dt="string">2616700.00000000</mso:Order>
+<mso:xd_ProgID msdt:dt="string"></mso:xd_ProgID>
+<mso:_ExtendedDescription msdt:dt="string"></mso:_ExtendedDescription>
+<mso:display_urn_x003a_schemas-microsoft-com_x003a_office_x003a_office_x0023_Author msdt:dt="string">Shivam Kumar</mso:display_urn_x003a_schemas-microsoft-com_x003a_office_x003a_office_x0023_Author>
+<mso:ComplianceAssetId msdt:dt="string"></mso:ComplianceAssetId>
+<mso:TemplateUrl msdt:dt="string"></mso:TemplateUrl>
+<mso:ContentTypeId msdt:dt="string">0x0101004EDF40AC4D31EA4E960EFED807ECEC09</mso:ContentTypeId>
+<mso:TriggerFlowInfo msdt:dt="string"></mso:TriggerFlowInfo>
+<mso:_SourceUrl msdt:dt="string"></mso:_SourceUrl>
+<mso:_SharedFileIndex msdt:dt="string"></mso:_SharedFileIndex>
+<mso:TaxCatchAll msdt:dt="string"></mso:TaxCatchAll>
+<mso:MediaServiceImageTags msdt:dt="string"></mso:MediaServiceImageTags>
+<mso:lcf76f155ced4ddcb4097134ff3c332f msdt:dt="string"></mso:lcf76f155ced4ddcb4097134ff3c332f>
+</mso:CustomDocumentProperties>
+</xml><![endif]-->
+</head>
+<body>
+
+<div id="panel">
+  <div id="brand">
+    <h1>Number Motion Studio</h1>
+    <div class="sub" id="summary"></div>
+  </div>
+
+  <div class="transport">
+    <button class="primary" id="play" title="Space = play / pause">Play ⏵</button>
+    <button id="restart" title="Enter = play from the start">↻</button>
+    <button id="rand" title="Randomise effect and palette">⤨</button>
+  </div>
+
+  <details id="g-value" open>
+    <summary>Value<i></i></summary>
+    <div class="body">
+      <label>Number / text <span class="val" id="numLen"></span></label>
+      <input type="text" id="num" value="2026" autocomplete="off" spellcheck="false">
+      <label>Glyph style</label>
+      <select id="styleSel"></select>
+      <label>Glyph height <span class="val" id="sizeV">440</span> px</label>
+      <input type="range" id="size" min="80" max="900" value="440">
+      <label>Stroke weight <span class="val" id="weightV">24</span></label>
+      <input type="range" id="weight" min="8" max="40" value="24">
+      <label>Tracking <span class="val" id="trackV">0</span> px</label>
+      <input type="range" id="track" min="-120" max="160" value="0">
+    </div>
+  </details>
+
+  <details id="g-label">
+    <summary>Metric label <span class="tag" id="labelState"></span><i></i></summary>
+    <div class="body">
+      <div class="seg"><button id="labelBtn" class="on">On</button></div>
+      <label>Preset</label>
+      <select id="metricPreset"></select>
+      <label>Text</label>
+      <input type="text" id="labelText" value="Billion INR" autocomplete="off" spellcheck="false">
+      <label>Placement</label>
+      <div class="seg" id="labelPos">
+        <button data-p="below" class="on">Below</button>
+        <button data-p="above">Above</button>
+        <button data-p="right">Inline</button>
+      </div>
+      <label>Size <span class="val" id="lsizeV">18</span>%</label>
+      <input type="range" id="lsize" min="6" max="60" value="18">
+      <label>Tracking <span class="val" id="ltrackV">2</span> px</label>
+      <input type="range" id="ltrack" min="-4" max="24" value="2">
+      <label>Gap <span class="val" id="lgapV">18</span> px</label>
+      <input type="range" id="lgap" min="-40" max="140" value="18">
+      <div class="row">
+        <div><label>Colour</label>
+          <select id="lcolor">
+            <option value="c2" selected>Accent</option>
+            <option value="c1">Primary</option>
+            <option value="c3">Trail</option>
+            <option value="ink">Ink</option>
+            <option value="white">White</option>
+          </select></div>
+        <div><label>Weight</label>
+          <select id="lweight">
+            <option value="400">Regular</option>
+            <option value="600" selected>Semibold</option>
+            <option value="800">Bold</option>
+          </select></div>
+      </div>
+      <label>Opacity <span class="val" id="lopV">100</span>%</label>
+      <input type="range" id="lop" min="10" max="100" value="100">
+      <div class="seg"><button id="lupperBtn" class="on">UPPERCASE</button></div>
+      <label>Animation</label>
+      <select id="lfx"></select>
+      <label>Delay <span class="val" id="ldelayV">140</span> ms</label>
+      <input type="range" id="ldelay" min="0" max="1200" step="20" value="140">
+    </div>
+  </details>
+
+  <details id="g-motion">
+    <summary>Motion<i></i></summary>
+    <div class="body">
+      <label>Intro</label>
+      <select id="intro"></select>
+      <label>Outro</label>
+      <select id="outro"></select>
+      <label>Total duration</label>
+      <div class="seg wrap" id="durSeg">
+        <button data-d="0" class="on">Auto</button>
+        <button data-d="1000">1s</button>
+        <button data-d="2000">2s</button>
+        <button data-d="3000">3s</button>
+        <button data-d="4000">4s</button>
+        <button data-d="5000">5s</button>
+      </div>
+      <div class="row">
+        <div><label>Intro <span class="val" id="dinV">0.7</span>s</label>
+          <input type="range" id="din" min="100" max="2500" step="50" value="700"></div>
+        <div><label>Outro <span class="val" id="doutV">0.5</span>s</label>
+          <input type="range" id="dout" min="100" max="2500" step="50" value="500"></div>
+      </div>
+      <label>Hold <span class="val" id="holdV">1.2</span>s</label>
+      <input type="range" id="hold" min="0" max="5000" step="100" value="1200">
+      <label>Digit stagger <span class="val" id="dstagV">90</span> ms</label>
+      <input type="range" id="dstag" min="0" max="500" step="10" value="90">
+      <label>Part stagger <span class="val" id="pstagV">60</span> ms</label>
+      <input type="range" id="pstag" min="0" max="400" step="10" value="60">
+    </div>
+  </details>
+
+  <details id="g-colour">
+    <summary>Colour<i></i></summary>
+    <div class="body">
+      <div class="swatches" id="palettes"></div>
+      <div class="seg"><button id="cycleBtn">Cycle per digit</button></div>
+      <div class="seg"><button id="transBtn">Transparent BG</button></div>
+      <label>Background animation</label>
+      <select id="bgFx"></select>
+      <label>Background duration <span class="val" id="bgDurV">0.7</span>s</label>
+      <input type="range" id="bgDur" min="150" max="2500" step="50" value="700">
+    </div>
+  </details>
+
+  <details id="g-layout">
+    <summary>Frame &amp; position<i></i></summary>
+    <div class="body">
+      <label>Aspect</label>
+      <div class="seg" id="aspectSeg">
+        <button data-w="1920" data-h="1080" class="on">16:9</button>
+        <button data-w="1080" data-h="1920">9:16</button>
+        <button data-w="1080" data-h="1080">1:1</button>
+      </div>
+      <label>Anchor</label>
+      <div class="grid9" id="anchor">
+        <button data-a="tl"></button><button data-a="tc"></button><button data-a="tr"></button>
+        <button data-a="ml"></button><button data-a="mc" class="on"></button><button data-a="mr"></button>
+        <button data-a="bl"></button><button data-a="bc"></button><button data-a="br"></button>
+      </div>
+      <div class="row">
+        <div><label>Offset X <span class="val" id="oxV">0</span></label>
+          <input type="range" id="ox" min="-600" max="600" value="0"></div>
+        <div><label>Offset Y <span class="val" id="oyV">0</span></label>
+          <input type="range" id="oy" min="-600" max="600" value="0"></div>
+      </div>
+      <label>Reference still</label>
+      <input type="file" id="frame" accept="image/*">
+      <label>Frame dim <span class="val" id="dimV">0</span>%</label>
+      <input type="range" id="dim" min="0" max="90" value="0">
+      <div class="seg"><button id="clearFrame">Remove still</button></div>
+    </div>
+  </details>
+
+  <details id="g-sound">
+    <summary>Sound<i></i></summary>
+    <div class="body">
+      <div class="seg">
+        <button id="sfxBtn" class="on">On</button>
+        <button id="auditionBtn">Audition</button>
+      </div>
+      <label>Level <span class="val" id="volV">80</span>%</label>
+      <input type="range" id="vol" min="0" max="100" value="80">
+      <label>Cue</label>
+      <select id="cue"></select>
+    </div>
+  </details>
+
+  <details id="g-export">
+    <summary>Export<i></i></summary>
+    <div class="body">
+      <div class="row">
+        <div><label>Frame rate</label>
+          <select id="fps">
+            <option>24</option><option selected>30</option><option>25</option><option>60</option>
+          </select></div>
+        <div><label>Scale</label>
+          <select id="escale">
+            <option value="1" selected>100%</option>
+            <option value="0.5">50%</option>
+            <option value="2">200%</option>
+          </select></div>
+      </div>
+      <div class="seg"><button id="expBgBtn">Include background</button></div>
+      <button class="primary wide" id="expMov" title="QuickTime Animation — lossless, real alpha">Download .mov</button>
+      <div class="row" style="margin-top:8px">
+        <button id="expMp4" title="H.264 — no alpha, fills with the palette colour">.mp4</button>
+        <button id="expZip" title="Numbered PNGs with alpha, for After Effects">PNG seq</button>
+      </div>
+    </div>
+  </details>
+</div>
+
+<div id="viewport">
+  <div id="stageWrap">
+    <div id="stage">
+      <div id="bgLayer"></div>
+      <img id="frameImg" alt="">
+      <div id="frameDim"></div>
+      <div id="block"><div id="numrow"></div><div id="labelbox"></div></div>
+      <div id="readout"></div>
+      <div id="badge"></div>
+    </div>
+  </div>
+  <div id="overlay">
+    <div class="ovcard">
+      <h3 id="ovTitle">Rendering</h3>
+      <div class="bar"><i id="ovBar"></i></div>
+      <p id="ovMsg">frame 0 / 0</p>
+      <button id="ovCancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==========================================================================
+   1. GLYPH GEOMETRY
+   Every digit is a list of open cubic-bezier strokes inside a 0 0 100 140 box.
+   Strokes (not fills) so a single geometry set drives both styles:
+     futura -> butt caps + flat fill + a multiply "accent" solid
+     liquid -> round caps + gradient + auto-derived motion trails
+   Each stroke is a separately animatable element. That is the whole trick.
+   ========================================================================== */
+const VB = {x:-16,y:-16,w:132,h:172};   // viewBox with room for stroke overflow
+const CENTER = {x:50, y:70};
+
+const GLYPHS = {
+  '0':{p:[
+    'M50,18 C74,18 82,41 82,70 C82,99 74,122 50,122',
+    'M50,122 C26,122 18,99 18,70 C18,41 26,18 50,18'],
+    a:{t:'c',x:30,y:46,r:36}},
+  '1':{p:[
+    'M24,45 L50,20',
+    'M50,20 L50,122'],
+    a:{t:'r',x:28,y:64,w:46,h:46}},
+  '2':{p:[
+    'M20,46 C20,26 34,16 50,16 C68,16 80,28 80,45 C80,58 70,68 58,78',
+    'M58,78 L22,120',
+    'M20,122 L82,122'],
+    a:{t:'c',x:60,y:50,r:32}},
+  '3':{p:[
+    'M20,34 C28,22 40,16 52,16 C68,16 78,26 78,40 C78,56 64,66 50,66',
+    'M50,66 C68,66 82,76 82,94 C82,112 68,124 50,124 C36,124 24,118 18,106'],
+    a:{t:'c',x:60,y:56,r:30}},
+  '4':{p:[
+    'M66,18 L16,90',
+    'M12,90 L88,90',
+    'M66,18 L66,122'],
+    a:{t:'r',x:6,y:76,w:88,h:26}},
+  '5':{p:[
+    'M24,20 L80,20',
+    'M24,20 L22,58',
+    'M22,58 C32,52 42,50 50,50 C70,50 84,64 84,86 C84,108 68,122 48,122 C34,122 24,116 18,106'],
+    a:{t:'c',x:32,y:100,r:32}},
+  '6':{p:[
+    'M74,26 C58,20 40,26 30,44 C22,58 20,74 20,88',
+    'M20,90 C20,73 33,60 50,60 C67,60 80,73 80,90',
+    'M80,90 C80,107 67,120 50,120 C33,120 20,107 20,90'],
+    a:{t:'c',x:68,y:86,r:34}},
+  '7':{p:[
+    'M18,22 L82,22',
+    'M82,22 L40,122'],
+    a:{t:'t',pts:'14,64 82,64 46,126'}},
+  '8':{p:[
+    'M50,18 C63,18 74,29 74,42 C74,55 63,66 50,66',
+    'M50,66 C37,66 26,55 26,42 C26,29 37,18 50,18',
+    'M50,62 C67,62 80,75 80,92 C80,109 67,122 50,122',
+    'M50,122 C33,122 20,109 20,92 C20,75 33,62 50,62'],
+    a:{t:'c',x:32,y:100,r:32}},
+  '9':{p:[
+    'M50,20 C67,20 80,33 80,50 C80,67 67,80 50,80',
+    'M50,80 C33,80 20,67 20,50 C20,33 33,20 50,20',
+    'M80,50 C80,66 78,84 70,98 C62,112 46,120 30,118'],
+    a:{t:'c',x:68,y:38,r:36}},
+  /* punctuation — same system, so "12.5%" and "1,240" work */
+  '.':{p:['M50,112 L50,113'], a:null},
+  ',':{p:['M52,110 L44,128'], a:null},
+  ':':{p:['M50,52 L50,53','M50,104 L50,105'], a:null},
+  '-':{p:['M20,70 L80,70'], a:null},
+  '+':{p:['M20,70 L80,70','M50,40 L50,100'], a:null},
+  '/':{p:['M76,18 L24,122'], a:null},
+  '%':{p:['M32,30 C40,30 44,36 44,44 C44,52 40,58 32,58 C24,58 20,52 20,44 C20,36 24,30 32,30',
+          'M78,18 L22,122',
+          'M68,82 C76,82 80,88 80,96 C80,104 76,110 68,110 C60,110 56,104 56,96 C56,88 60,82 68,82'], a:null},
+  '$':{p:['M78,32 C68,22 56,18 46,18 C32,18 22,26 22,38 C22,64 78,56 78,86 C78,102 64,112 48,112 C34,112 24,106 18,96',
+          'M50,6 L50,124'], a:null},
+  '×':{p:['M22,42 L78,98','M78,42 L22,98'], a:null},
+  ' ':{p:[], a:null}
+};
+
+/* ==========================================================================
+   2. PALETTES
+   c1 = primary stroke · c2 = accent / gradient partner · c3 = trails
+   ========================================================================== */
+const PALETTES = [
+  {n:'Futura Red',  bg:'#eeece7', c1:'#e8262d', c2:'#6d4370', c3:'#e8262d'},
+  {n:'Mint Flow',   bg:'#f4f6c8', c1:'#149a52', c2:'#8dc63f', c3:'#8dc63f'},
+  {n:'Ink & Amber', bg:'#12141a', c1:'#ffb020', c2:'#ff5c2b', c3:'#ffd77a'},
+  {n:'Cobalt',      bg:'#f2f4f8', c1:'#1338cf', c2:'#00c2ff', c3:'#1338cf'},
+  {n:'Mono',        bg:'#ffffff', c1:'#111111', c2:'#9aa0ab', c3:'#111111'},
+  {n:'Neon Night',  bg:'#0a0a12', c1:'#ff2e88', c2:'#7b2ff7', c3:'#00f0ff'},
+  {n:'Sand Clay',   bg:'#efe3d4', c1:'#c1543a', c2:'#2f4739', c3:'#c1543a'},
+  {n:'Cyber Lime',  bg:'#111511', c1:'#c6ff00', c2:'#00b3a4', c3:'#c6ff00'},
+  {n:'Blush',       bg:'#fce8ec', c1:'#d6336c', c2:'#5f3dc4', c3:'#d6336c'}
+];
+
+/* ==========================================================================
+   SFX ENGINE — pure-JS DSP, no WebAudio nodes, no samples.
+   Cues are generated as Float32Array pairs at 48 kHz. The same code runs in
+   Node (for QC) and in the browser, and the export mixes the very same buffers
+   the preview plays — so what you hear is bit-identical to what you download.
+
+   Sonic identity: premium, minimal, tactile, cinematic.
+     Real low-frequency body (a pitch-dropping sub, not a static tone),
+     ONE shared room for the whole library so the pack sounds cohesive,
+     room tone under every cue, wide stereo on beds (independent seeds,
+     never Haas), narrow on transients, build -> peak -> release.
+     Band balance is enforced on the mix bus, not guessed per layer.
+   ========================================================================== */
+const SR = 48000;
+
+/* ---------- utility ---------- */
+function mulberry32(a){
+  return function(){
+    a|=0; a=a+0x6D2B79F5|0;
+    let t=Math.imul(a^a>>>15,1|a);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return ((t^t>>>14)>>>0)/4294967296;
+  };
+}
+const dur2n = s => Math.max(1,Math.round(s*SR));
+
+function noise(n,rnd,color){
+  const o=new Float32Array(n);
+  if(color==='pink'){
+    let b0=0,b1=0,b2=0;
+    for(let i=0;i<n;i++){
+      const w=rnd()*2-1;
+      b0=0.99765*b0+w*0.0990460; b1=0.96300*b1+w*0.2965164; b2=0.57000*b2+w*1.0526913;
+      o[i]=(b0+b1+b2+w*0.1848)*0.35;
+    }
+  }else if(color==='blue'){
+    let p=0;
+    for(let i=0;i<n;i++){ const w=rnd()*2-1; o[i]=(w-p)*0.5; p=w; }
+  }else if(color==='brown'){
+    let last=0;
+    for(let i=0;i<n;i++){ last=(last+0.02*(rnd()*2-1))/1.02; o[i]=last*3.5; }
+  }else{
+    for(let i=0;i<n;i++) o[i]=rnd()*2-1;
+  }
+  return o;
+}
+
+/* ---------- filters (RBJ biquads) ---------- */
+function coef(type,f,q){
+  f=Math.max(20,Math.min(SR*0.45,f));
+  const w=2*Math.PI*f/SR, c=Math.cos(w), s=Math.sin(w), al=s/(2*Math.max(0.05,q));
+  let b0,b1,b2;
+  if(type==='lp'){ b0=(1-c)/2; b1=1-c; b2=b0; }
+  else if(type==='hp'){ b0=(1+c)/2; b1=-(1+c); b2=b0; }
+  else { b0=al; b1=0; b2=-al; }                      // bandpass, constant peak
+  const a0=1+al, a1=-2*c, a2=1-al;
+  return [b0/a0,b1/a0,b2/a0,a1/a0,a2/a0];
+}
+function filt(x,type,f,q,times){
+  let y=x;
+  for(let p=0;p<(times||1);p++){
+    const [b0,b1,b2,a1,a2]=coef(type,f,q||0.707);
+    const o=new Float32Array(y.length);
+    let x1=0,x2=0,y1=0,y2=0;
+    for(let i=0;i<y.length;i++){
+      const v=y[i];
+      const r=b0*v+b1*x1+b2*x2-a1*y1-a2*y2;
+      x2=x1; x1=v; y2=y1; y1=r; o[i]=r;
+    }
+    y=o;
+  }
+  return y;
+}
+/* time-varying bandpass — coefficients refreshed every 32 samples.
+   This is what turns static noise into motion. */
+function tvbp(x,fc,q){
+  const n=x.length,o=new Float32Array(n);
+  let x1=0,x2=0,y1=0,y2=0,c=coef('bp',fc(0),q);
+  for(let i=0;i<n;i++){
+    if((i&31)===0) c=coef('bp',fc(i/n),q);
+    const v=x[i];
+    const r=c[0]*v+c[1]*x1+c[2]*x2-c[3]*y1-c[4]*y2;
+    x2=x1; x1=v; y2=y1; y1=r; o[i]=r;
+  }
+  return o;
+}
+
+/* ---------- envelopes ---------- */
+function envAR(n,a,r,curve){
+  const o=new Float32Array(n), an=Math.max(1,Math.round(a*SR)), c=curve||1;
+  for(let i=0;i<n;i++){
+    o[i] = i<an ? Math.pow(i/an,c) : Math.pow(Math.max(0,1-(i-an)/Math.max(1,n-an)),c);
+  }
+  return o;
+}
+function envExp(n,tau,atk){
+  const o=new Float32Array(n), an=Math.max(1,Math.round((atk||0.002)*SR));
+  for(let i=0;i<n;i++){
+    const a=i<an?i/an:1;
+    o[i]=a*Math.exp(-Math.max(0,i-an)/SR/tau);
+  }
+  return o;
+}
+/* asymmetric gesture: build -> peak -> release. skew moves the peak. */
+function envGesture(n,skew,sharp){
+  const o=new Float32Array(n), p=Math.max(1,Math.round(n*(skew==null?0.42:skew)));
+  const s=sharp||1.6;
+  for(let i=0;i<n;i++){
+    o[i] = i<p ? Math.pow(i/p,s) : Math.pow(Math.max(0,1-(i-p)/Math.max(1,n-p)),s*0.85);
+  }
+  return o;
+}
+const ramp=(from,to,curve)=>t=>from+(to-from)*Math.pow(t,curve||1);
+
+/* ---------- sources ---------- */
+/* struck body: a bank of decaying modes with a slight downward pitch drop */
+function modal(n,f0,ratios,gains,taus,rnd,drop){
+  const o=new Float32Array(n), d=drop||0;
+  for(let k=0;k<ratios.length;k++){
+    const f=f0*ratios[k]*(1+(rnd()-0.5)*0.012), g=gains[k], tau=taus[k];
+    let ph=rnd()*6.283;
+    for(let i=0;i<n;i++){
+      const t=i/SR;
+      ph += 2*Math.PI*(f*(1-d*Math.exp(-t*45)))/SR;
+      o[i]+=g*Math.sin(ph)*Math.exp(-t/tau);
+    }
+  }
+  return o;
+}
+/* inhomogeneous grain cloud — the texture primitive */
+function grains(n,density,msLo,msHi,fLo,fHi,rnd,q,ampFn){
+  const o=new Float32Array(n);
+  let t=0;
+  while(t<n){
+    const d=Math.max(1,typeof density==='function'?density(t/n):density);
+    t += Math.max(1,Math.floor(-Math.log(1-rnd()+1e-9)*SR/d));
+    if(t>=n) break;
+    const len=Math.max(4,Math.floor(SR*(msLo+rnd()*(msHi-msLo))/1000));
+    const f=fLo*Math.pow(fHi/fLo,rnd());
+    const g=filt(noise(len,rnd,'white'),'bp',f,q||6);
+    const amp=(0.55+rnd()*0.45)*(ampFn?ampFn(t/n):1);
+    for(let i=0;i<len && t+i<n;i++) o[t+i]+=g[i]*amp*Math.sin(Math.PI*i/len);
+  }
+  return o;
+}
+/* the whoosh core: noise swept through a moving bandpass */
+function sweep(n,f0,f1,q,rnd,curve,color){
+  return tvbp(noise(n,rnd,color||'white'),ramp(f0,f1,curve||1),q||1.2);
+}
+
+/* ---------- weight ----------
+   A cinematic event has a low-frequency BODY, not just a bright transient.
+   The trick is that the body must drop in pitch: a static 60 Hz sine reads as
+   a test tone, while 95 -> 42 Hz over 150 ms reads as mass hitting something.
+   Kept above 35 Hz and gently saturated so it survives a phone speaker as
+   harmonics even when the fundamental is inaudible. */
+function subDrop(n,f0,f1,tau,rnd,drive){
+  const o=new Float32Array(n);
+  let ph=0;
+  for(let i=0;i<n;i++){
+    const t=i/SR;
+    const f=f1+(f0-f1)*Math.exp(-t/Math.max(1e-4,tau*0.55));
+    ph+=2*Math.PI*f/SR;
+    o[i]=Math.sin(ph)*Math.exp(-t/tau);
+  }
+  return sat(o,drive==null?1.8:drive);
+}
+/* Low rumble that follows a gesture — the weight under a big move. */
+function lowBed(n,env,rnd,fLo,fHi){
+  return mul(filt(filt(noise(n,rnd,'brown'),'lp',fHi||180,0.9,2),'hp',fLo||42,0.707,2),env);
+}
+/* Room tone. Every scene gets one, even at -58 dB. Without it the layers sit
+   in a vacuum and the ear reads the whole thing as synthetic. */
+function roomTone(n,rnd){
+  return filt(filt(noise(n,rnd,'pink'),'lp',5200,0.7),'hp',110,0.707,2);
+}
+
+/* ---------- one shared space ----------
+   Schroeder/Freeverb topology: 8 damped comb filters into 4 allpasses, with the
+   right channel's delays offset so the tail decorrelates naturally.
+   ONE space for the whole library — per-cue reverbs are the loudest tell of a
+   synthetic mix. Cues differ only in how much they send. */
+const RVSC = SR/44100;
+const COMBS=[1116,1188,1277,1356,1422,1491,1557,1617].map(v=>Math.round(v*RVSC));
+const ALLPS=[556,441,341,225].map(v=>Math.round(v*RVSC));
+const RVSPREAD=Math.round(23*RVSC);
+function comb(x,len,fb,damp){
+  const buf=new Float32Array(len), o=new Float32Array(x.length);
+  let i=0, store=0;
+  for(let k=0;k<x.length;k++){
+    const y=buf[i];
+    store=y*(1-damp)+store*damp;
+    buf[i]=x[k]+store*fb;
+    if(++i>=len) i=0;
+    o[k]=y;
+  }
+  return o;
+}
+function allpass(x,len,fb){
+  const buf=new Float32Array(len), o=new Float32Array(x.length);
+  let i=0;
+  for(let k=0;k<x.length;k++){
+    const y=buf[i];
+    o[k]=y-x[k];
+    buf[i]=x[k]+y*fb;
+    if(++i>=len) i=0;
+  }
+  return o;
+}
+function predelay(x,sec){
+  const d=Math.round(sec*SR), o=new Float32Array(x.length);
+  for(let i=d;i<x.length;i++) o[i]=x[i-d];
+  return o;
+}
+function reverbStereo(xL,xR,room,damp,pre){
+  const iL=predelay(xL,pre), iR=predelay(xR,pre);
+  let oL=new Float32Array(xL.length), oR=new Float32Array(xR.length);
+  for(const c of COMBS){
+    const a=comb(iL,c,room,damp), b=comb(iR,c+RVSPREAD,room,damp);
+    for(let i=0;i<oL.length;i++){ oL[i]+=a[i]; oR[i]+=b[i]; }
+  }
+  for(let k=0;k<ALLPS.length;k++){
+    oL=allpass(oL,ALLPS[k],0.5); oR=allpass(oR,ALLPS[k]+RVSPREAD,0.5);
+  }
+  const g=0.018;
+  for(let i=0;i<oL.length;i++){ oL[i]*=g; oR[i]*=g; }
+  return [oL,oR];
+}
+function padTo(x,n){
+  if(x.length>=n) return x;
+  const o=new Float32Array(n); o.set(x); return o;
+}
+
+/* ---------- placing the low end ----------
+   Weight layers are ALWAYS added last, and ask for a SHARE of the mix rather
+   than a blind gain. A peak-normalised sine carries vastly more energy than a
+   decaying modal bank at the same amplitude, so "add a bit of weight at 0.9"
+   silently becomes a mix that is 99% bass while the source still looks sane.
+
+   An RMS ratio is NOT the right yardstick here: a long sub decay carries far
+   more RMS than a short bright transient, so matching RMS makes a percussive
+   cue almost entirely bass. Solve for the band share directly instead — given
+   the mix energy E0 and the weight-layer energy E1, the gain that makes the
+   weight exactly p of the total is  g = sqrt(p*E0 / ((1-p)*E1)).
+   Deterministic, and it hits the target whatever the cue is built from. */
+function energy(x){ let a=0; for(let i=0;i<x.length;i++) a+=x[i]*x[i]; return a; }
+function weightGain(L,R,layer,pct){
+  const p=Math.min(0.9,Math.max(0.001,(pct==null?15:pct)/100));
+  const E0=energy(L)+energy(R), E1=energy(layer)*2;
+  if(E1<1e-12||E0<1e-12) return 0;
+  return Math.sqrt(p*E0/((1-p)*E1));
+}
+function addWeight(L,R,layer,at,pct){
+  const g=weightGain(L,R,layer,pct);
+  add(L,layer,at,g); add(R,layer,at,g);
+}
+function addWeightWide(L,R,layL,layR,at,pct){
+  const g=weightGain(L,R,layL,pct);
+  add(L,layL,at,g); add(R,layR,at,g);
+}
+
+/* ---------- shaping ---------- */
+function mul(a,b){ const o=new Float32Array(a.length); for(let i=0;i<a.length;i++)o[i]=a[i]*(b[i]||0); return o; }
+function add(dst,src,at,g){
+  const s=Math.round(at||0), gain=g==null?1:g;
+  for(let i=0;i<src.length;i++){ const j=s+i; if(j>=0&&j<dst.length) dst[j]+=src[i]*gain; }
+  return dst;
+}
+function rev(x){ const o=new Float32Array(x.length); for(let i=0;i<x.length;i++)o[i]=x[x.length-1-i]; return o; }
+function sat(x,drive){
+  const o=new Float32Array(x.length), d=drive||1.5;
+  for(let i=0;i<x.length;i++) o[i]=Math.tanh(x[i]*d)/Math.tanh(d);
+  return o;
+}
+function peak(x){ let m=0; for(let i=0;i<x.length;i++) m=Math.max(m,Math.abs(x[i])); return m; }
+function fadeEnds(L,R,fin,fout){
+  const a=Math.max(1,Math.round(fin*SR)), b=Math.max(1,Math.round(fout*SR)), n=L.length;
+  for(let i=0;i<a&&i<n;i++){ const g=i/a; L[i]*=g; R[i]*=g; }
+  for(let i=0;i<b&&i<n;i++){ const g=i/b, j=n-1-i; L[j]*=g; R[j]*=g; }
+}
+/* loudest short-term RMS — what the ear actually judges level by. Peak alone
+   makes a 70 ms tick measure the same as a 700 ms bed and sound half as loud. */
+function shortRms(x,win){
+  const w=Math.max(1,Math.round((win||0.05)*SR));
+  let best=0, acc=0;
+  for(let i=0;i<x.length;i++){
+    acc+=x[i]*x[i];
+    if(i>=w) acc-=x[i-w]*x[i-w];
+    if(i>=w-1) best=Math.max(best,acc/w);
+  }
+  return Math.sqrt(best);
+}
+/* Every cue ends here. Order matters:
+     high-pass (keeps sub near zero, matching the reference)
+     -> fade  (BEFORE normalising: a fade applied afterwards eats the transient
+               of a short cue and silently breaks the level you just set)
+     -> loudness match -> peak ceiling.
+   The fade-in is deliberately 0.6 ms — long enough to kill a click at the
+   buffer edge, short enough to leave a percussive attack intact. */
+function finish(L,R,peakDb,hp,loudDb,opt){
+  const o=opt||{};
+  /* Give the tail somewhere to live before anything else touches the buffer. */
+  const tail=o.tail==null?0.40:o.tail;
+  let n=L.length+Math.round(tail*SR);
+  L=padTo(L,n); R=padTo(R,n);
+
+  /* Reverb send is high-passed at 260 Hz. Sending low end into a tail is what
+     turns "weight" into "mud" — the body stays dry and close, only the mids
+     and air get the room. */
+  const wet=o.wet==null?0.16:o.wet;
+  if(wet>0){
+    const sL=filt(L,'hp',260,0.707,2), sR=filt(R,'hp',260,0.707,2);
+    const [wL,wR]=reverbStereo(sL,sR,o.room==null?0.86:o.room,
+                                     o.damp==null?0.34:o.damp,
+                                     o.pre ==null?0.012:o.pre);
+    for(let i=0;i<n;i++){ L[i]+=wL[i]*wet; R[i]+=wR[i]*wet; }
+  }
+  /* Room tone under everything, ~-58 dB. Inaudible alone; the difference
+     between "a sound" and "a sound somewhere". */
+  if(o.tone!==false){
+    const rt=roomTone(n,mulberry32(9173));
+    const rt2=roomTone(n,mulberry32(4451));
+    const g=Math.pow(10,-58/20);
+    for(let i=0;i<n;i++){ L[i]+=rt[i]*g; R[i]+=rt2[i]*g; }
+  }
+
+  /* 30 Hz, not 200 — the body is allowed through now. Anything below is
+     inaudible on the target devices and only eats headroom. */
+  L=filt(L,'hp',hp||30,0.707,2); R=filt(R,'hp',hp||30,0.707,2);
+
+  /* ---- band balance, enforced on the bus ----
+     Per-layer gain accounting cannot hold this: the BODY modals of an impact
+     sit at 150-260 Hz, so they spend the same budget the weight layer was
+     just balanced against, and the low end creeps back to 90%+.
+     So split the finished mix at 500 Hz with a complementary pair
+     (lo = lowpass, hi = x - lo — exact reconstruction, no phase damage) and
+     scale the low half to hit the target share outright. */
+  if(o.lowPct!=null){
+    const p=Math.min(0.85,Math.max(0.01,o.lowPct/100));
+    const loL=filt(L,'lp',500,0.707,2), loR=filt(R,'lp',500,0.707,2);
+    const hiL=new Float32Array(n), hiR=new Float32Array(n);
+    for(let i=0;i<n;i++){ hiL[i]=L[i]-loL[i]; hiR[i]=R[i]-loR[i]; }
+    const Elo=energy(loL)+energy(loR), Ehi=energy(hiL)+energy(hiR);
+    if(Elo>1e-12&&Ehi>1e-12){
+      const g=Math.sqrt((p/(1-p))*(Ehi/Elo));
+      for(let i=0;i<n;i++){ L[i]=loL[i]*g+hiL[i]; R[i]=loR[i]*g+hiR[i]; }
+    }
+  }
+  fadeEnds(L,R,0.0006,0.012);
+  const target=Math.pow(10,(loudDb==null?-19:loudDb)/20);
+  const cur=Math.max(shortRms(L),shortRms(R))||1e-9;
+  const g=target/cur;
+  const ceil=Math.pow(10,(peakDb==null?-3:peakDb)/20);
+  for(let i=0;i<L.length;i++){ L[i]*=g; R[i]*=g; }
+  /* Top-and-tail. A cue built with its landing part-way in carries dead air at
+     the head, so starting it "on the beat" still sounds late. Strip anything
+     below -45 dBFS of peak (true silence, never quiet-but-intended content)
+     and leave 2 ms of pre-roll. This is what makes "plays when the graphic
+     appears" actually true. */
+  {
+    const thr=Math.max(peak(L),peak(R))*Math.pow(10,-45/20);
+    let head=0;
+    while(head<n && Math.abs(L[head])<thr && Math.abs(R[head])<thr) head++;
+    head=Math.max(0,head-Math.round(0.002*SR));
+    if(head>0 && head<n){
+      L=L.slice(head); R=R.slice(head);
+      n=L.length;
+    }
+  }
+
+  /* Percussive cues are far peakier than beds, so a hard peak limit alone
+     leaves them several dB quieter for the same loudness. Round the peaks off
+     instead — tanh above the knee only, so anything already under it is
+     untouched and the transient survives. */
+  const pk=Math.max(peak(L),peak(R));
+  if(pk>ceil){
+    const knee=ceil*0.72, span=ceil-knee;
+    const soft=x=>{
+      const a=Math.abs(x);
+      if(a<=knee) return x;
+      return Math.sign(x)*(knee+span*Math.tanh((a-knee)/span));
+    };
+    for(let i=0;i<L.length;i++){ L[i]=soft(L[i]); R[i]=soft(R[i]); }
+    const p2=Math.max(peak(L),peak(R))||1e-9;
+    if(p2>ceil){ const t=ceil/p2; for(let i=0;i<L.length;i++){ L[i]*=t; R[i]*=t; } }
+  }
+  return [L,R];
+}
+/* wide bed: same gesture, independent noise seeds. Never Haas — a delayed
+   copy collapses to comb filtering in mono, which phones do constantly. */
+function wideBed(n,make,seed){
+  return [make(mulberry32(seed*2+11)), make(mulberry32(seed*2+97))];
+}
+/* Tonal width without wrecking mono.
+   Detuning the whole bank per channel makes the fundamentals beat against each
+   other, and summing to mono then cancels several dB — which is exactly what a
+   phone speaker does. So: the FUNDAMENTAL is identical in both channels (same
+   f0, same seed, so even the random micro-detune matches), and only the upper
+   partials are split. The shimmer moves; the energy stays put. */
+function wideModal(n,f0,ratios,gains,taus,seed,drop,spread){
+  const s=spread==null?0.006:spread;
+  const rl=ratios.map((r,k)=>k===0?r:r*(1-s));
+  const rr=ratios.map((r,k)=>k===0?r:r*(1+s));
+  return [ modal(n,f0,rl,gains,taus,mulberry32(seed*3+5),drop),
+           modal(n,f0,rr,gains,taus,mulberry32(seed*3+5),drop) ];
+}
+
+/* ==========================================================================
+   THE LIBRARY
+   Each cue: 3+ layers with different envelopes. A single layer is a synth
+   patch; three layers with different envelopes is a sound effect.
+   ========================================================================== */
+const CUES = {};
+const def=(id,group,label,secs,fn)=>{ CUES[id]={id,group,label,secs,fn}; };
+
+/* ---- FLAGSHIP: one cue carries a whole graphic ------------------------
+   These follow the brief's three-part structure — movement, acceleration,
+   landing — and are what plays when a single sound has to do all the work.
+   Layer roles: approach / weight / contact / body / texture / air / space. */
+def('reveal_impact','flagship','Reveal + impact',1.60,(rnd,n)=>{
+  const hit=Math.round(n*0.58);                       // where the graphic lands
+  const pre=hit, post=n-hit;
+  const L=new Float32Array(n), R=new Float32Array(n);
+  // approach: air rising into the landing
+  const [aL,aR]=wideBed(pre,r=>mul(sweep(pre,500,9500,1.15,r,2.1),envAR(pre,pre/SR*0.94,0.03,2.0)),307);
+  add(L,aL,0,.72); add(R,aR,0,.72);
+  // approach grit
+  const grit=mul(grains(pre,ramp(50,1500,2.5),0.7,3,2600,14000,rnd,7),envAR(pre,pre/SR*0.95,.02,2.3));
+  add(L,grit,0,.24); add(R,grit,Math.round(SR*0.004),.23);
+  // low approach rumble — the thing that makes it feel big before it arrives
+  // landing: weight first, then contact, then body
+  add(L,mul(modal(post,180,[1,1.94,3.1],[1,.34,.14],[.14,.085,.05],rnd,.30),envExp(post,.10,.0018)),hit,.50);
+  add(R,mul(modal(post,180,[1,1.94,3.1],[1,.34,.14],[.14,.085,.05],rnd,.30),envExp(post,.10,.0018)),hit,.50);
+  const [mL,mR]=wideModal(post,1420,[1,2.4,4.1,6.9],[1,.5,.24,.11],[.10,.065,.04,.024],311,.12,.006);
+  add(L,mul(mL,envExp(post,.075,.0012)),hit,.56); add(R,mul(mR,envExp(post,.075,.0012)),hit,.56);
+  const tk=mul(filt(noise(post,rnd,'white'),'bp',5200,1.8),envExp(post,.010,.0004));
+  add(L,tk,hit,.44); add(R,tk,hit,.41);
+  const dust=mul(grains(post,700,1,5,3000,13000,rnd,7,t=>Math.pow(1-t,1.7)),envExp(post,.16,.001));
+  add(L,dust,hit,.26); add(R,dust,hit+Math.round(SR*0.003),.27);
+  addWeightWide(L,R,lowBed(pre,envAR(pre,pre/SR*0.92,.04,2.2),mulberry32(11),46,150),lowBed(pre,envAR(pre,pre/SR*0.92,.04,2.2),mulberry32(29),46,150),0,26);
+  addWeight(L,R,subDrop(post,96,40,.30,rnd,2.0),hit,26);
+  return finish(L,R,-2.0,30,-18,{lowPct:26,wet:.24,tail:.75,room:.88,damp:.30,pre:.016});
+});
+
+def('transition_deep','flagship','Deep transition',1.30,(rnd,n)=>{
+  const L=new Float32Array(n), R=new Float32Array(n);
+  const [aL,aR]=wideBed(n,r=>mul(sweep(n,300,7800,0.95,r,1.5),envGesture(n,0.50,1.7)),313);
+  add(L,aL,0,1); add(R,aR,0,1);
+  const mid=Math.round(n*0.50);
+  const air=mul(filt(noise(n,rnd,'blue'),'hp',6500,0.7),envGesture(n,0.55,2.0));
+  add(L,air,0,.26); add(R,air,0,.28);
+  addWeightWide(L,R,lowBed(n,envGesture(n,0.52,1.6),mulberry32(37),40,190),lowBed(n,envGesture(n,0.52,1.6),mulberry32(53),40,190),0,26);
+  addWeight(L,R,subDrop(n-mid,78,36,.26,rnd,1.7),mid,26);
+  return finish(L,R,-2.5,30,-18,{lowPct:26,wet:.22,tail:.60,room:.87,damp:.32});
+});
+
+def('logo_land','flagship','Logo landing',1.20,(rnd,n)=>{
+  const hit=Math.round(n*0.30);
+  const L=new Float32Array(n), R=new Float32Array(n), post=n-hit;
+  const [aL,aR]=wideBed(hit,r=>mul(sweep(hit,4200,1200,1.2,r,0.8),envAR(hit,hit/SR*0.8,.05,1.6)),317);
+  add(L,aL,0,.40); add(R,aR,0,.40);
+  const [mL,mR]=wideModal(post,1180,[1,2.2,3.9,6.1],[1,.52,.26,.12],[.13,.08,.05,.03],331,.14,.006);
+  add(L,mul(mL,envExp(post,.09,.0014)),hit,.62); add(R,mul(mR,envExp(post,.09,.0014)),hit,.62);
+  const tk=mul(filt(noise(post,rnd,'white'),'bp',4600,1.6),envExp(post,.012,.0005));
+  add(L,tk,hit,.40); add(R,tk,hit,.38);
+  addWeight(L,R,subDrop(post,104,44,.34,rnd,2.1),hit,26);
+  return finish(L,R,-2.0,30,-18,{lowPct:26,wet:.26,tail:.70,room:.89,damp:.28,pre:.018});
+});
+
+def('statement','flagship','Statement hit',1.40,(rnd,n)=>{
+  const L=new Float32Array(n), R=new Float32Array(n);
+  const hit=Math.round(n*0.22), post=n-hit;
+  const rvs=rev(mul(sweep(hit,1400,6600,1.2,rnd,1.7),envAR(hit,.04,hit/SR*0.85,1.7)));
+  add(L,rvs,0,.50); add(R,rvs,0,.47);
+  add(L,mul(modal(post,150,[1,2.02,3.3],[1,.32,.13],[.20,.12,.07],rnd,.28),envExp(post,.15,.002)),hit,.46);
+  add(R,mul(modal(post,150,[1,2.02,3.3],[1,.32,.13],[.20,.12,.07],rnd,.28),envExp(post,.15,.002)),hit,.46);
+  const [mL,mR]=wideModal(post,960,[1,2.5,4.4],[1,.46,.2],[.16,.10,.06],337,.12,.006);
+  add(L,mul(mL,envExp(post,.11,.0016)),hit,.42); add(R,mul(mR,envExp(post,.11,.0016)),hit,.42);
+  const air=mul(grains(post,600,1,5,3600,14000,rnd,7,t=>Math.pow(1-t,1.5)),envExp(post,.20,.0012));
+  add(L,air,hit,.22); add(R,air,hit+Math.round(SR*0.004),.23);
+  addWeight(L,R,subDrop(post,88,34,.42,rnd,1.9),hit,26);
+  return finish(L,R,-2.0,30,-18,{lowPct:26,wet:.30,tail:.85,room:.90,damp:.26,pre:.020});
+});
+
+/* ---- whooshes / motion ------------------------------------------------ */
+def('whoosh_up','motion','Whoosh up',0.70,(rnd,n)=>{
+  const [aL,aR]=wideBed(n,r=>mul(sweep(n,420,9000,1.1,r,1.7),envGesture(n,0.62,1.5)),7);
+  const air=mul(filt(noise(n,rnd,'blue'),'hp',6000,0.7),envGesture(n,0.7,2.2));
+  const tail=mul(modal(n,1650,[1,2.41,4.07],[1,.5,.24],[.06,.036,.022],rnd,.1),envExp(n,.04,.001));
+  const L=new Float32Array(n), R=new Float32Array(n);
+  add(L,aL,0,1); add(R,aR,0,1);
+  add(L,air,0,.32); add(R,air,0,.28);
+  add(L,tail,Math.round(n*0.66),.30); add(R,tail,Math.round(n*0.66),.30);
+  addWeightWide(L,R,lowBed(n,envGesture(n,0.6,1.7),mulberry32(61),44,165),lowBed(n,envGesture(n,0.6,1.7),mulberry32(67),44,165),0,11);
+  return finish(L,R,-3,30,-18.5,{lowPct:12,wet:.19,tail:.45});
+});
+def('whoosh_down','motion','Whoosh down',0.72,(rnd,n)=>{
+  const [aL,aR]=wideBed(n,r=>mul(sweep(n,8200,380,1.15,r,0.7),envGesture(n,0.30,1.4)),19);
+  const air=mul(filt(noise(n,rnd,'pink'),'bp',2600,0.8),envGesture(n,0.25,1.8));
+  const L=new Float32Array(n), R=new Float32Array(n);
+  add(L,aL,0,1); add(R,aR,0,1);
+  add(L,air,0,.30); add(R,air,0,.34);
+  const mid=Math.round(n*0.42);
+  add(L,mul(modal(n,205,[1,2.02,3.3],[1,.42,.2],[.11,.065,.04],rnd,.18),envExp(n,.075,.004)),mid,.34);
+  add(R,mul(modal(n,205,[1,2.02,3.3],[1,.42,.2],[.11,.065,.04],rnd,.18),envExp(n,.075,.004)),mid,.34);
+  addWeight(L,R,subDrop(n-mid,74,32,.24,rnd,1.7),mid,11);
+  return finish(L,R,-3,30,-18.5,{lowPct:12,wet:.20,tail:.50});
+});
+def('whoosh_soft','motion','Soft airy whoosh',0.85,(rnd,n)=>{
+  const [aL,aR]=wideBed(n,r=>mul(sweep(n,900,5200,0.75,r,1.2,'pink'),envGesture(n,0.48,2.4)),31);
+  const shim=mul(grains(n,220,1.5,6,4200,13000,rnd,7,t=>Math.sin(Math.PI*t)),envGesture(n,0.5,1.5));
+  const L=new Float32Array(n), R=new Float32Array(n);
+  add(L,aL,0,1); add(R,aR,0,1);
+  add(L,shim,0,.20); add(R,shim,Math.round(n*0.01),.22);
+  addWeightWide(L,R,lowBed(n,envGesture(n,0.5,2.0),mulberry32(71),46,140),lowBed(n,envGesture(n,0.5,2.0),mulberry32(79),46,140),0,11);
+  return finish(L,R,-4,30,-19,{lowPct:12,wet:.26,tail:.55,damp:.40});
+});
+def('whoosh_fast','motion','Ultra-fast swipe',0.30,(rnd,n)=>{
+  const [aL,aR]=wideBed(n,r=>mul(sweep(n,1400,11000,1.5,r,2.2),envGesture(n,0.34,1.1)),53);
+  const tick=mul(modal(n,3100,[1,2.7],[1,.4],[.014,.009],rnd,.15),envExp(n,.009,.0006));
+  const L=new Float32Array(n), R=new Float32Array(n);
+  add(L,sat(aL,1.7),0,1); add(R,sat(aR,1.7),0,1);
+  add(L,tick,Math.round(n*0.40),.34); add(R,tick,Math.round(n*0.40),.34);
+  addWeightWide(L,R,lowBed(n,envGesture(n,0.34,1.4),mulberry32(83),50,190),lowBed(n,envGesture(n,0.34,1.4),mulberry32(97),50,190),0,11);
+  return finish(L,R,-3,30,-18.5,{lowPct:12,wet:.14,tail:.28});
+});
+def('whoosh_glass','motion','Glassy whoosh',0.62,(rnd,n)=>{
+  const [aL,aR]=wideBed(n,r=>mul(sweep(n,2600,9500,2.6,r,1.4),envGesture(n,0.45,1.7)),71);
+  const [gL,gR]=wideModal(n,2350,[1,2.76,5.4,8.9],[1,.62,.3,.14],[.12,.08,.05,.034],347,.05,.006);
+  const L=new Float32Array(n), R=new Float32Array(n);
+  add(L,aL,0,.8); add(R,aR,0,.8);
+  add(L,mul(gL,envAR(n,.05,.42,1.4)),Math.round(n*0.22),.42);
+  add(R,mul(gR,envAR(n,.05,.42,1.4)),Math.round(n*0.24),.40);
+  addWeightWide(L,R,lowBed(n,envGesture(n,0.45,1.8),mulberry32(101),48,150),lowBed(n,envGesture(n,0.45,1.8),mulberry32(103),48,150),0,11);
+  return finish(L,R,-3.5,30,-18.5,{lowPct:12,wet:.28,tail:.55,damp:.24});
+});
+def('whoosh_reverse','motion','Reverse whoosh',0.80,(rnd,n)=>{
+  const [aL,aR]=wideBed(n,r=>mul(sweep(n,700,7600,1.0,r,2.0),envAR(n,n/SR*0.9,.03,1.9)),89);
+  const grit=mul(grains(n,ramp(60,900,2.2),1,4,2800,12000,rnd,6),envAR(n,n/SR*0.92,.02,2.0));
+  const L=new Float32Array(n), R=new Float32Array(n);
+  add(L,aL,0,1); add(R,aR,0,1);
+  add(L,grit,0,.26); add(R,grit,0,.24);
+  addWeightWide(L,R,lowBed(n,envAR(n,n/SR*0.9,.03,2.0),mulberry32(107),44,160),lowBed(n,envAR(n,n/SR*0.9,.03,2.0),mulberry32(109),44,160),0,11);
+  return finish(L,R,-3.5,30,-18.5,{lowPct:12,wet:.18,tail:.35});
+});
+
+/* ---- ticks / UI (short by design — for other visuals) ------------------ */
+def('tick_fine','ui','Tiny digital tick',0.22,(rnd,n)=>{
+  const t=mul(modal(n,4200,[1,2.3,4.1],[1,.45,.2],[.010,.006,.004],rnd,.2),envExp(n,.007,.0004));
+  const air=mul(filt(noise(n,rnd,'blue'),'hp',7000,0.7),envExp(n,.004,.0002));
+  const sub=mul(modal(n,700,[1],[1],[.014],rnd,.3),envExp(n,.012,.0008));
+  const L=new Float32Array(n), R=new Float32Array(n);
+  add(L,t,0,1); add(R,t,0,1); add(L,air,0,.30); add(R,air,0,.26); add(L,sub,0,.16); add(R,sub,0,.16);
+  return finish(L,R,-4,60,-20,{lowPct:1,wet:.13,tail:.16});
+});
+def('click_tactile','ui','Tactile click',0.28,(rnd,n)=>{
+  const [bL,bR]=wideModal(n,2150,[1,2.1,3.6,5.9],[1,.5,.24,.11],[.018,.012,.008,.005],233,.22,.005);
+  const snap=mul(filt(noise(n,rnd,'white'),'bp',6800,2.2),envExp(n,.0035,.0002));
+  const air=mul(filt(noise(n,rnd,'blue'),'hp',9000,0.7),envExp(n,.0025,.00015));
+  const plate=mul(modal(n,640,[1,2.4],[1,.3],[.026,.016],rnd,.25),envExp(n,.018,.0015));
+  const thud=mul(subDrop(n,150,80,.05,rnd,1.4),envExp(n,.045,.0008));
+  const L=new Float32Array(n), R=new Float32Array(n);
+  add(L,mul(bL,envExp(n,.013,.0007)),0,1); add(R,mul(bR,envExp(n,.013,.0007)),0,1);
+  add(L,snap,0,.52); add(R,snap,0,.48);
+  add(L,air,0,.34); add(R,air,0,.30);
+  add(L,plate,0,.20); add(R,plate,0,.20);
+  addWeight(L,R,thud,0,3);
+  return finish(L,R,-3.5,34,-19.5,{lowPct:1,wet:.15,tail:.22});
+});
+def('tick_soft','ui','Soft tick',0.26,(rnd,n)=>{
+  const [bL,bR]=wideModal(n,1560,[1,2.05,3.2,5.1],[1,.42,.18,.08],[.024,.015,.009,.006],239,.18,.006);
+  const air=mul(filt(noise(n,rnd,'pink'),'bp',5200,1.4),envExp(n,.009,.0012));
+  const top=mul(filt(noise(n,rnd,'blue'),'hp',8500,0.7),envExp(n,.003,.0002));
+  const L=new Float32Array(n), R=new Float32Array(n);
+  add(L,mul(bL,envExp(n,.018,.0025)),0,1); add(R,mul(bR,envExp(n,.018,.0025)),0,1);
+  add(L,air,0,.34); add(R,air,0,.36); add(L,top,0,.26); add(R,top,0,.24);
+  addWeight(L,R,mul(subDrop(n,130,70,.06,rnd,1.3),envExp(n,.04,.001)),0,3);
+  return finish(L,R,-5,34,-20,{lowPct:1,wet:.17,tail:.20});
+});
+def('blip_glass','ui','Glassy blip',0.34,(rnd,n)=>{
+  const [g1,g2]=wideModal(n,2960,[1,2.76,5.4],[1,.5,.22],[.045,.028,.016],263,.06,.006);
+  const up=mul(modal(n,3950,[1],[1],[.020],rnd,0),envExp(n,.016,.0010));
+  const tick=mul(filt(noise(n,rnd,'blue'),'hp',8000,0.7),envExp(n,.003,.0002));
+  const L=new Float32Array(n), R=new Float32Array(n);
+  add(L,mul(g1,envExp(n,.030,.0012)),0,1); add(R,mul(g2,envExp(n,.030,.0012)),0,1);
+  add(L,up,Math.round(SR*0.028),.34); add(R,up,Math.round(SR*0.028),.34);
+  add(L,tick,0,.24); add(R,tick,0,.22);
+  return finish(L,R,-4,50,-20,{lowPct:1,wet:.24,tail:.26,damp:.24});
+});
+def('select','ui','Selection click',0.30,(rnd,n)=>{
+  const a=mul(modal(n,1560,[1,2.2],[1,.4],[.022,.014],rnd,.2),envExp(n,.014,.0006));
+  const b=mul(modal(n,2340,[1,2.2],[1,.35],[.026,.015],rnd,.12),envExp(n,.018,.0009));
+  const air=mul(filt(noise(n,rnd,'blue'),'hp',7200,0.7),envExp(n,.004,.0002));
+  const L=new Float32Array(n), R=new Float32Array(n);
+  add(L,a,0,1); add(R,a,0,1);
+  add(L,b,Math.round(SR*0.032),.5); add(R,b,Math.round(SR*0.032),.5);
+  add(L,air,0,.3); add(R,air,0,.28);
+  addWeight(L,R,mul(subDrop(n,140,74,.05,rnd,1.3),envExp(n,.04,.001)),0,3);
+  return finish(L,R,-4,34,-19.5,{lowPct:1,wet:.18,tail:.22});
+});
+
+/* ---- impacts / landings ------------------------------------------------
+   Transient, then WEIGHT, then body, then air. The sub drop is what was
+   missing: without it an impact is a click with a tone behind it. */
+def('impact_soft','impact','Soft impact',0.75,(rnd,n)=>{
+  const [mL,mR]=wideModal(n,1240,[1,2.4,4.1],[1,.5,.22],[.055,.034,.021],211,.12,.006);
+  const t=mul(filt(noise(n,rnd,'white'),'bp',4800,1.3),envExp(n,.012,.0005));
+  const air=mul(grains(n,900,1.0,5,5000,15000,rnd,7,t2=>Math.pow(1-t2,1.5)),envExp(n,.090,.001));
+  const shine=mul(filt(noise(n,rnd,'blue'),'hp',8000,0.7),envExp(n,.020,.0004));
+  const L=new Float32Array(n), R=new Float32Array(n);
+  add(L,mul(modal(n,175,[1,1.9,3.1],[1,.35,.14],[.10,.06,.036],rnd,.26),envExp(n,.07,.0022)),0,.48);
+  add(R,mul(modal(n,175,[1,1.9,3.1],[1,.35,.14],[.10,.06,.036],rnd,.26),envExp(n,.07,.0022)),0,.48);
+  add(L,mul(mL,envExp(n,.050,.0012)),0,.70); add(R,mul(mR,envExp(n,.050,.0012)),0,.70);
+  add(L,t,0,.48); add(R,t,0,.45);
+  add(L,air,0,.34); add(R,air,Math.round(SR*0.003),.36);
+  addWeight(L,R,subDrop(n,84,38,.22,rnd,1.7),0,26);
+  return finish(L,R,-2.5,30,-18,{lowPct:7,wet:.24,tail:.50,damp:.34});
+});
+def('impact_tight','impact','Tight impact',0.62,(rnd,n)=>{
+  const [mL,mR]=wideModal(n,1950,[1,2.9,5.1],[1,.4,.18],[.034,.020,.012],223,.10,.005);
+  const t=mul(filt(noise(n,rnd,'white'),'bp',5400,2.0),envExp(n,.006,.0003));
+  const air=mul(grains(n,1200,0.7,3.5,6000,16000,rnd,8,t2=>Math.pow(1-t2,2.0)),envExp(n,.055,.0006));
+  const shine=mul(filt(noise(n,rnd,'blue'),'hp',9000,0.7),envExp(n,.016,.0003));
+  const L=new Float32Array(n), R=new Float32Array(n);
+  add(L,mul(modal(n,220,[1,2.1,3.6],[1,.3,.12],[.05,.03,.018],rnd,.30),envExp(n,.036,.0012)),0,.42);
+  add(R,mul(modal(n,220,[1,2.1,3.6],[1,.3,.12],[.05,.03,.018],rnd,.30),envExp(n,.036,.0012)),0,.42);
+  add(L,mul(mL,envExp(n,.026,.0008)),0,.72); add(R,mul(mR,envExp(n,.026,.0008)),0,.72);
+  add(L,t,0,.56); add(R,t,0,.52);
+  add(L,air,0,.34); add(R,air,Math.round(SR*0.002),.36);
+  addWeight(L,R,subDrop(n,98,44,.15,rnd,1.9),0,26);
+  return finish(L,R,-2.2,30,-18,{lowPct:7,wet:.18,tail:.42,damp:.38});
+});
+def('impact_digital','impact','Digital impact',0.70,(rnd,n)=>{
+  const dig=mul(grains(n,ramp(1800,150,1.6),0.6,2.6,3200,15000,rnd,9),envExp(n,.060,.0006));
+  const [tL,tR]=wideModal(n,2480,[1,2.76,5.2],[1,.42,.2],[.034,.021,.013],227,.05,.006);
+  const L=new Float32Array(n), R=new Float32Array(n);
+  add(L,dig,0,1); add(R,dig,Math.round(SR*0.004),.96);
+  add(L,mul(modal(n,195,[1,2.0],[1,.28],[.055,.033],rnd,.28),envExp(n,.040,.0012)),0,.38);
+  add(R,mul(modal(n,195,[1,2.0],[1,.28],[.055,.033],rnd,.28),envExp(n,.040,.0012)),0,.38);
+  add(L,mul(tL,envExp(n,.026,.0006)),0,.60); add(R,mul(tR,envExp(n,.026,.0006)),0,.60);
+  addWeight(L,R,subDrop(n,90,40,.19,rnd,1.8),0,26);
+  return finish(L,R,-2.2,30,-18,{lowPct:7,wet:.20,tail:.45});
+});
+def('land_text','impact','Text landing',0.80,(rnd,n)=>{
+  const off=Math.round(n*0.26), post=n-off;
+  const pre=mul(sweep(off,4200,1400,1.3,rnd,0.8),envAR(off,off/SR*0.7,.04,1.6));
+  const [mL,mR]=wideModal(post,1560,[1,2.5,4.3],[1,.45,.2],[.048,.030,.019],229,.12,.006);
+  const tick=mul(filt(noise(post,rnd,'white'),'bp',6400,2.6),envExp(post,.005,.0003));
+  const air=mul(grains(post,600,0.9,4.5,4500,14000,rnd,8,t2=>Math.pow(1-t2,2)),envExp(post,.055,.0008));
+  const L=new Float32Array(n), R=new Float32Array(n);
+  add(L,pre,0,.40); add(R,pre,0,.38);
+  add(L,mul(modal(post,240,[1,2.05,3.4],[1,.3,.12],[.05,.031,.019],rnd,.28),envExp(post,.036,.0014)),off,.38);
+  add(R,mul(modal(post,240,[1,2.05,3.4],[1,.3,.12],[.05,.031,.019],rnd,.28),envExp(post,.036,.0014)),off,.38);
+  add(L,mul(mL,envExp(post,.036,.001)),off,.76); add(R,mul(mR,envExp(post,.036,.001)),off,.76);
+  add(L,tick,off,.50); add(R,tick,off,.47);
+  add(L,air,off,.32); add(R,air,off+Math.round(SR*0.002),.34);
+  addWeight(L,R,subDrop(post,92,40,.20,rnd,1.8),off,26);
+  return finish(L,R,-2.2,30,-18,{lowPct:7,wet:.22,tail:.48});
+});
+
+/* ---- risers / reveals -------------------------------------------------- */
+def('riser_micro','riser','Micro riser',0.60,(rnd,n)=>{
+  const [aL,aR]=wideBed(n,r=>mul(sweep(n,900,10000,1.6,r,2.1),envAR(n,n/SR*0.88,.04,2.0)),113);
+  const g=mul(grains(n,ramp(80,1500,2.4),0.8,3.5,3000,14000,rnd,7),envAR(n,n/SR*0.90,.03,2.2));
+  const L=new Float32Array(n), R=new Float32Array(n);
+  add(L,aL,0,1); add(R,aR,0,1);
+  add(L,g,0,.34); add(R,g,0,.32);
+  addWeightWide(L,R,lowBed(n,envAR(n,n/SR*0.88,.04,2.2),mulberry32(127),46,155),lowBed(n,envAR(n,n/SR*0.88,.04,2.2),mulberry32(139),46,155),0,9);
+  return finish(L,R,-4,30,-18.5,{lowPct:9,wet:.18,tail:.34});
+});
+def('riser_short','riser','Short riser',1.10,(rnd,n)=>{
+  const [aL,aR]=wideBed(n,r=>mul(sweep(n,600,11500,1.3,r,2.4),envAR(n,n/SR*0.90,.05,2.2)),131);
+  const tone=mul(modal(n,900,[1,1.5,2.0],[1,.4,.2],[.5,.35,.25],rnd,0),envAR(n,n/SR*0.87,.08,2.4));
+  const g=mul(grains(n,ramp(50,1800,2.6),0.7,3,3500,15000,rnd,8),envAR(n,n/SR*0.92,.03,2.4));
+  const L=new Float32Array(n), R=new Float32Array(n);
+  add(L,aL,0,1); add(R,aR,0,1);
+  add(L,tone,0,.18); add(R,tone,0,.18);
+  add(L,g,0,.30); add(R,g,0,.32);
+  addWeightWide(L,R,lowBed(n,envAR(n,n/SR*0.90,.05,2.4),mulberry32(149),42,170),lowBed(n,envAR(n,n/SR*0.90,.05,2.4),mulberry32(151),42,170),0,9);
+  return finish(L,R,-4,30,-18.5,{lowPct:9,wet:.22,tail:.45});
+});
+def('reveal_clean','riser','Clean reveal',0.95,(rnd,n)=>{
+  const off=Math.round(n*0.52), post=n-off;
+  const pre=rev(mul(sweep(off,1200,7000,1.1,rnd,1.6),envAR(off,.05,off/SR*0.85,1.8)));
+  const [h1,h2]=wideModal(post,2100,[1,2.4,4.2,6.8],[1,.55,.3,.16],[.16,.10,.062,.036],269,.06,.006);
+  const air=mul(filt(noise(post,rnd,'blue'),'hp',7500,0.7),envExp(post,.05,.0004));
+  const L=new Float32Array(n), R=new Float32Array(n);
+  add(L,pre,0,.55); add(R,pre,0,.52);
+  add(L,mul(h1,envExp(post,.12,.001)),off,1); add(R,mul(h2,envExp(post,.12,.001)),off,1);
+  add(L,air,off,.40); add(R,air,off,.42);
+  addWeight(L,R,subDrop(post,80,36,.22,rnd,1.7),off,9);
+  return finish(L,R,-3,30,-18,{lowPct:9,wet:.28,tail:.55,damp:.28});
+});
+def('draw_texture','riser','Draw texture',1.00,(rnd,n)=>{
+  const g=mul(grains(n,ramp(700,340,0.8),0.6,2.4,3200,13000,rnd,9,t=>0.55+0.45*Math.sin(Math.PI*t)),
+              envAR(n,.09,n/SR*0.82,1.3));
+  const bed=mul(tvbp(noise(n,rnd,'pink'),ramp(2400,5200,1.1),1.0),envAR(n,.12,n/SR*0.78,1.5));
+  const tick=mul(modal(n,3300,[1,2.4],[1,.4],[.010,.006],rnd,.15),envExp(n,.007,.0004));
+  const L=new Float32Array(n), R=new Float32Array(n);
+  add(L,g,0,1); add(R,g,Math.round(SR*0.006),.96);
+  add(L,bed,0,.34); add(R,bed,0,.36);
+  add(L,tick,Math.round(n*0.72),.30); add(R,tick,Math.round(n*0.72),.30);
+  addWeightWide(L,R,lowBed(n,envAR(n,.14,n/SR*0.78,1.6),mulberry32(157),48,140),lowBed(n,envAR(n,.14,n/SR*0.78,1.6),mulberry32(163),48,140),0,9);
+  return finish(L,R,-4.5,30,-19,{lowPct:9,wet:.20,tail:.40});
+});
+
+/* ---- resolution / insight ---------------------------------------------- */
+def('success_micro','accent','Micro success',0.70,(rnd,n)=>{
+  const [a1,a2]=wideModal(n,1318,[1,2.0,3.0,4.7],[1,.35,.15,.07],[.12,.07,.042,.024],241,.04,.005);
+  const [b1,b2]=wideModal(n,1760,[1,2.0,3.0,4.7],[1,.35,.15,.07],[.16,.095,.055,.031],247,.03,.005);
+  const tick=mul(filt(noise(n,rnd,'blue'),'hp',7000,0.7),envExp(n,.004,.0002));
+  const L=new Float32Array(n), R=new Float32Array(n);
+  add(L,mul(a1,envExp(n,.08,.0012)),0,1); add(R,mul(a2,envExp(n,.08,.0012)),0,1);
+  add(L,mul(b1,envExp(n,.11,.0014)),Math.round(SR*0.075),.85);
+  add(R,mul(b2,envExp(n,.11,.0014)),Math.round(SR*0.075),.85);
+  add(L,tick,0,.30); add(R,tick,0,.27);
+  addWeight(L,R,mul(subDrop(n,120,62,.09,rnd,1.4),envExp(n,.06,.001)),0,5);
+  return finish(L,R,-4,32,-19,{lowPct:5,wet:.26,tail:.45,damp:.28});
+});
+def('insight_glass','accent','Insight',1.00,(rnd,n)=>{
+  const [a1,a2]=wideModal(n,1975,[1,2.76,5.4],[1,.45,.2],[.20,.12,.07],251,.04,.006);
+  const [b1,b2]=wideModal(n,2637,[1,2.76,5.4],[1,.4,.16],[.24,.14,.08],257,.03,.006);
+  const shim=mul(grains(n,420,1,4,6000,15000,rnd,9,t=>Math.pow(1-t,1.6)),envExp(n,.18,.002));
+  const L=new Float32Array(n), R=new Float32Array(n);
+  add(L,mul(a1,envExp(n,.15,.0012)),0,1); add(R,mul(a2,envExp(n,.15,.0012)),0,1);
+  add(L,mul(b1,envExp(n,.18,.0014)),Math.round(SR*0.090),.75);
+  add(R,mul(b2,envExp(n,.18,.0014)),Math.round(SR*0.090),.75);
+  add(L,shim,0,.34); add(R,shim,Math.round(SR*0.005),.36);
+  addWeight(L,R,mul(subDrop(n,110,54,.12,rnd,1.4),envExp(n,.08,.0012)),0,5);
+  return finish(L,R,-4,32,-19,{lowPct:5,wet:.34,tail:.65,damp:.24});
+});
+
+/* ---- exits -------------------------------------------------------------- */
+def('downlifter','exit','Downlifter',0.90,(rnd,n)=>{
+  const [aL,aR]=wideBed(n,r=>mul(sweep(n,9000,400,1.2,r,0.65),envAR(n,.04,n/SR*0.85,1.5)),173);
+  const tone=mul(modal(n,660,[1,1.5],[1,.4],[.30,.22],rnd,.2),envAR(n,.03,n/SR*0.82,1.7));
+  const L=new Float32Array(n), R=new Float32Array(n);
+  add(L,aL,0,1); add(R,aR,0,1);
+  const mid=Math.round(n*0.55);
+  add(L,tone,0,.22); add(R,tone,0,.22);
+  addWeightWide(L,R,lowBed(n,envAR(n,.06,n/SR*0.80,1.7),mulberry32(179),40,175),lowBed(n,envAR(n,.06,n/SR*0.80,1.7),mulberry32(181),40,175),0,15);
+  addWeight(L,R,subDrop(n-mid,70,30,.30,rnd,1.7),mid,15);
+  return finish(L,R,-3.5,30,-18.5,{lowPct:15,wet:.24,tail:.55});
+});
+def('dissolve','exit','Dissolve',0.85,(rnd,n)=>{
+  const g=mul(grains(n,ramp(1600,60,0.6),0.6,2.6,2800,14000,rnd,8),envAR(n,.02,n/SR*0.88,1.5));
+  const bed=mul(tvbp(noise(n,rnd,'pink'),ramp(5000,1800,0.8),1.1),envAR(n,.03,n/SR*0.86,1.6));
+  const L=new Float32Array(n), R=new Float32Array(n);
+  add(L,g,0,1); add(R,g,Math.round(SR*0.005),.95);
+  add(L,bed,0,.34); add(R,bed,0,.36);
+  addWeightWide(L,R,lowBed(n,envAR(n,.04,n/SR*0.8,1.8),mulberry32(191),46,140),lowBed(n,envAR(n,.04,n/SR*0.8,1.8),mulberry32(193),46,140),0,15);
+  return finish(L,R,-4.5,30,-19,{lowPct:15,wet:.30,tail:.55,damp:.30});
+});
+def('suck_in','exit','Suck in',0.75,(rnd,n)=>{
+  const [aL,aR]=wideBed(n,r=>mul(sweep(n,800,6800,1.3,r,2.3),envAR(n,n/SR*0.86,.05,2.1)),197);
+  const pop=mul(modal(n,880,[1,2.2],[1,.3],[.024,.014],rnd,.35),envExp(n,.016,.0006));
+  const L=new Float32Array(n), R=new Float32Array(n);
+  add(L,rev(aL),0,1); add(R,rev(aR),0,1);
+  const at=n-Math.round(SR*0.20);
+  add(L,pop,at,.42); add(R,pop,at,.42);
+  addWeightWide(L,R,lowBed(n,envAR(n,n/SR*0.84,.05,2.2),mulberry32(199),44,165),lowBed(n,envAR(n,n/SR*0.84,.05,2.2),mulberry32(211),44,165),0,15);
+  addWeight(L,R,subDrop(Math.round(SR*0.20),86,36,.14,rnd,1.7),at,15);
+  return finish(L,R,-3,30,-18.5,{lowPct:15,wet:.22,tail:.45});
+});
+
+/* ==========================================================================
+   AUTO-MATCH — which cue belongs to which visual effect.
+   Speed and direction of the sound must match the perceived motion.
+   ========================================================================== */
+const MATCH_IN={
+  'Pop in':'impact_tight',    'Rise + blur':'whoosh_soft',  'Spin in':'whoosh_glass',
+  'Scatter in':'impact_digital','Squash in':'land_text',  'Draw on':'draw_texture',
+  'Wipe up':'whoosh_up',      'Flip in':'whoosh_glass',     'Stamp in':'impact_soft',
+  'Slide reveal':'whoosh_fast'
+};
+const MATCH_OUT={
+  'Pop out':'suck_in',       'Sink + blur':'downlifter',   'Spin out':'whoosh_down',
+  'Scatter out':'dissolve',  'Squash out':'downlifter',    'Draw off':'downlifter',
+  'Wipe down':'whoosh_down', 'Flip out':'suck_in',         'Zoom out':'suck_in',
+  'Slide hide':'whoosh_fast'
+};
+
+/* render one cue; seed varies per hit so no two are identical */
+function renderCue(id,seed){
+  const c=CUES[id]; if(!c) return null;
+  const n=dur2n(c.secs);
+  return c.fn(mulberry32((seed||1)*2654435761%4294967296),n);
+}
+
+/* ==========================================================================
+   3. EFFECT LIBRARY
+   scope 'part'  -> runs on each stroke/accent inside a glyph (staggered)
+   scope 'glyph' -> runs on the glyph wrapper (whole numeral moves as one)
+   Each returns [keyframes, easing].
+   ========================================================================== */
+const EASE = {
+  out:'cubic-bezier(.16,1,.3,1)',
+  back:'cubic-bezier(.34,1.56,.64,1)',
+  in:'cubic-bezier(.7,0,.84,0)',
+  smooth:'cubic-bezier(.65,0,.35,1)'
+};
+const rnd = (a,b)=>a+Math.random()*(b-a);
+
+const INTRO = {
+  'Draw on':{scope:'part', draw:true, kf:()=>[[{opacity:1},{opacity:1}],EASE.smooth]},
+  'Pop in':{scope:'part', kf:()=>[[
+      {transform:'scale(0)',opacity:0},
+      {transform:'scale(1.14)',opacity:1,offset:.65},
+      {transform:'scale(1)',opacity:1}],EASE.back]},
+  'Rise + blur':{scope:'part', kf:()=>[[
+      {transform:'translateY(70px)',opacity:0,filter:'blur(16px)'},
+      {transform:'translateY(0)',opacity:1,filter:'blur(0)'}],EASE.out]},
+  'Spin in':{scope:'part', kf:()=>[[
+      {transform:'rotate(-160deg) scale(.3)',opacity:0},
+      {transform:'rotate(0) scale(1)',opacity:1}],EASE.out]},
+  'Scatter in':{scope:'part', kf:()=>[[
+      {transform:`translate(${rnd(-260,260)}px,${rnd(-260,260)}px) rotate(${rnd(-90,90)}deg) scale(${rnd(.2,.7)})`,opacity:0},
+      {transform:'none',opacity:1}],EASE.out]},
+  'Squash in':{scope:'part', kf:()=>[[
+      {transform:'scaleY(0) scaleX(1.6)',opacity:0},
+      {transform:'scaleY(1.18) scaleX(.92)',opacity:1,offset:.6},
+      {transform:'none',opacity:1}],EASE.back]},
+  'Wipe up':{scope:'glyph', kf:()=>[[
+      {clipPath:'inset(100% 0 0 0)',transform:'translateY(24px)'},
+      {clipPath:'inset(0% 0 0 0)',transform:'translateY(0)'}],EASE.out]},
+  'Flip in':{scope:'glyph', kf:()=>[[
+      {transform:'perspective(900px) rotateX(-92deg)',opacity:0},
+      {transform:'perspective(900px) rotateX(0)',opacity:1}],EASE.out]},
+  'Stamp in':{scope:'glyph', kf:()=>[[
+      {transform:'scale(2.6)',opacity:0,filter:'blur(10px)'},
+      {transform:'scale(.94)',opacity:1,filter:'blur(0)',offset:.72},
+      {transform:'scale(1)',opacity:1,filter:'blur(0)'}],EASE.in]},
+  'Slide reveal':{scope:'glyph', kf:()=>[[
+      {clipPath:'inset(0 100% 0 0)',transform:'translateX(-40px)'},
+      {clipPath:'inset(0 0% 0 0)',transform:'translateX(0)'}],EASE.out]}
+};
+
+const OUTRO = {
+  'Draw off':{scope:'part', undraw:true, kf:()=>[[{opacity:1},{opacity:1}],EASE.smooth]},
+  'Pop out':{scope:'part', kf:()=>[[
+      {transform:'scale(1)',opacity:1},
+      {transform:'scale(1.12)',opacity:1,offset:.25},
+      {transform:'scale(0)',opacity:0}],EASE.in]},
+  'Sink + blur':{scope:'part', kf:()=>[[
+      {transform:'translateY(0)',opacity:1,filter:'blur(0)'},
+      {transform:'translateY(-70px)',opacity:0,filter:'blur(16px)'}],EASE.in]},
+  'Spin out':{scope:'part', kf:()=>[[
+      {transform:'rotate(0) scale(1)',opacity:1},
+      {transform:'rotate(160deg) scale(.3)',opacity:0}],EASE.in]},
+  'Scatter out':{scope:'part', kf:()=>[[
+      {transform:'none',opacity:1},
+      {transform:`translate(${rnd(-320,320)}px,${rnd(-320,320)}px) rotate(${rnd(-140,140)}deg) scale(${rnd(.1,.6)})`,opacity:0}],EASE.in]},
+  'Squash out':{scope:'part', kf:()=>[[
+      {transform:'none',opacity:1},
+      {transform:'scaleY(1.2) scaleX(.9)',opacity:1,offset:.3},
+      {transform:'scaleY(0) scaleX(1.7)',opacity:0}],EASE.in]},
+  'Wipe down':{scope:'glyph', kf:()=>[[
+      {clipPath:'inset(0 0 0% 0)',transform:'translateY(0)'},
+      {clipPath:'inset(0 0 100% 0)',transform:'translateY(-24px)'}],EASE.in]},
+  'Flip out':{scope:'glyph', kf:()=>[[
+      {transform:'perspective(900px) rotateX(0)',opacity:1},
+      {transform:'perspective(900px) rotateX(92deg)',opacity:0}],EASE.in]},
+  'Zoom out':{scope:'glyph', kf:()=>[[
+      {transform:'scale(1)',opacity:1,filter:'blur(0)'},
+      {transform:'scale(2.6)',opacity:0,filter:'blur(12px)'}],EASE.in]},
+  'Slide hide':{scope:'glyph', kf:()=>[[
+      {clipPath:'inset(0 0% 0 0)',transform:'translateX(0)'},
+      {clipPath:'inset(0 0 0 100%)',transform:'translateX(40px)'}],EASE.in]}
+};
+
+/* ==========================================================================
+   3b. METRIC LABELS
+   ---------------------------------------------------------------------------
+   The secondary label is where the number gets its meaning: "241" is nothing,
+   "241 Billion INR" is a statement. Presets below are the notations actually
+   used in reporting and on-screen graphics.
+
+   Two things worth knowing, because they trip people up:
+     * India groups digits 2,2,3 — 1,50,000 is 1.5 lakh; 3,00,00,000 is 3 crore.
+       Cr and L are the standard abbreviations in Indian banking and reports,
+       and a lakh crore is 10^12. Western scale words are NOT interchangeable.
+     * SI prefix symbols are uppercase above kilo (M, G, T, P) but kilo itself
+       is lowercase k. "KB" is strictly "kB"; both are in common use.
+   ========================================================================== */
+const METRICS = {
+  'Currency — major': ['$','US$','USD','€','EUR','£','GBP','¥','JPY','₹','INR',
+                       'CHF','A$','C$','S$','AED','₩','R$','¥ CNY'],
+  'Indian scale': ['Thousand','Lakh','Crore','Lakh Crore','Arab',
+                   'L','Cr','₹ Lakh','₹ Crore','Cr INR','Lakh INR','₹ Cr','₹ L'],
+  'Western scale': ['Thousand','Million','Billion','Trillion',
+                    'K','Mn','Bn','Tn','M','B','T',
+                    'Million $','Billion $','Billion USD','Million EUR','Bn GBP'],
+  'Percent & rate': ['%','bps','pp','x','× growth','per year','p.a.','YoY','MoM','QoQ','CAGR'],
+  'Business KPI': ['ARR','MRR','ARPU','GMV','EBITDA','CAC','LTV','NPS','DAU','MAU',
+                   'Churn','Run rate','Valuation','Revenue','Users','Customers'],
+  'Weight': ['kg','g','mg','t','MT','tonnes','lb','oz','Million tonnes','kt'],
+  'Distance & height': ['km','m','cm','mm','ft','in','mi','yd','nm','km²','m²','sq ft','acres','hectares'],
+  'Volume': ['L','mL','m³','gal','barrels','Mn litres'],
+  'Speed': ['km/h','mph','m/s','knots','min/km'],
+  'Data': ['KB','MB','GB','TB','PB','EB','Mbps','Gbps','records','rows','tokens','params'],
+  'Time': ['ms','sec','min','hrs','days','weeks','months','years','man-hours'],
+  'Energy & power': ['W','kW','MW','GW','kWh','MWh','GWh','J','kcal','tCO₂e'],
+  'Temperature': ['°C','°F','K'],
+  'Count': ['users','customers','downloads','views','subscribers','orders',
+            'units','employees','students','courses','jobs','seats'],
+  'Health & sport': ['kcal','bpm','steps','reps','min/km','kg lifted','PB']
+};
+
+/* Label animation is deliberately a DIFFERENT vocabulary from the numerals.
+   The numbers move geometrically (pop, scatter, wipe); the label moves
+   typographically (type, letter cascade, focus pull). Using the same effect on
+   both makes the pair read as one object instead of value + annotation. */
+const LABEL_FX = {
+  'Type on'     :{scope:'char',  stag:38, dur:1,
+                  kf:()=>[[{opacity:0},{opacity:1}],'steps(1,end)']},
+  'Letter rise' :{scope:'char',  stag:34, dur:430,
+                  kf:()=>[[{transform:'translateY(0.8em)',opacity:0},{transform:'none',opacity:1}],EASE.out]},
+  'Cascade drop':{scope:'char',  stag:30, dur:470,
+                  kf:()=>[[{transform:'translateY(-0.7em) scale(.72)',opacity:0},{transform:'none',opacity:1}],EASE.back]},
+  'Focus pull'  :{scope:'char',  stag:26, dur:540,
+                  kf:()=>[[{opacity:0,filter:'blur(7px)',transform:'scale(1.22)'},
+                           {opacity:1,filter:'blur(0)',transform:'none'}],EASE.out]},
+  'Split flap'  :{scope:'char',  stag:42, dur:460,
+                  kf:()=>[[{transform:'perspective(320px) rotateX(-92deg)',opacity:0},
+                           {transform:'perspective(320px) rotateX(0)',opacity:1}],EASE.out]},
+  'Mask wipe'   :{scope:'label', stag:0,  dur:620,
+                  kf:()=>[[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}],EASE.out]},
+  'Fade up'     :{scope:'label', stag:0,  dur:520,
+                  kf:()=>[[{transform:'translateY(0.5em)',opacity:0},{transform:'none',opacity:1}],EASE.out]},
+  'Stretch in'  :{scope:'label', stag:0,  dur:560,
+                  kf:()=>[[{transform:'scaleX(.7)',opacity:0},{transform:'none',opacity:1}],EASE.out]}
+};
+
+/* ==========================================================================
+   3c. BACKGROUND MOTION
+   ---------------------------------------------------------------------------
+   The field the graphic sits on is a design element, not just a colour. These
+   are the reveals that read at frame scale: a wipe, an iris, a split, a push.
+   Outros are the mirror of the intro, so the shot closes the way it opened.
+   ========================================================================== */
+const BG_FX = {
+  'None'      :{in:null, out:null},
+  'Fade'      :{in:[{opacity:0},{opacity:1}],                                  ease:'out'},
+  'Wipe up'   :{in:[{clipPath:'inset(100% 0 0 0)'},{clipPath:'inset(0% 0 0 0)'}], ease:'out'},
+  'Wipe down' :{in:[{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0 0 0% 0)'}], ease:'out'},
+  'Wipe right':{in:[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}], ease:'out'},
+  'Wipe left' :{in:[{clipPath:'inset(0 0 0 100%)'},{clipPath:'inset(0 0 0 0%)'}], ease:'out'},
+  'Iris'      :{in:[{clipPath:'circle(0% at 50% 50%)'},{clipPath:'circle(75% at 50% 50%)'}], ease:'out'},
+  'Split'     :{in:[{clipPath:'inset(50% 0 50% 0)'},{clipPath:'inset(0% 0 0% 0)'}], ease:'out'},
+  'Push in'   :{in:[{transform:'scale(1.18)',opacity:0},{transform:'none',opacity:1}], ease:'out'}
+};
+/* the exit is the entrance run backwards */
+function bgFrames(name,reverse){
+  const f=BG_FX[name]; if(!f||!f.in) return null;
+  return reverse?[f.in[1],f.in[0]]:[f.in[0],f.in[1]];
+}
+
+/* ==========================================================================
+   4. STATE
+   ========================================================================== */
+const S = {
+  text:'2026', style:'futura', W:1920, H:1080, anchor:'mc',
+  size:440, track:0, weight:24, ox:0, oy:0,
+  pal:0, cycle:false, transparent:false,
+  intro:'Pop in', outro:'Pop out',
+  din:700, dout:500, hold:1200, dstag:90, pstag:60,
+  dur:0,                 // 0 = auto; otherwise the exact total in ms
+  playing:false, paused:false, _total:0,
+  sfx:true, vol:0.8, cue:'auto', _cues:[],
+  labelOn:true, label:'Billion INR', labelPos:'below', labelSize:18,
+  labelTrack:2, labelGap:18, labelColor:'c2', labelWeight:600,
+  labelOpacity:1, labelUpper:true, labelFx:'Letter rise', labelDelay:140,
+  bgFx:'None', bgDur:700, exportBg:false
+};
+
+const $  = s=>document.querySelector(s);
+const stage=$('#stage'), stageWrap=$('#stageWrap'), block=$('#block'),
+      numrow=$('#numrow'), labelbox=$('#labelbox'), bgLayer=$('#bgLayer'),
+      frameImg=$('#frameImg'), frameDim=$('#frameDim'),
+      readout=$('#readout'), badge=$('#badge'), viewport=$('#viewport');
+
+let uid=0, anims=[], endTimer=null, previewOnly=false;
+
+/* ==========================================================================
+   5. BUILD — text -> DOM
+   ========================================================================== */
+function svgEl(t,attrs){
+  const e=document.createElementNS('http://www.w3.org/2000/svg',t);
+  for(const k in attrs) e.setAttribute(k,attrs[k]);
+  return e;
+}
+
+function colorsFor(i){
+  const p=PALETTES[S.pal];
+  if(!S.cycle) return p;
+  const q=PALETTES[(S.pal+i)%PALETTES.length];
+  return {bg:p.bg, c1:q.c1, c2:q.c2, c3:q.c3};
+}
+
+/* ==========================================================================
+   2b. STYLE REGISTRY
+   ---------------------------------------------------------------------------
+   Twelve numeral styles, ALL derived from the same cubic-bezier skeleton.
+   That is the point of building the digits as strokes rather than as fills or
+   as a font: a style is a rendering strategy over one geometry set, so every
+   style inherits stroke weight, tracking, the effect library and the exporter
+   for free. Adding a thirteenth is a render function, not a new alphabet.
+
+   The classification behind the picks: geometric and grotesque sans, didone
+   (extreme thick/thin contrast), slab (square bracketed terminals), monospaced
+   /technical, and the display treatments that dominate motion work — outline,
+   stencil, segmented, dot-matrix, neon, extruded, duotone misregistration.
+   ========================================================================== */
+function shade(hex,amt){
+  const h=hex.replace('#',''), n=parseInt(h.length===3?h.split('').map(c=>c+c).join(''):h,16);
+  const f=v=>Math.max(0,Math.min(255,Math.round(v+amt*255)));
+  return '#'+[f((n>>16)&255),f((n>>8)&255),f(n&255)].map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+const mkPath=(d,attrs)=>svgEl('path',Object.assign({d,fill:'none'},attrs));
+
+const STYLES={
+
+  /* two flat colours with a shared multiply overlap — the geometric poster */
+  futura:{label:'Futura', w:1, accent:true,
+    render(c){
+      const st=c.g.p.map(d=>mkPath(d,{stroke:c.col.c1,'stroke-width':c.W,
+        'stroke-linecap':'butt','stroke-linejoin':'miter'}));
+      st.forEach(p=>c.svg.appendChild(p));
+      return {strokes:st};
+    }},
+
+  /* soft terminals, vertical gradient, motion trails added after layout */
+  liquid:{label:'Liquid', w:1.15, trails:true,
+    render(c){
+      const defs=svgEl('defs');
+      const lg=svgEl('linearGradient',{id:c.gid,x1:'0',y1:'0',x2:'.35',y2:'1'});
+      lg.appendChild(svgEl('stop',{offset:'0','stop-color':c.col.c2}));
+      lg.appendChild(svgEl('stop',{offset:'.55','stop-color':c.col.c1}));
+      lg.appendChild(svgEl('stop',{offset:'1','stop-color':c.col.c1}));
+      defs.appendChild(lg); c.svg.appendChild(defs);
+      const st=c.g.p.map(d=>mkPath(d,{stroke:`url(#${c.gid})`,'stroke-width':c.W,
+        'stroke-linecap':'round','stroke-linejoin':'round'}));
+      st.forEach(p=>c.svg.appendChild(p));
+      return {strokes:st};
+    }},
+
+  /* hollow: a wide stroke with a narrower background stroke printed over it */
+  outline:{label:'Outline', w:1.05,
+    render(c){
+      const st=[], inner=[];
+      c.g.p.forEach(d=>{
+        const o=mkPath(d,{stroke:c.col.c1,'stroke-width':c.W,'stroke-linecap':'round','stroke-linejoin':'round'});
+        const i=mkPath(d,{stroke:c.bg,'stroke-width':Math.max(1,c.W*0.52),'stroke-linecap':'round','stroke-linejoin':'round'});
+        c.svg.appendChild(o); c.svg.appendChild(i);
+        st.push(o); inner.push(i);
+      });
+      return {strokes:st, extra:inner};
+    }},
+
+  /* didone-adjacent: hairline weight, the contrast comes from scale */
+  hairline:{label:'Hairline', w:0.16,
+    render(c){
+      const st=c.g.p.map(d=>mkPath(d,{stroke:c.col.c1,'stroke-width':Math.max(1,c.W),
+        'stroke-linecap':'round','stroke-linejoin':'round'}));
+      st.forEach(p=>c.svg.appendChild(p));
+      return {strokes:st};
+    }},
+
+  /* concentric bands down the middle of every stroke */
+  inline:{label:'Inline', w:1.2,
+    render(c){
+      const st=[], extra=[];
+      c.g.p.forEach(d=>{
+        const a=mkPath(d,{stroke:c.col.c1,'stroke-width':c.W,'stroke-linecap':'butt'});
+        const b=mkPath(d,{stroke:c.bg,'stroke-width':c.W*0.60,'stroke-linecap':'butt'});
+        const e=mkPath(d,{stroke:c.col.c2,'stroke-width':c.W*0.26,'stroke-linecap':'butt'});
+        c.svg.appendChild(a); c.svg.appendChild(b); c.svg.appendChild(e);
+        st.push(a); extra.push(b,e);
+      });
+      return {strokes:st, extra};
+    }},
+
+  /* square terminals bolted onto every stroke end, angled to the tangent */
+  slab:{label:'Slab', w:0.92, serifs:true,
+    render(c){
+      const st=c.g.p.map(d=>mkPath(d,{stroke:c.col.c1,'stroke-width':c.W,
+        'stroke-linecap':'butt','stroke-linejoin':'miter'}));
+      st.forEach(p=>c.svg.appendChild(p));
+      return {strokes:st};
+    }},
+
+  /* seven-segment display: the skeleton chopped into even bars */
+  segment:{label:'Segment', w:1.1, noDraw:true,
+    render(c){
+      const st=c.g.p.map(d=>mkPath(d,{stroke:c.col.c1,'stroke-width':c.W,
+        'stroke-linecap':'butt','stroke-dasharray':`${c.W*2.35} ${c.W*0.30}`}));
+      st.forEach(p=>c.svg.appendChild(p));
+      return {strokes:st};
+    }},
+
+  /* dot matrix: zero-length dashes with round caps become a row of dots */
+  matrix:{label:'Dot matrix', w:0.86, noDraw:true,
+    render(c){
+      const st=c.g.p.map(d=>mkPath(d,{stroke:c.col.c1,'stroke-width':c.W,
+        'stroke-linecap':'round','stroke-dasharray':`0.01 ${c.W*0.86}`}));
+      st.forEach(p=>c.svg.appendChild(p));
+      return {strokes:st};
+    }},
+
+  /* stencil: a few wide breaks, as if cut for spray */
+  stencil:{label:'Stencil', w:1.05, noDraw:true,
+    render(c){
+      const st=c.g.p.map(d=>mkPath(d,{stroke:c.col.c1,'stroke-width':c.W,
+        'stroke-linecap':'butt','stroke-dasharray':`${c.W*2.6} ${c.W*0.5}`}));
+      st.forEach(p=>c.svg.appendChild(p));
+      return {strokes:st};
+    }},
+
+  /* neon tube: blurred halo, saturated body, near-white core */
+  neon:{label:'Neon', w:0.72,
+    render(c){
+      const defs=svgEl('defs');
+      const f=svgEl('filter',{id:c.gid+'gl',x:'-60%',y:'-60%',width:'220%',height:'220%'});
+      f.appendChild(svgEl('feGaussianBlur',{stdDeviation:c.W*0.9}));
+      defs.appendChild(f); c.svg.appendChild(defs);
+      const st=[], extra=[];
+      c.g.p.forEach(d=>{
+        const halo=mkPath(d,{stroke:c.col.c2,'stroke-width':c.W*1.9,'stroke-linecap':'round',
+          'stroke-linejoin':'round',filter:`url(#${c.gid}gl)`,opacity:'0.85'});
+        const body=mkPath(d,{stroke:c.col.c1,'stroke-width':c.W,'stroke-linecap':'round','stroke-linejoin':'round'});
+        const core=mkPath(d,{stroke:'#ffffff','stroke-width':c.W*0.32,'stroke-linecap':'round',
+          'stroke-linejoin':'round',opacity:'0.9'});
+        c.svg.appendChild(halo); c.svg.appendChild(body); c.svg.appendChild(core);
+        st.push(body); extra.push(halo,core);
+      });
+      return {strokes:st, extra};
+    }},
+
+  /* extruded depth: offset copies stacked behind the face */
+  extrude:{label:'Extrude', w:1, accent:false,
+    render(c){
+      const st=[], extra=[], depth=10, dx=c.W*0.10, dy=c.W*0.10;
+      for(let k=depth;k>=1;k--){
+        const sh=shade(c.col.c1,-0.10-0.018*k);
+        c.g.p.forEach(d=>{
+          const p=mkPath(d,{stroke:sh,'stroke-width':c.W,'stroke-linecap':'butt','stroke-linejoin':'miter',
+            transform:`translate(${dx*k} ${dy*k})`});
+          c.svg.appendChild(p); extra.push(p);
+        });
+      }
+      c.g.p.forEach(d=>{
+        const p=mkPath(d,{stroke:c.col.c1,'stroke-width':c.W,'stroke-linecap':'butt','stroke-linejoin':'miter'});
+        c.svg.appendChild(p); st.push(p);
+      });
+      return {strokes:st, extra};
+    }},
+
+  /* risograph misregistration: two plates, deliberately off by a hair */
+  duotone:{label:'Duotone', w:1,
+    render(c){
+      const st=[], extra=[], o=c.W*0.30;
+      c.g.p.forEach(d=>{
+        const b=mkPath(d,{stroke:c.col.c2,'stroke-width':c.W,'stroke-linecap':'butt',
+          transform:`translate(${-o} ${o*0.7})`,style:'mix-blend-mode:multiply'});
+        c.svg.appendChild(b); extra.push(b);
+      });
+      c.g.p.forEach(d=>{
+        const p=mkPath(d,{stroke:c.col.c1,'stroke-width':c.W,'stroke-linecap':'butt',
+          style:'mix-blend-mode:multiply'});
+        c.svg.appendChild(p); st.push(p);
+      });
+      return {strokes:st, extra};
+    }},
+
+  /* hand-drawn: turbulence displacement, two passes so the line looks searched for */
+  sketch:{label:'Sketch', w:0.5,
+    render(c){
+      const defs=svgEl('defs');
+      const f=svgEl('filter',{id:c.gid+'sk',x:'-20%',y:'-20%',width:'140%',height:'140%'});
+      f.appendChild(svgEl('feTurbulence',{type:'fractalNoise',baseFrequency:'0.028',
+        numOctaves:'3',seed:String(7+c.idx*13),result:'n'}));
+      f.appendChild(svgEl('feDisplacementMap',{in:'SourceGraphic',in2:'n',
+        scale:String(c.W*1.5),xChannelSelector:'R',yChannelSelector:'G'}));
+      defs.appendChild(f); c.svg.appendChild(defs);
+      const st=[], extra=[];
+      c.g.p.forEach(d=>{
+        const under=mkPath(d,{stroke:c.col.c2,'stroke-width':c.W*0.8,'stroke-linecap':'round',
+          opacity:'0.55',filter:`url(#${c.gid}sk)`,transform:'translate(1.5 1.2)'});
+        const main=mkPath(d,{stroke:c.col.c1,'stroke-width':c.W,'stroke-linecap':'round',
+          filter:`url(#${c.gid}sk)`});
+        c.svg.appendChild(under); c.svg.appendChild(main);
+        st.push(main); extra.push(under);
+      });
+      return {strokes:st, extra};
+    }}
+};
+
+function buildGlyph(ch,i){
+  const g=GLYPHS[ch]; if(!g) return null;
+  const col=colorsFor(i);
+  const def=STYLES[S.style]||STYLES.futura;
+  const gid='ng'+(uid++);
+
+  const wrap=document.createElement('div');
+  wrap.className='glyph';
+
+  const ratio=VB.w/VB.h;
+  const svg=svgEl('svg',{
+    viewBox:`${VB.x} ${VB.y} ${VB.w} ${VB.h}`,
+    width:Math.round(S.size*ratio), height:S.size
+  });
+  wrap.appendChild(svg);
+
+  const ctx={svg, g, col, gid, idx:i, W:S.weight*(def.w||1), bg:PALETTES[S.pal].bg};
+  const out=def.render(ctx)||{};
+  const strokes=out.strokes||[], extra=out.extra||[];
+
+  /* the accent solid is the futura signature — painted ON TOP with multiply so
+     the overlap darkens. Only the styles that ask for it get one. */
+  const accents=[];
+  if(def.accent && g.a){
+    let a;
+    if(g.a.t==='c') a=svgEl('circle',{cx:g.a.x,cy:g.a.y,r:g.a.r});
+    else if(g.a.t==='r') a=svgEl('rect',{x:g.a.x,y:g.a.y,width:g.a.w,height:g.a.h});
+    else a=svgEl('polygon',{points:g.a.pts});
+    a.setAttribute('fill',col.c2);
+    a.setAttribute('style','mix-blend-mode:multiply');
+    svg.appendChild(a); accents.push(a);
+  }
+
+  wrap._parts=[...strokes,...extra,...accents];
+  wrap._strokes=strokes;
+  wrap._svg=svg;
+  wrap._col=col;
+  wrap._def=def;
+  wrap._W=ctx.W;
+  return wrap;
+}
+
+/* Post-layout pass. Anything that needs measured geometry lives here, because
+   getPointAtLength only works once the element is in the document. */
+function postBuild(wrap){
+  const def=wrap._def; if(!def) return;
+  if(def.trails) addTrails(wrap);
+  if(def.serifs) addSerifs(wrap);
+}
+
+/* Motion trails (liquid). Derived from each stroke's start point, pushed
+   radially outward from the glyph centre — no hand-placed decoration, so they
+   survive any geometry edit. */
+function addTrails(wrap){
+  if(!wrap._strokes.length) return;
+  const {c3}=wrap._col, svg=wrap._svg, W=wrap._W;
+  wrap._strokes.slice(0,3).forEach(p=>{
+    let pt; try{ pt=p.getPointAtLength(0); }catch(e){ return; }
+    let vx=pt.x-CENTER.x, vy=pt.y-CENTER.y;
+    const len=Math.hypot(vx,vy)||1; vx/=len; vy/=len;
+    const push=W*0.9;
+    const dot=svgEl('circle',{cx:pt.x+vx*(push+8),cy:pt.y+vy*(push+8),
+      r:W*0.22,fill:c3,opacity:.95});
+    const w=W*1.15,h=W*0.34;
+    const dash=svgEl('rect',{x:pt.x+vx*(push+22)-w/2,y:pt.y+vy*(push+22)-h/2,
+      width:w,height:h,rx:h/2,fill:c3,opacity:.7});
+    svg.appendChild(dot); svg.appendChild(dash);
+    wrap._parts.push(dot,dash);
+  });
+}
+
+/* Slab serifs. The bar has to sit perpendicular to the stroke it caps, so the
+   tangent is measured 1.5 units in from each terminal and the rect rotated to
+   match. Derived, not drawn — it works on any digit without a lookup table. */
+function addSerifs(wrap){
+  const svg=wrap._svg, W=wrap._W, col=wrap._col;
+  wrap._strokes.forEach(p=>{
+    let L; try{ L=p.getTotalLength(); }catch(e){ return; }
+    if(!L||L<6) return;
+    [[0,1.6],[L,L-1.6]].forEach(([at,near])=>{
+      let a,b; try{ a=p.getPointAtLength(at); b=p.getPointAtLength(near); }catch(e){ return; }
+      const ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
+      const sw=W*1.55, sh=W*0.34;
+      const r=svgEl('rect',{x:a.x-sh/2,y:a.y-sw/2,width:sh,height:sw,fill:col.c1,
+        transform:`rotate(${ang} ${a.x} ${a.y})`});
+      svg.appendChild(r); wrap._parts.push(r);
+    });
+  });
+}
+
+/* ---------- the metric label ----------
+   Rendered as SVG text, one <text> per character, positioned from the browser's
+   own measurement of the full string (getStartPositionOfChar). One element per
+   glyph is what makes per-character animation possible, and because the whole
+   thing is a single <svg> it rides through the export serializer exactly like a
+   numeral — no second code path. */
+const LABEL_FONT='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+
+function labelColour(){
+  const p=PALETTES[S.pal];
+  if(S.labelColor==='white') return '#ffffff';
+  if(S.labelColor==='ink'){
+    /* auto-contrast against the stage so the label never disappears */
+    const h=p.bg.replace('#','');
+    const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);
+    return (0.299*r+0.587*g+0.114*b)>150 ? '#14161c' : '#f2f4f8';
+  }
+  return p[S.labelColor]||p.c2;
+}
+
+function buildLabel(){
+  labelbox.innerHTML='';
+  if(!S.labelOn) return null;
+  const raw=(S.label||'').trim();
+  if(!raw) return null;
+  const txt=S.labelUpper?raw.toUpperCase():raw;
+  const fs=Math.max(7,S.size*S.labelSize/100);
+  const col=labelColour();
+  const css=`font-family:${LABEL_FONT};font-weight:${S.labelWeight};`+
+            `font-size:${fs}px;letter-spacing:${S.labelTrack}px;`;
+
+  const wrap=document.createElement('div');
+  wrap.className='glyph lbl';
+  wrap.style.opacity=S.labelOpacity;
+  const svg=svgEl('svg',{});
+  wrap.appendChild(svg); labelbox.appendChild(wrap);
+
+  /* measure pass — needs to be in the document, same reason as the trails */
+  const meas=svgEl('text',{x:0,y:fs});
+  meas.setAttribute('style',css+'visibility:hidden;');
+  meas.textContent=txt;
+  svg.appendChild(meas);
+
+  let bb;
+  try{ bb=meas.getBBox(); }catch(e){ bb={x:0,y:0,width:fs*txt.length*0.6,height:fs}; }
+  const xs=[];
+  for(let i=0;i<txt.length;i++){
+    let x;
+    try{ x=meas.getStartPositionOfChar(i).x; }catch(e){ x=i*fs*0.6; }
+    xs.push(x);
+  }
+  svg.removeChild(meas);
+
+  const pad=fs*0.4, w=Math.max(1,bb.width)+pad*2, h=fs*1.45;
+  svg.setAttribute('viewBox',`${bb.x-pad} 0 ${w} ${h}`);
+  svg.setAttribute('width',w); svg.setAttribute('height',h);
+
+  const chars=[];
+  for(let i=0;i<txt.length;i++){
+    if(txt[i]===' ') continue;                 // nothing to animate, keeps the gap
+    const t=svgEl('text',{x:xs[i],y:fs});
+    t.setAttribute('style',css+`fill:${col};`);
+    t.textContent=txt[i];
+    svg.appendChild(t); chars.push(t);
+  }
+  wrap._svg=svg; wrap._parts=chars; wrap._chars=chars; wrap._isLabel=true;
+  return wrap;
+}
+
+/* how long the label occupies, so the timeline and the duration presets can
+   budget for it instead of letting it run past the end */
+function labelSpan(nChars){
+  if(!S.labelOn||!(S.label||'').trim()||!nChars) return 0;
+  const fx=LABEL_FX[S.labelFx]||LABEL_FX['Fade up'];
+  const stag=fx.scope==='char'?fx.stag*(nChars-1):0;
+  return S.labelDelay+stag+fx.dur;
+}
+
+function build(){
+  numrow.innerHTML='';
+  const chars=[...S.text];
+  const glyphs=[];
+  chars.forEach((ch,i)=>{
+    const key = GLYPHS[ch] ? ch : (GLYPHS[ch.toLowerCase()]?ch.toLowerCase():null);
+    if(key===null){ // unknown char -> spacer
+      const sp=document.createElement('div');
+      sp.style.width=(S.size*0.3)+'px'; block.appendChild(sp); return;
+    }
+    const gEl=buildGlyph(key,i);
+    if(!gEl) return;
+    /* Advance width: the SVG box is 132u wide but the ink is only ~(76 + weight)u.
+       Pull the boxes together so tracking reads as real letterspacing, not padding. */
+    const k=S.size/VB.h;
+    gEl.style.marginLeft = i ? ((1.6*S.weight - 56)*k + S.track)+'px' : '0';
+    numrow.appendChild(gEl); glyphs.push(gEl);
+  });
+  glyphs.forEach(postBuild);   // needs live layout
+  layout();
+  return glyphs;
+}
+
+/* ==========================================================================
+   6. LAYOUT
+   ========================================================================== */
+function layout(){
+  stage.style.width=S.W+'px';
+  stage.style.height=S.H+'px';
+  /* the colour lives on its own layer now, so it can animate independently */
+  stage.style.background='none';
+  bgLayer.style.background=PALETTES[S.pal].bg;
+  bgLayer.style.display=S.transparent?'none':'block';
+  stage.classList.toggle('transparent',S.transparent);
+
+  const pad=Math.round(Math.min(S.W,S.H)*0.07);   // title-safe margin
+  const a=S.anchor, v=a[0], h=a[1];
+  block.style.left=block.style.right=block.style.top=block.style.bottom='auto';
+  block.style.transform='none';
+
+  if(h==='l'){ block.style.left=pad+'px'; }
+  else if(h==='r'){ block.style.right=pad+'px'; }
+  else { block.style.left='50%'; }
+
+  if(v==='t'){ block.style.top=pad+'px'; }
+  else if(v==='b'){ block.style.bottom=pad+'px'; }
+  else { block.style.top='50%'; }
+
+  block.classList.remove('stack','stack-up','inline');
+  block.classList.add(S.labelPos==='above'?'stack-up':S.labelPos==='right'?'inline':'stack');
+  const lb=$('#labelbox');
+  if(lb){
+    lb.style.margin='0';
+    if(S.labelPos==='right') lb.style.marginLeft=S.labelGap+'px';
+    else if(S.labelPos==='above') lb.style.marginBottom=S.labelGap+'px';
+    else lb.style.marginTop=S.labelGap+'px';
+  }
+  const tx = (h==='c'?'-50%':'0'), ty=(v==='m'?'-50%':'0');
+  block.style.transform=`translate(calc(${tx} + ${S.ox}px), calc(${ty} + ${S.oy}px))`;
+
+  frameDim.style.opacity=($('#dim').value/100);
+
+  /* Fit: the stage always renders at TRUE output pixels (so all layout maths
+     stays in output space) and is scaled down visually. The wrapper takes the
+     SCALED size so flex/grid centring has real dimensions to work with —
+     scaling the wrapper itself leaves a full-size box in the layout and pushes
+     the stage out of the viewport. */
+  fitStage();
+
+  stampTotal();
+  badge.textContent=PALETTES[S.pal].n;
+  badge.style.color=PALETTES[S.pal].c1;
+}
+
+/* ==========================================================================
+   7. PLAY
+   Timeline:  glyph i intro at i*dstag, part j at +j*pstag
+              outro starts at (longest intro end) + hold
+   ========================================================================== */
+function cancelAll(){ anims.forEach(a=>a.cancel()); anims=[]; clearTimeout(endTimer); }
+
+/* fill matters more than it looks.
+   An INTRO wants 'both': hold the first keyframe before it starts, the last one
+   after it ends. An OUTRO must be 'forwards' ONLY. With 'both' its backwards
+   fill applies its first keyframe — the resting pose — for the entire time
+   before it starts, and since the outro is created after the intro it wins
+   composite order and silently overwrites the whole intro. */
+function run(el,kf,dur,delay,ease,fill){
+  const a=el.animate(kf,{duration:dur,delay,easing:ease,fill:fill||'both'});
+  anims.push(a); return a;
+}
+
+function applyDraw(strokes,dur,delay,reverse,pstag,noDraw){
+  strokes.forEach((p,j)=>{
+    const d=delay+j*(pstag===undefined?S.pstag:pstag);
+    if(noDraw){
+      /* segment / dot-matrix / stencil carry their own dash pattern — writing a
+         draw-on dasharray over it would erase the style. Reveal instead. */
+      run(p, reverse
+        ? [{opacity:1,transform:'none'},{opacity:0,transform:'scale(.86)'}]
+        : [{opacity:0,transform:'scale(.86)'},{opacity:1,transform:'none'}],
+        dur,d,reverse?EASE.in:EASE.out, reverse?'forwards':'both');
+      return;
+    }
+    const L=p.getTotalLength();
+    p.style.strokeDasharray=L;
+    const kf = reverse
+      ? [{strokeDashoffset:0},{strokeDashoffset:-L}]
+      : [{strokeDashoffset:L},{strokeDashoffset:0}];
+    run(p,kf,dur,d,EASE.smooth, reverse?'forwards':'both');
+  });
+}
+
+/* Fit the timeline to a target total duration.
+   Every span is a linear homogeneous function of (dstag, din/dout, pstag), so
+   if the natural animation is already longer than the target we can scale all
+   four by one factor and land exactly on it. If there is room to spare, the
+   slack goes into hold — the graphic sits on screen longer rather than
+   playing in slow motion, which is what a fixed-length cue should do. */
+function fitTiming(nGlyphs,maxParts,inDef,outDef,lSpan){
+  let din=S.din, dout=S.dout, dstag=S.dstag, pstag=S.pstag, hold=S.hold, lscale=1;
+  if(S.dur){
+    const inP  = inDef.scope==='glyph'  ? 1 : maxParts;
+    const outP = outDef.scope==='glyph' ? 1 : maxParts;
+    const span=(d,p)=>(nGlyphs-1)*dstag + d + (p-1)*pstag;
+    const need=span(din,inP) + (lSpan||0) + span(dout,outP);
+    if(need<=S.dur){
+      hold=S.dur-need;
+    }else{
+      const k=S.dur/need;
+      din*=k; dout*=k; dstag*=k; pstag*=k; lscale=k; hold=0;
+    }
+  }
+  return {din,dout,dstag,pstag,hold,lscale};
+}
+
+function play(){
+  try{ playInner(); }
+  catch(err){
+    /* A throw after build() leaves the glyphs on screen with no animation —
+       silent, and indistinguishable from "the intro stopped working". Say so. */
+    const el=$('#readout');
+    if(el) el.textContent='animation error: '+err.message;
+    console.error('[studio] play() failed:',err);
+  }
+}
+function playInner(){
+  cancelAll();
+  S._startedAt=performance.now();
+  const glyphs=build();
+  if(!glyphs.length) return;
+
+  const inDef=INTRO[S.intro], outDef=OUTRO[S.outro];
+  const maxParts=Math.max(1,...glyphs.map(g=>g._parts.length));
+  const lbl=buildLabel();
+  const lSpan=lbl?labelSpan(lbl._chars.length):0;
+  const T=fitTiming(glyphs.length,maxParts,inDef,outDef,lSpan);
+  let lastIn=0;
+  /* The cue list is built here, alongside the visual timeline, and is the ONE
+     source of truth for sound: the preview schedules it and the export mixes
+     it. Two separate timelines would drift apart the moment either changed. */
+  S._cues=[];
+  const cue = S.cue==='auto' ? (MATCH_IN[S.intro]||'logo_land') : S.cue;
+
+  /* background first — it establishes the frame the numerals arrive into */
+  bgLayer.style.clipPath='none'; bgLayer.style.opacity='1'; bgLayer.style.transform='none';
+  const bgIn=bgFrames(S.bgFx,false);
+  if(bgIn && !S.transparent) run(bgLayer,bgIn,S.bgDur*T.lscale,0,EASE.out);
+
+  glyphs.forEach((g,i)=>{
+    const gd=i*T.dstag;
+    const parts=g._parts;
+
+    // reset
+    g.style.opacity='1'; g.style.clipPath='none';
+    /* Clear the INLINE dash, do not set it to 'none' — segment, dot-matrix and
+       stencil carry their pattern as a presentation attribute, and an inline
+       'none' outranks it, silently rendering those styles as solid strokes. */
+    parts.forEach(p=>{ p.style.strokeDasharray=''; p.style.strokeDashoffset=''; });
+
+    if(inDef.scope==='glyph'){
+      const [kf,ease]=inDef.kf();
+      run(g,kf,T.din,gd,ease);
+      lastIn=Math.max(lastIn,gd+T.din);
+    }else if(inDef.draw){
+      applyDraw(g._strokes,T.din,gd,false,T.pstag,g._def&&g._def.noDraw);
+      // fade non-stroke parts (accents/trails) in alongside
+      parts.filter(p=>!g._strokes.includes(p)).forEach((p,j)=>
+        run(p,[{opacity:0,transform:'scale(.7)'},{opacity:p.getAttribute('opacity')||1,transform:'scale(1)'}],
+            T.din,gd+j*T.pstag,EASE.out));
+      lastIn=Math.max(lastIn,gd+T.din+(g._strokes.length-1)*T.pstag);
+    }else{
+      parts.forEach((p,j)=>{
+        const [kf,ease]=inDef.kf();
+        run(p,kf,T.din,gd+j*T.pstag,ease);
+      });
+      lastIn=Math.max(lastIn,gd+T.din+(parts.length-1)*T.pstag);
+    }
+  });
+
+  /* The label lands AFTER the value. It is an annotation, so it must not
+     compete with the number for the eye on the same frame. */
+  let labelEnd=lastIn;
+  if(lbl){
+    const fx=LABEL_FX[S.labelFx]||LABEL_FX['Fade up'];
+    const at=lastIn+S.labelDelay*T.lscale, d=fx.dur*T.lscale;
+    lbl.style.opacity=S.labelOpacity;
+    if(fx.scope==='label'){
+      const [kf,ease]=fx.kf();
+      run(lbl,kf,d,at,ease);
+      labelEnd=at+d;
+    }else{
+      lbl._chars.forEach((c,j)=>{
+        const [kf,ease]=fx.kf();
+        run(c,kf,d,at+j*fx.stag*T.lscale,ease);
+      });
+      labelEnd=at+d+(lbl._chars.length-1)*fx.stag*T.lscale;
+    }
+  }
+  lastIn=Math.max(lastIn,labelEnd);
+
+  /* ONE cue, tied to the INTRO and fired the instant the graphic appears.
+     The outro always plays but is deliberately silent — a second sound on the
+     exit competes with narration and makes a short cue feel busy. */
+  if(S.sfx) S._cues.push({t:0, id:cue, seed:3, gain:1});
+
+  const outStart=lastIn+T.hold;
+  let lastOut=outStart;
+
+  glyphs.forEach((g,i)=>{
+    const gd=outStart+i*T.dstag;
+    const parts=g._parts;
+    if(outDef.scope==='glyph'){
+      const [kf,ease]=outDef.kf();
+      run(g,kf,T.dout,gd,ease,'forwards');
+      lastOut=Math.max(lastOut,gd+T.dout);
+    }else if(outDef.undraw){
+      applyDraw(g._strokes,T.dout,gd,true,T.pstag,g._def&&g._def.noDraw);
+      parts.filter(p=>!g._strokes.includes(p)).forEach((p,j)=>
+        run(p,[{opacity:p.getAttribute('opacity')||1},{opacity:0}],T.dout,gd+j*T.pstag,EASE.in,'forwards'));
+      lastOut=Math.max(lastOut,gd+T.dout+(g._strokes.length-1)*T.pstag);
+    }else{
+      parts.forEach((p,j)=>{
+        const [kf,ease]=outDef.kf();
+        run(p,kf,T.dout,gd+j*T.pstag,ease,'forwards');
+      });
+      lastOut=Math.max(lastOut,gd+T.dout+(parts.length-1)*T.pstag);
+    }
+  });
+
+  if(lbl){
+    const oz=Math.min(T.dout,340);
+    lbl._chars.forEach((c,j)=>
+      run(c,[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-0.45em)'}],
+          oz,outStart+j*Math.min(T.pstag,26),EASE.in,'forwards'));
+    lastOut=Math.max(lastOut,outStart+oz+(lbl._chars.length-1)*Math.min(T.pstag,26));
+  }
+
+  const bgOut=bgFrames(S.bgFx,true);
+  if(bgOut && !S.transparent){
+    const bd=Math.min(S.bgDur,T.dout*1.4)*T.lscale;
+    run(bgLayer,bgOut,bd,Math.max(0,lastOut-bd),EASE.in,'forwards');
+  }
+
+  S._total=S.dur||lastOut;
+  stampTotal(); scheduleCues(); armEnd();
+}
+
+/* ---------- transport ----------
+   The preview plays ONCE and stops on the last frame. Looping made it
+   impossible to judge an ending, and it retriggered the cue every pass. */
+function armEnd(){
+  if(previewOnly){ S.playing=false; S.paused=false; setTransport(); return; }
+  S.playing=true; S.paused=false;
+  clearTimeout(endTimer);
+  /* A NaN or non-positive delay makes setTimeout fire on the next tick, which
+     would cancel the run before a single frame had drawn. */
+  const ms=(Number.isFinite(S._total)&&S._total>0)?S._total:2000;
+  endTimer=setTimeout(finishRun, ms+80);
+  setTransport();
+}
+/* When a run ends, park on the FINISHED GRAPHIC, not on the outro's last
+   frame. Every animation uses fill:'both', so letting them stand leaves the
+   stage blank once the exit has played — which reads as "it stopped working".
+   Cancelling the fills reverts each glyph to its natural, fully-formed state,
+   which is what you actually want to look at between takes. */
+function finishRun(){
+  S.playing=false; S.paused=false;
+  anims.forEach(a=>{ try{a.cancel();}catch(e){} }); anims=[];
+  setTransport();
+}
+function pausePlayback(){
+  if(!S.playing||S.paused) return;
+  anims.forEach(a=>{ try{a.pause();}catch(e){} });
+  clearTimeout(endTimer);
+  S._pausedAt=performance.now();
+  try{ if(actx&&actx.state==='running') actx.suspend(); }catch(e){}
+  S.paused=true; setTransport();
+}
+function resumePlayback(){
+  if(!S.paused) return;
+  /* Animation.play() AUTO-REWINDS anything already finished — the spec resets
+     currentTime to 0 for an animation in its finished state. Resuming would
+     therefore replay every element that had already completed. Restore each
+     animation's position immediately after play(). */
+  const t=Math.max(0,(S._pausedAt||0)-(S._startedAt||S._pausedAt||0));
+  anims.forEach(a=>{ try{ a.play(); a.currentTime=t; }catch(e){} });
+  try{ if(actx&&actx.state==='suspended') actx.resume(); }catch(e){}
+  S._startedAt=performance.now()-t;
+  const left=Math.max(0,S._total-t);
+  S.paused=false;
+  clearTimeout(endTimer);
+  endTimer=setTimeout(finishRun, left+60);
+  setTransport();
+}
+/* Editing a control should show you the RESULT, not perform the animation.
+   Autoplaying on every slider drag made it impossible to tell whether the
+   intro had run, and buried the transport under constant restarts. rebuild()
+   recomputes the timeline and parks the graphic on its finished frame; the
+   timeline itself only runs when you ask for it. */
+function rebuild(){
+  previewOnly=true;
+  try{ play(); } finally { previewOnly=false; }
+  clearTimeout(endTimer);
+  finishRun();
+}
+function togglePlay(){
+  if(S.paused) resumePlayback();
+  else if(S.playing) pausePlayback();
+  else play();
+}
+function setTransport(){
+  const b=$('#play'); if(!b) return;
+  b.textContent = S.paused ? 'Resume ⏵' : (S.playing ? 'Pause ⏸' : 'Play ⏵');
+  b.classList.toggle('paused', S.paused);
+}
+
+/* The script runs at parse time, before the browser has laid anything out, so
+   viewport.clientWidth is 0 on the first call. Clamping that to a minimum
+   yields a ~4% scale and the stage renders as a speck from the centre point.
+   Refuse to fit without a real box; the ResizeObserver fits it the moment
+   there is one. */
+function fitStage(){
+  const vw=viewport.clientWidth, vh=viewport.clientHeight;
+  if(!vw||!vh) return false;
+  const k=Math.min((vw-64)/S.W,(vh-64)/S.H,1);
+  stage.style.transform=`scale(${k})`;
+  stageWrap.style.width=(S.W*k)+'px';
+  stageWrap.style.height=(S.H*k)+'px';
+  return true;
+}
+function stampTotal(){
+  const sum=$('#summary');
+  if(sum) sum.textContent=`${S.W}×${S.H} · ${(S._total/1000).toFixed(2)}s · `+
+    `${(STYLES[S.style]||{label:S.style}).label} · ${PALETTES[S.pal].n}`;
+  const el=$('#readout');
+  if(el) el.textContent=`${S.W}×${S.H} · ${S.style} · ${S.intro} → ${S.outro} · `+
+                        `${(S._total/1000).toFixed(2)}s`;
+}
+
+/* ==========================================================================
+   7b. AUDIO RUNTIME
+   ---------------------------------------------------------------------------
+   One cue list drives two consumers: the WebAudio preview and the offline
+   mixdown that gets muxed into the video. Both read the SAME rendered buffers,
+   so what you hear while tuning is bit-identical to what lands in the file.
+   ========================================================================== */
+const cueCache=new Map();
+function getCue(id,seed){
+  const k=id+'#'+seed;
+  let v=cueCache.get(k);
+  if(!v){ v=renderCue(id,seed); if(v) cueCache.set(k,v); }
+  return v;
+}
+let actx=null, masterGain=null, liveSources=[];
+function audioCtx(){
+  if(!actx){
+    const C=window.AudioContext||window.webkitAudioContext;
+    if(!C) return null;
+    actx=new C({sampleRate:SR});
+    masterGain=actx.createGain(); masterGain.connect(actx.destination);
+  }
+  masterGain.gain.value=S.sfx?S.vol:0;
+  return actx;
+}
+/* Cutting a source dead mid-tail clicks, and the loop does exactly that when
+   the cue outlasts the animation. Ramp its gain to zero over 25 ms first. */
+function stopCues(){
+  const now=actx?actx.currentTime:0;
+  liveSources.forEach(o=>{
+    try{
+      if(o.gain){ o.gain.gain.cancelScheduledValues(now);
+                  o.gain.gain.setValueAtTime(o.gain.gain.value,now);
+                  o.gain.gain.linearRampToValueAtTime(0,now+0.025); }
+      o.src.stop(now+0.03);
+    }catch(e){ try{o.src.stop();}catch(e2){} }
+  });
+  liveSources=[];
+}
+
+function scheduleCues(){
+  stopCues();
+  if(previewOnly) return;      // a rebuild is not a performance
+  if(!S.sfx||!S._cues||!S._cues.length) return;
+  const ctx=audioCtx(); if(!ctx) return;
+  if(ctx.state==='suspended') return;           // needs a user gesture first
+  const t0=ctx.currentTime+0.06;
+  for(const c of S._cues){
+    const buf=getCue(c.id,c.seed); if(!buf) continue;
+    const [L,R]=buf;
+    const ab=ctx.createBuffer(2,L.length,SR);
+    ab.copyToChannel(L,0); ab.copyToChannel(R,1);
+    const src=ctx.createBufferSource(); src.buffer=ab;
+    const g=ctx.createGain(); g.gain.value=c.gain;
+    src.connect(g); g.connect(masterGain);
+    src.start(t0+c.t/1000);  // clipped head
+    liveSources.push(src);
+  }
+}
+
+/* Offline mixdown — identical arithmetic, no WebAudio involved, so it cannot
+   drift from the preview. Returns interleaved-ready L/R for the muxers. */
+function renderAudio(totalMs){
+  const n=Math.max(1,Math.ceil(totalMs/1000*SR));
+  const L=new Float32Array(n), R=new Float32Array(n);
+  if(S.sfx && S._cues){
+    for(const c of S._cues){
+      const buf=getCue(c.id,c.seed); if(!buf) continue;
+      const [cl,cr]=buf;
+      const start=Math.round(c.t/1000*SR);
+      const g=c.gain*S.vol;
+      for(let i=0;i<cl.length;i++){
+        const j=start+i;
+        if(j<0||j>=n) continue;
+        L[j]+=cl[i]*g; R[j]+=cr[i]*g;
+      }
+    }
+  }
+  /* Overlapping cues sum, so a busy stagger can exceed 0 dBFS. Round the peaks
+     off rather than letting the 16-bit conversion hard-clip them. */
+  const ceil=0.89;
+  let pk=0; for(let i=0;i<n;i++) pk=Math.max(pk,Math.abs(L[i]),Math.abs(R[i]));
+  if(pk>ceil){
+    const knee=ceil*0.75, span=ceil-knee;
+    const soft=x=>{ const a=Math.abs(x); return a<=knee?x:Math.sign(x)*(knee+span*Math.tanh((a-knee)/span)); };
+    for(let i=0;i<n;i++){ L[i]=soft(L[i]); R[i]=soft(R[i]); }
+  }
+  return {L,R,n};
+}
+
+/* ==========================================================================
+   8. EXPORT
+   ---------------------------------------------------------------------------
+   No browser can mux QuickTime, so we do not pretend to. Instead the timeline
+   is rendered DETERMINISTICALLY — every WAAPI animation is paused and its
+   currentTime is stepped by exactly 1/fps — and each frame is rasterised to a
+   PNG with a real alpha channel. The ZIP plus one ffmpeg command yields a
+   ProRes 4444 .mov. Frame timing is therefore exact regardless of how fast
+   the machine renders, which realtime screen capture can never guarantee.
+   ========================================================================== */
+const EXP={fps:30, scale:1};
+let cancelExport=false;
+
+const overlay=$('#overlay'), ovBar=$('#ovBar'), ovMsg=$('#ovMsg'), ovTitle=$('#ovTitle');
+const showOv=(t)=>{ovTitle.textContent=t;overlay.classList.add('on');cancelExport=false;};
+const hideOv=()=>overlay.classList.remove('on');
+const prog=(i,n,label)=>{ovBar.style.width=(i/n*100)+'%';ovMsg.textContent=`${label} ${i} / ${n}`;};
+$('#ovCancel').onclick=()=>{cancelExport=true;};
+
+const raf=()=>new Promise(r=>requestAnimationFrame(()=>r()));
+const mat=s=>{ try{ return new DOMMatrix(s&&s!=='none'?s:undefined); }catch(e){ return new DOMMatrix(); } };
+
+/* --- timeline control ------------------------------------------------ */
+function timelineEnd(){
+  let end=0;
+  anims.forEach(a=>{ const t=a.effect.getComputedTiming(); end=Math.max(end, t.endTime||0); });
+  return end;
+}
+function seekAll(t){ anims.forEach(a=>{ try{ a.currentTime=t; }catch(e){} }); }
+
+function armExport(){
+  play();                        // rebuild so the timeline starts at zero
+  clearTimeout(endTimer);
+  anims.forEach(a=>a.pause());
+  /* Export the CUE length, not the length of the last moving thing. With a
+     fixed duration the trailing hold is part of the deliverable, so a 5s
+     preset must yield exactly 5s of file even if nothing animates at the end. */
+  return S.dur || timelineEnd();
+}
+function disarmExport(){
+  hideOv();
+  /* park, do not perform. Auto-playing after an export — especially a FAILED
+     one — restarts the whole track unasked and looks like the graphic has gone
+     haywire on its own. */
+  if(typeof rebuild==='function') rebuild(); else play();
+}
+
+/* --- one frame -> a static SVG document ------------------------------
+   WAAPI state lives in computed style, not in the DOM, so we bake the
+   computed transform / opacity / dash / filter / blend of every element
+   into inline styles on a clone. Glyph-wrapper effects (which live on an
+   HTML div) are converted into SVG equivalents: matrix(), <clipPath> for
+   clip-path:inset(), <filter> for filter:blur(). ------------------------ */
+function buildFrameSVG(){
+  const bm=mat(getComputedStyle(block).transform);
+  const bx=block.offsetLeft+bm.m41, by=block.offsetTop+bm.m42;
+  let defs='', body='', n=0;
+  const ser=new XMLSerializer();
+
+  /* The background rides through the SAME serializer as everything else, so its
+     wipe / iris / push is baked by the existing machinery instead of being
+     re-implemented against the canvas. Only emitted when asked for. */
+  if(S.exportBg && !S.transparent){
+    const bs=getComputedStyle(bgLayer);
+    let ba='', bid='xbg';
+    if(+bs.opacity<1) ba+=` opacity="${bs.opacity}"`;
+    const bm=mat(bs.transform);
+    if(bs.transform&&bs.transform!=='none'){
+      const cx=S.W/2, cy=S.H/2;
+      const M=new DOMMatrix().translate(cx,cy)
+        .multiply(new DOMMatrix([bm.a,bm.b,bm.c,bm.d,bm.e,bm.f])).translate(-cx,-cy);
+      ba+=` transform="matrix(${M.a} ${M.b} ${M.c} ${M.d} ${M.e} ${M.f})"`;
+    }
+    const cp=bs.clipPath||'';
+    const bi=/inset\(([^)]+)\)/.exec(cp), bc=/circle\(([^)]+)\)/.exec(cp);
+    if(bi){
+      const q=bi[1].trim().split(/\s+/);
+      const u=(v,base)=> v==null?0:(v.endsWith('%')?parseFloat(v)/100*base:parseFloat(v));
+      const t=u(q[0],S.H), r=u(q[1]??q[0],S.W), b=u(q[2]??q[0],S.H), l=u(q[3]??q[1]??q[0],S.W);
+      defs+=`<clipPath id="${bid}"><rect x="${l}" y="${t}" `+
+            `width="${Math.max(0,S.W-l-r)}" height="${Math.max(0,S.H-t-b)}"/></clipPath>`;
+      ba+=` clip-path="url(#${bid})"`;
+    }else if(bc){
+      /* circle() is a percentage of the diagonal, per the CSS shapes spec */
+      const q=bc[1].trim().split(/\s+/);
+      const rad=q[0].endsWith('%')
+        ? parseFloat(q[0])/100*Math.hypot(S.W,S.H)/Math.SQRT2
+        : parseFloat(q[0]);
+      defs+=`<clipPath id="${bid}"><circle cx="${S.W/2}" cy="${S.H/2}" r="${Math.max(0,rad)}"/></clipPath>`;
+      ba+=` clip-path="url(#${bid})"`;
+    }
+    body+=`<g${ba}><rect x="0" y="0" width="${S.W}" height="${S.H}" fill="${PALETTES[S.pal].bg}"/></g>`;
+  }
+
+  [...block.querySelectorAll('.glyph')].forEach(g=>{
+    if(!g._svg) return;
+    const cs=getComputedStyle(g);
+    const m=mat(cs.transform);                     // matrix3d flattens to its 2D part
+    const w=g.offsetWidth, h=g.offsetHeight, cx=w/2, cy=h/2;
+    const X=bx+g.offsetLeft, Y=by+g.offsetTop;
+    // transform-origin is the element centre, so: T(pos+c) · M · T(-c)
+    const M=new DOMMatrix().translate(X+cx,Y+cy)
+              .multiply(new DOMMatrix([m.a,m.b,m.c,m.d,m.e,m.f]))
+              .translate(-cx,-cy);
+    let attrs=`transform="matrix(${M.a} ${M.b} ${M.c} ${M.d} ${M.e} ${M.f})"`;
+    if(+cs.opacity<1) attrs+=` opacity="${cs.opacity}"`;
+
+    const fb=/blur\(([\d.]+)px\)/.exec(cs.filter||'');
+    if(fb){
+      const id='xf'+n;
+      defs+=`<filter id="${id}" x="-60%" y="-60%" width="220%" height="220%">`+
+            `<feGaussianBlur stdDeviation="${fb[1]}"/></filter>`;
+      attrs+=` filter="url(#${id})"`;
+    }
+    const ci=/inset\(([^)]+)\)/.exec(cs.clipPath||'');
+    if(ci){
+      const p=ci[1].trim().split(/\s+/);
+      const u=(v,base)=> v==null?0 : (v.endsWith('%')? parseFloat(v)/100*base : parseFloat(v));
+      const t=u(p[0],h), r=u(p[1]??p[0],w), b=u(p[2]??p[0],h), l=u(p[3]??p[1]??p[0],w);
+      const id='xc'+n;
+      defs+=`<clipPath id="${id}"><rect x="${l}" y="${t}" `+
+            `width="${Math.max(0,w-l-r)}" height="${Math.max(0,h-t-b)}"/></clipPath>`;
+      attrs+=` clip-path="url(#${id})"`;
+    }
+    n++;
+
+    const orig=g._svg, clone=orig.cloneNode(true);
+    const os=orig.querySelectorAll('*'), cl=clone.querySelectorAll('*');
+    for(let i=0;i<os.length;i++){
+      const o=os[i], c=cl[i];
+      if(!o.getBBox) continue;                     // skip <defs>/<stop>/gradients
+      const s=getComputedStyle(o);
+      let st='transform-box:fill-box;transform-origin:center;';
+      if(s.transform&&s.transform!=='none') st+=`transform:${s.transform};`;
+      if(+s.opacity<1) st+=`opacity:${s.opacity};`;
+      if(s.strokeDasharray&&s.strokeDasharray!=='none')
+        st+=`stroke-dasharray:${s.strokeDasharray};stroke-dashoffset:${s.strokeDashoffset};`;
+      if(s.filter&&s.filter!=='none') st+=`filter:${s.filter};`;
+      if(s.mixBlendMode&&s.mixBlendMode!=='normal') st+=`mix-blend-mode:${s.mixBlendMode};`;
+      /* Text carries its typography in the STYLE attribute, not in presentation
+         attributes the way the numeral paths do. Baking must therefore be
+         additive — overwriting style here strips font-family, size, weight and
+         fill, and the metric label exports as invisible default-size black. */
+      if(o.tagName==='text'){
+        st+=`font-family:${s.fontFamily};font-size:${s.fontSize};`+
+            `font-weight:${s.fontWeight};letter-spacing:${s.letterSpacing};`+
+            `fill:${s.fill};`;
+      }
+      const base=o.getAttribute('style')||'';
+      c.setAttribute('style', base ? base.replace(/;?\s*$/,';')+st : st);
+    }
+    body+=`<g ${attrs}>${ser.serializeToString(clone)}</g>`;
+  });
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${S.W}" height="${S.H}" `+
+         `viewBox="0 0 ${S.W} ${S.H}">${defs?`<defs>${defs}</defs>`:''}${body}</svg>`;
+}
+
+/* What lands in the exported file, and what never does.
+   ----------------------------------------------------
+   NEVER exported: the palette background (it exists so you can see the design
+   while working) and the uploaded video still (that is your own footage, used
+   as a positioning reference — re-exporting it would double it up in the edit).
+
+   ALWAYS exported: the Frame dim, as a full-frame black layer at its set
+   opacity, painted UNDER the graphic. That makes it a true adjustment layer —
+   drop the .mov over your footage and the dim darkens the shot exactly as
+   previewed, with the numbers riding on top.
+
+   `solidBG` is only ever set for H.264, which has no alpha channel and so
+   must be filled with something; it gets the palette colour, never the still. */
+async function paintFrame(ctx,solidBG){
+  const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(buildFrameSVG());
+  const img=new Image();
+  await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(new Error('frame decode failed'));img.src=url;});
+  ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
+  ctx.save();
+  ctx.scale(EXP.scale,EXP.scale);
+  if(solidBG){
+    /* H.264 has no alpha, so something must fill it. When the animated
+       background is being exported it paints itself into the frame SVG, and a
+       flat fill underneath would hide its reveal — so use black as the base. */
+    ctx.fillStyle = (S.exportBg&&!S.transparent) ? '#000000' : PALETTES[S.pal].bg;
+    ctx.fillRect(0,0,S.W,S.H);
+  }
+  const d=+$('#dim').value/100;
+  if(d>0){ ctx.fillStyle=`rgba(0,0,0,${d})`; ctx.fillRect(0,0,S.W,S.H); }
+  ctx.drawImage(img,0,0,S.W,S.H);
+  ctx.restore();
+}
+
+function makeCanvas(){
+  const c=document.createElement('canvas');
+  c.width=Math.round(S.W*EXP.scale); c.height=Math.round(S.H*EXP.scale);
+  return c;
+}
+
+function download(blob,name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);
+}
+
+/* --- minimal STORE-method ZIP (PNGs are already compressed) ----------- */
+const CRC=(()=>{const t=new Uint32Array(256);
+  for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}
+  return t;})();
+function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRC[(c^u8[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+
+function makeZip(files){
+  const enc=new TextEncoder(), chunks=[], central=[];
+  let off=0;
+  const u16=v=>[v&255,(v>>8)&255];
+  const u32=v=>[v&255,(v>>8)&255,(v>>16)&255,(v>>24)&255];
+  files.forEach(f=>{
+    const name=enc.encode(f.name), crc=crc32(f.data), sz=f.data.length;
+    const local=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0),...u16(0),
+      ...u16(0),...u16(0),...u32(crc),...u32(sz),...u32(sz),
+      ...u16(name.length),...u16(0),...name]);
+    chunks.push(local,f.data);
+    central.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0),...u16(0),
+      ...u16(0),...u16(0),...u32(crc),...u32(sz),...u32(sz),
+      ...u16(name.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off),...name]));
+    off+=local.length+sz;
+  });
+  const cd=central.reduce((a,c)=>a+c.length,0);
+  const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),
+    ...u16(files.length),...u16(files.length),...u32(cd),...u32(off),...u16(0)]);
+  return new Blob([...chunks,...central,end],{type:'application/zip'});
+}
+
+/* ==========================================================================
+   8b. CONTAINER MUXERS  (this is why no ffmpeg step is needed)
+   ---------------------------------------------------------------------------
+   MOV and MP4 are both ISO base-media files: a tree of length-prefixed boxes.
+   Writing them by hand is a few hundred lines, which is far cheaper than
+   shipping a 25 MB WASM ffmpeg and breaking the single-file promise.
+
+     .mov  -> QuickTime Animation (qtrle), 32-bit, LOSSLESS WITH ALPHA.
+              We encode the RLE bitstream ourselves. Flat-colour graphics on a
+              transparent field are exactly the content RLE was designed for,
+              so the files stay small.
+     .mp4  -> H.264 via WebCodecs VideoEncoder, muxed into a plain
+              ftyp/mdat/moov file. No alpha (the format has none) but
+              universal.
+   ========================================================================== */
+const TE=new TextEncoder();
+const b1=(...v)=>new Uint8Array(v);
+const b2=v=>new Uint8Array([v>>8&255,v&255]);
+const b4=v=>new Uint8Array([v>>>24&255,v>>>16&255,v>>>8&255,v&255]);
+const bs=s=>TE.encode(s);
+function cat(list){
+  let n=0; for(const a of list) n+=a.length;
+  const o=new Uint8Array(n); let p=0;
+  for(const a of list){ o.set(a,p); p+=a.length; }
+  return o;
+}
+const box=(type,...kids)=>{ const b=cat(kids); return cat([b4(b.length+8),bs(type),b]); };
+const fbox=(type,ver,flags,...kids)=>box(type,b1(ver,flags>>16&255,flags>>8&255,flags&255),...kids);
+const MATRIX=cat([b4(0x10000),b4(0),b4(0),b4(0),b4(0x10000),b4(0),b4(0),b4(0),b4(0x40000000)]);
+
+/* VisualSampleEntry — shared by avc1 and 'rle ' */
+function visualEntry(fourcc,w,h,depth,name,extra){
+  const cn=new Uint8Array(32); cn[0]=Math.min(31,name.length);
+  cn.set(bs(name).slice(0,31),1);
+  return box(fourcc,
+    b1(0,0,0,0,0,0), b2(1),                 // reserved, data_reference_index
+    b2(0), b2(0), b4(0),b4(0),b4(0),        // pre_defined, reserved
+    b2(w), b2(h),
+    b4(0x00480000), b4(0x00480000),         // 72 dpi
+    b4(0), b2(1),                           // reserved, frame_count
+    cn, b2(depth), b2(0xFFFF),              // compressorname, depth, pre_defined -1
+    ...(extra?[extra]:[]));
+}
+
+/* AudioSampleEntry — shared by 'sowt' (PCM) and 'mp4a' (AAC) */
+function audioEntry(fourcc,ch,bits,sr,extra){
+  return box(fourcc,
+    b1(0,0,0,0,0,0), b2(1),                 // reserved, data_reference_index
+    b2(0), b2(0), b4(0),                    // version, revision, vendor
+    b2(ch), b2(bits),
+    b2(0), b2(0),                           // compression_id, packet_size
+    b4(sr<<16),                             // 16.16 fixed sample rate
+    ...(extra?[extra]:[]));
+}
+/* MPEG-4 descriptor length: the 4-byte expandable form, which every demuxer
+   accepts. The single-byte form is legal but trips some older parsers. */
+const dlen=v=>new Uint8Array([0x80,0x80,0x80,v&0x7F]);
+const desc=(tag,body)=>cat([b1(tag),dlen(body.length),body]);
+function esds(asc,avgBitrate){
+  const dsi=desc(0x05,asc);
+  const dcd=desc(0x04,cat([b1(0x40,0x15),b1(0,0x18,0),b4(avgBitrate),b4(avgBitrate),dsi]));
+  const sl =desc(0x06,b1(0x02));
+  return fbox('esds',0,0,desc(0x03,cat([b2(1),b1(0),dcd,sl])));
+}
+
+/* One track. `kind` picks the media header and handler; everything else is the
+   same sample-table machinery for video and audio alike. */
+function buildTrak(t){
+  const n=t.sizes.length;
+  const mediaDur=t.durations!=null ? t.durations : n*t.delta;
+  const stbl=box('stbl',
+    fbox('stsd',0,0,b4(1),t.entry),
+    fbox('stts',0,0,b4(1),b4(n),b4(t.delta)),
+    ...(t.syncs?[fbox('stss',0,0,b4(t.syncs.length),...t.syncs.map(b4))]:[]),
+    ...(t.ctts?[fbox('ctts',0,0,b4(t.ctts.length),...t.ctts.flatMap(e=>[b4(e[0]),b4(e[1])]))]:[]),
+    fbox('stsc',0,0,b4(1),b4(1),b4(n),b4(1)),
+    t.fixedSize
+      ? fbox('stsz',0,0,b4(t.fixedSize),b4(n))
+      : fbox('stsz',0,0,b4(0),b4(n),...t.sizes.map(b4)),
+    fbox('stco',0,0,b4(1),b4(t.dataOffset)));
+  const minf=box('minf',
+    t.kind==='soun' ? fbox('smhd',0,0,b2(0),b2(0))
+                    : fbox('vmhd',0,1,b2(0),b2(0),b2(0),b2(0)),
+    box('dinf',fbox('dref',0,0,b4(1),fbox('url ',0,1))),
+    stbl);
+  const mdia=box('mdia',
+    fbox('mdhd',0,0,b4(0),b4(0),b4(t.timescale),b4(mediaDur),b2(0x55c4),b2(0)),
+    fbox('hdlr',0,0,b4(0),bs(t.kind),b4(0),b4(0),b4(0),
+         bs(t.kind==='soun'?'SoundHandler\0':'VideoHandler\0')),
+    minf);
+  /* tkhd duration is in MOVIE timescale; mdhd is in MEDIA timescale. Audio at
+     48 kHz alongside a 30 fps video means the two differ by 1600x — writing
+     the media duration into tkhd makes the track run absurdly long. */
+  const movieDur=Math.round(mediaDur*t.movieTimescale/t.timescale);
+  const trak=box('trak',
+    fbox('tkhd',0,3,b4(0),b4(0),b4(t.id),b4(0),b4(movieDur),
+      b4(0),b4(0),b2(0),b2(0),b2(t.kind==='soun'?0x0100:0),b2(0),MATRIX,
+      b4((t.w||0)<<16),b4((t.h||0)<<16)),
+    ...(t.editMedia?[box('edts',fbox('elst',0,0,b4(1),
+        b4(movieDur),b4(t.editMedia),b4(0x10000)))]:[]),
+    mdia);
+  return {trak,movieDur};
+}
+
+function buildMoovMulti(tracks,movieTimescale){
+  const built=tracks.map(t=>buildTrak({...t,movieTimescale}));
+  const dur=Math.max(...built.map(b=>b.movieDur),1);
+  return box('moov',
+    fbox('mvhd',0,0,b4(0),b4(0),b4(movieTimescale),b4(dur),
+      b4(0x10000),b2(0x100),b2(0),b4(0),b4(0),MATRIX,
+      b4(0),b4(0),b4(0),b4(0),b4(0),b4(0),b4(tracks.length+1)),
+    ...built.map(b=>b.trak));
+}
+
+/* chunks: one Uint8Array per track, laid out back to back inside a single mdat.
+   moovFn receives the absolute file offset of each track's chunk. */
+function isoFile(brand,compat,chunks,moovFn,mime){
+  const ftyp=box('ftyp',bs(brand),b4(512),...compat.map(bs));
+  const offsets=[]; let cur=ftyp.length+8;
+  for(const c of chunks){ offsets.push(cur); cur+=c.length; }
+  const payload=cat(chunks);
+  const mdat=cat([b4(payload.length+8),bs('mdat'),payload]);
+  return new Blob([ftyp,mdat,moovFn(offsets)],{type:mime||'video/quicktime'});
+}
+
+/* 16-bit little-endian interleaved stereo — the payload for a 'sowt' track */
+function pcm16(L,R){
+  const n=L.length, o=new Uint8Array(n*4), dv=new DataView(o.buffer);
+  for(let i=0;i<n;i++){
+    dv.setInt16(i*4,   Math.max(-32768,Math.min(32767,Math.round(L[i]*32767))), true);
+    dv.setInt16(i*4+2, Math.max(-32768,Math.min(32767,Math.round(R[i]*32767))), true);
+  }
+  return o;
+}
+
+/* --- QuickTime Animation (qtrle) encoder, 32-bit ARGB ----------------- */
+/* Per line: a skip byte, then codes until 0xFF.
+     code < 0  -> repeat the next single pixel (-code) times
+     code > 0  -> copy (code) literal pixels
+   Pixels are A,R,G,B big-endian. Every frame is a keyframe (header 0x0000),
+   which keeps the encoder simple and the file seekable. */
+function qtrleFrame(px,w,h){
+  const out=[]; // per-line byte arrays
+  const same=(i,j)=>px[i]===px[j]&&px[i+1]===px[j+1]&&px[i+2]===px[j+2]&&px[i+3]===px[j+3];
+  for(let y=0;y<h;y++){
+    const row=y*w, line=[1];                    // skip byte: 1 == skip 0 pixels
+    let x=0;
+    while(x<w){
+      const i=(row+x)*4;
+      let run=1;
+      while(x+run<w && run<128 && same(i,(row+x+run)*4)) run++;
+      if(run>=3){
+        line.push(256-run, px[i+3],px[i],px[i+1],px[i+2]);
+        x+=run;
+      }else{
+        const lit=[]; let count=0;
+        while(x<w && count<127){
+          const j=(row+x)*4;
+          let r=1;
+          while(x+r<w && r<3 && same(j,(row+x+r)*4)) r++;
+          if(r>=3 && count>0) break;            // a run starts here — stop the literal
+          lit.push(px[j+3],px[j],px[j+1],px[j+2]);
+          count++; x++;
+        }
+        if(!count){ const j=(row+x)*4; lit.push(px[j+3],px[j],px[j+1],px[j+2]); count=1; x++; }
+        line.push(count,...lit);
+      }
+    }
+    line.push(0xFF);                            // -1: end of line
+    out.push(Uint8Array.from(line));
+  }
+  const body=cat(out);
+  return cat([b4(body.length+6), b2(0x0000), body]);   // size includes these 6
+}
+
+function buildMOV(frames,w,h,fps,audio){
+  const vChunk=cat(frames);
+  const chunks=[vChunk];
+  const aBytes = audio ? pcm16(audio.L,audio.R) : null;
+  if(aBytes) chunks.push(aBytes);
+  return isoFile('qt  ',['qt  '],chunks,offs=>{
+    const tracks=[{
+      id:1, kind:'vide', w, h,
+      entry:visualEntry('rle ',w,h,32,'Animation',null),
+      timescale:fps, sizes:frames.map(f=>f.length), delta:1,
+      syncs:frames.map((_,i)=>i+1), dataOffset:offs[0]
+    }];
+    if(aBytes) tracks.push({
+      id:2, kind:'soun',
+      entry:audioEntry('sowt',2,16,SR,null),
+      timescale:SR,
+      sizes:new Array(audio.L.length),        // count only; size is fixed
+      fixedSize:4, delta:1, dataOffset:offs[1]
+    });
+    return buildMoovMulti(tracks,1000);
+  });
+}
+/* Samples arrive in DECODE order. If the encoder emitted B-frames their
+   presentation order differs, and without a ctts box the player shows them
+   scrambled. Build composition offsets, normalised to be non-negative so the
+   version-0 (unsigned) box is legal. */
+function buildCtts(samples){
+  const raw=samples.map((s,i)=>(s.cts===undefined?i:s.cts)-i);
+  if(!raw.some(o=>o!==0)) return null;
+  const min=Math.min(...raw), offs=raw.map(o=>o-min);
+  if(!offs.some(o=>o!==0)) return null;
+  const runs=[]; let run=1;
+  for(let i=1;i<=offs.length;i++){
+    if(i<offs.length && offs[i]===offs[i-1]) run++;
+    else { runs.push([run,offs[i-1]]); run=1; }
+  }
+  return runs;
+}
+
+function buildMP4(samples,w,h,fps,avcC,aac){
+  const syncs=[]; samples.forEach((s,i)=>{ if(s.key) syncs.push(i+1); });
+  const chunks=[cat(samples.map(s=>s.data))];
+  if(aac) chunks.push(cat(aac.samples.map(s=>s.data)));
+  return isoFile('isom',['isom','iso2','avc1','mp41'],chunks,offs=>{
+    const tracks=[{
+      id:1, kind:'vide', w, h,
+      entry:visualEntry('avc1',w,h,24,'AVC Coding',box('avcC',avcC)),
+      timescale:fps, sizes:samples.map(s=>s.data.length), delta:1,
+      syncs:syncs.length?syncs:null, ctts:buildCtts(samples), dataOffset:offs[0]
+    }];
+    if(aac) tracks.push({
+      id:2, kind:'soun',
+      entry:audioEntry('mp4a',2,16,aac.rate,esds(aac.asc,aac.bitrate||128000)),
+      timescale:aac.rate,
+      sizes:aac.samples.map(s=>s.data.length),
+      delta:1024,                                  // one AAC frame
+      /* AAC decoders emit ~1024 priming samples before real audio. Without an
+         edit list trimming them the whole track sits ~21 ms late against the
+         picture, which is audible on a sharp transient. */
+      editMedia:aac.priming==null?1024:aac.priming,
+      dataOffset:offs[1]
+    });
+    return buildMoovMulti(tracks,1000);
+  },'video/mp4');
+}
+
+/* --- lane 1: .mov with alpha ----------------------------------------- */
+async function exportMov(){
+  const end=armExport();
+  if(!end){ hideOv(); return; }
+  const fps=EXP.fps, total=Math.max(1,Math.ceil(end/1000*fps));
+  showOv('Encoding .mov');
+  const cv=makeCanvas(), ctx=cv.getContext('2d',{willReadFrequently:true});
+  const W=cv.width, H=cv.height, frames=[];
+  try{
+    for(let i=0;i<total;i++){
+      if(cancelExport) break;
+      seekAll(i*1000/fps);
+      await raf();
+      await paintFrame(ctx);
+      frames.push(qtrleFrame(ctx.getImageData(0,0,W,H).data,W,H));
+      prog(i+1,total,'frame');
+    }
+    if(!cancelExport&&frames.length){
+      ovMsg.textContent='mixing audio…'; await raf();
+      const audio=S.sfx?renderAudio(frames.length/fps*1000):null;
+      ovMsg.textContent='writing container…'; await raf();
+      download(buildMOV(frames,W,H,fps,audio),`${safeName()}.mov`);
+    }
+  }catch(e){
+    ovMsg.textContent='export failed: '+e.message;
+    await new Promise(r=>setTimeout(r,2600));
+  }
+  disarmExport();
+}
+
+/* AAC for the mp4 lane. WebCodecs hands back the AudioSpecificConfig as
+   decoderConfig.description, which is exactly the esds payload we need. */
+async function encodeAAC(mix){
+  if(typeof AudioEncoder==='undefined') return null;
+  const cfg={codec:'mp4a.40.2',sampleRate:SR,numberOfChannels:2,bitrate:160000};
+  const sup=await AudioEncoder.isConfigSupported(cfg).catch(()=>null);
+  if(!sup||!sup.supported) return null;
+  const out=[]; let asc=null, err=null;
+  const enc=new AudioEncoder({
+    output:(chunk,meta)=>{
+      if(meta?.decoderConfig?.description&&!asc) asc=new Uint8Array(meta.decoderConfig.description);
+      const d=new Uint8Array(chunk.byteLength); chunk.copyTo(d);
+      out.push({data:d});
+    },
+    error:e=>{ err=e; }
+  });
+  enc.configure(cfg);
+  const BLK=4096;
+  for(let off=0; off<mix.n; off+=BLK){
+    const len=Math.min(BLK,mix.n-off);
+    const inter=new Float32Array(len*2);        // AAC wants interleaved f32
+    for(let i=0;i<len;i++){ inter[i*2]=mix.L[off+i]; inter[i*2+1]=mix.R[off+i]; }
+    enc.encode(new AudioData({
+      format:'f32', sampleRate:SR, numberOfFrames:len, numberOfChannels:2,
+      timestamp:Math.round(off/SR*1e6), data:inter
+    }));
+    if(enc.encodeQueueSize>16) await new Promise(r=>setTimeout(r,0));
+  }
+  await enc.flush(); enc.close();
+  if(err||!out.length||!asc) return null;
+  return {samples:out, asc, rate:SR, bitrate:160000};
+}
+
+/* --- lane 2: .mp4 (H.264, no alpha) ---------------------------------- */
+async function pickCodec(w,h,fps){
+  if(typeof VideoEncoder==='undefined') return null;
+  for(const codec of ['avc1.640034','avc1.640028','avc1.4d0034','avc1.4d0028','avc1.42E01F']){
+    try{
+      const s=await VideoEncoder.isConfigSupported({codec,width:w,height:h,
+        framerate:fps,bitrate:12e6,avc:{format:'avc'}});
+      if(s.supported) return codec;
+    }catch(e){}
+  }
+  return null;
+}
+
+async function exportMp4(){
+  const end=armExport();
+  if(!end){ hideOv(); return; }
+  const fps=EXP.fps, total=Math.max(1,Math.ceil(end/1000*fps));
+  const cv=makeCanvas();
+  cv.width&=~1; cv.height&=~1;                 // H.264 needs even dimensions
+  const W=cv.width, H=cv.height;
+  const codec=await pickCodec(W,H,fps);
+  if(!codec){ hideOv(); return exportWebm(); } // Safari/Firefox fallback
+  showOv('Encoding .mp4');
+  const ctx=cv.getContext('2d');
+  const samples=[]; let avcC=null, failed=null;
+  const enc=new VideoEncoder({
+    output:(chunk,meta)=>{
+      if(meta?.decoderConfig?.description&&!avcC) avcC=new Uint8Array(meta.decoderConfig.description);
+      const d=new Uint8Array(chunk.byteLength); chunk.copyTo(d);
+      samples.push({data:d,key:chunk.type==='key',
+                    cts:Math.round(chunk.timestamp*fps/1e6)});
+    },
+    error:e=>{ failed=e; }
+  });
+  enc.configure({codec,width:W,height:H,framerate:fps,bitrate:14e6,avc:{format:'avc'}});
+  try{
+    for(let i=0;i<total;i++){
+      if(cancelExport||failed) break;
+      seekAll(i*1000/fps);
+      await raf();
+      await paintFrame(ctx,true);              // H.264 has no alpha — fill with palette colour
+      const vf=new VideoFrame(cv,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});
+      enc.encode(vf,{keyFrame:i%(fps*2)===0});
+      vf.close();
+      if(enc.encodeQueueSize>8) await new Promise(r=>setTimeout(r,0));
+      prog(i+1,total,'frame');
+    }
+    ovMsg.textContent='writing container…';
+    await enc.flush(); enc.close();
+    if(failed) throw failed;
+    let aac=null;
+    if(S.sfx && !cancelExport){
+      ovMsg.textContent='encoding audio…'; await raf();
+      try{ aac=await encodeAAC(renderAudio(total/fps*1000)); }
+      catch(e){ aac=null; }                       // silent mp4 beats no mp4
+    }
+    if(!cancelExport&&samples.length&&avcC)
+      download(buildMP4(samples,W,H,fps,avcC,aac),`${safeName()}.mp4`);
+  }catch(e){
+    ovMsg.textContent='export failed: '+e.message;
+    await new Promise(r=>setTimeout(r,2600));
+  }
+  disarmExport();
+}
+
+/* --- lane 3: PNG sequence (true alpha, exact timing) ------------------ */
+async function exportZip(){
+  const end=armExport();
+  if(!end){ hideOv(); return; }
+  const fps=EXP.fps, total=Math.max(1,Math.ceil(end/1000*fps));
+  showOv('Rendering frames');
+  const cv=makeCanvas(), ctx=cv.getContext('2d');
+  const files=[];
+  try{
+    for(let i=0;i<total;i++){
+      if(cancelExport) break;
+      seekAll(i*1000/fps);
+      await raf();                                  // force style recalc
+      await paintFrame(ctx);
+      const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+      files.push({name:`frame_${String(i+1).padStart(4,'0')}.png`,
+                  data:new Uint8Array(await blob.arrayBuffer())});
+      prog(i+1,total,'frame');
+    }
+    if(!cancelExport&&files.length){
+      ovMsg.textContent='packing zip…';
+      download(makeZip(files),`${safeName()}_${fps}fps_png.zip`);
+    }
+  }catch(e){
+    ovMsg.textContent='render failed: '+e.message;
+    await new Promise(r=>setTimeout(r,2500));
+  }
+  disarmExport();
+}
+
+/* --- lane B: WebM (quick look, no alpha, paced to real time) ---------- */
+async function exportWebm(){
+  if(typeof MediaRecorder==='undefined'){ alert('MediaRecorder is not available in this browser.'); return; }
+  const end=armExport();
+  if(!end){ hideOv(); return; }
+  const fps=EXP.fps, total=Math.max(1,Math.ceil(end/1000*fps));
+  showOv('Recording WebM');
+  const cv=makeCanvas(), ctx=cv.getContext('2d');
+  const stream=cv.captureStream(0), track=stream.getVideoTracks()[0];
+  const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm']
+    .find(m=>MediaRecorder.isTypeSupported(m))||'video/webm';
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:16e6});
+  const parts=[];
+  rec.ondataavailable=e=>{ if(e.data.size) parts.push(e.data); };
+  const done=new Promise(r=>rec.onstop=r);
+  rec.start();
+  const t0=performance.now();
+  try{
+    for(let i=0;i<total;i++){
+      if(cancelExport) break;
+      seekAll(i*1000/fps);
+      await raf();
+      await paintFrame(ctx);
+      track.requestFrame();
+      prog(i+1,total,'frame');
+      const due=t0+(i+1)*1000/fps;                  // pace so playback speed is right
+      const wait=due-performance.now();
+      if(wait>0) await new Promise(r=>setTimeout(r,wait));
+    }
+  }catch(e){ ovMsg.textContent='record failed: '+e.message; }
+  rec.stop(); await done;
+  if(parts.length) download(new Blob(parts,{type:mime}),`${safeName()}.webm`);
+  disarmExport();
+}
+
+/* The engine is shared between studios, so it must not assume one studio's
+   state shape. Reading S.text/S.style blind is what made a fully rendered
+   export die at the naming step with "cannot read properties of undefined". */
+function safeName(){
+  const src = (typeof S.text === 'string' && S.text) ? S.text
+            : (S.cues && S.cues.length ? S.cues[0].rows.join(' ') : '')
+            || 'motion';
+  const style = S.style || S.capStyle || 'graphic';
+  const base = String(src).replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'') || 'motion';
+  return base.slice(0,40) + '_' + style;
+}
+
+function refreshFf(){
+  const d=+$('#dim').value;
+  const mov=$('#expMov');
+  if(mov) mov.title='QuickTime Animation — lossless, real alpha. '+
+    'Background and reference still are never exported'+
+    (d?`; frame dim exports as a ${d}% adjustment layer`:'');
+}
+
+/* ==========================================================================
+   9. UI WIRING
+   ========================================================================== */
+// palettes
+const palBox=$('#palettes');
+PALETTES.forEach((p,i)=>{
+  const d=document.createElement('div');
+  d.className='sw'+(i===0?' on':'');
+  d.innerHTML=`<div class="chips"><i style="background:${p.bg}"></i><i style="background:${p.c1}"></i><i style="background:${p.c2}"></i></div><span>${p.n}</span>`;
+  d.onclick=()=>{S.pal=i;[...palBox.children].forEach(c=>c.classList.remove('on'));d.classList.add('on');rebuild();};
+  palBox.appendChild(d);
+});
+
+// effect selects
+for(const k in INTRO) $('#intro').add(new Option(k,k));
+for(const k in OUTRO) $('#outro').add(new Option(k,k));
+$('#intro').value=S.intro; $('#outro').value=S.outro;
+$('#intro').onchange=e=>{S.intro=e.target.value;rebuild();};
+$('#outro').onchange=e=>{S.outro=e.target.value;rebuild();};
+
+// text
+$('#num').oninput=e=>{S.text=e.target.value||' ';$('#numLen').textContent=[...S.text].length+' chars';rebuild();};
+$('#numLen').textContent=S.text.length+' chars';
+
+// background motion
+(function(){
+  const sel=$('#bgFx');
+  for(const k in BG_FX) sel.add(new Option(k,k));
+  sel.value=S.bgFx;
+  sel.onchange=e=>{ S.bgFx=e.target.value; rebuild(); };
+  $('#bgDur').oninput=e=>{ S.bgDur=+e.target.value; $('#bgDurV').textContent=(+e.target.value/1000).toFixed(2); rebuild(); };
+  const eb=$('#expBgBtn');
+  eb.onclick=()=>{ eb.classList.toggle('on'); S.exportBg=eb.classList.contains('on'); refreshFf(); };
+})();
+
+// glyph style
+(function(){
+  const sel=$('#styleSel');
+  for(const k in STYLES) sel.add(new Option(STYLES[k].label,k));
+  sel.value=S.style;
+  sel.onchange=e=>{ S.style=e.target.value; rebuild(); };
+})();
+// segmented: aspect
+$('#aspectSeg').onclick=e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  [...e.currentTarget.children].forEach(c=>c.classList.remove('on'));
+  b.classList.add('on'); S.W=+b.dataset.w; S.H=+b.dataset.h;
+  // sensible default glyph size per format
+  const def = S.H>S.W ? 360 : 440;
+  S.size=def; $('#size').value=def; $('#sizeV').textContent=def;
+  rebuild();
+};
+// anchor
+$('#anchor').onclick=e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  [...e.currentTarget.children].forEach(c=>c.classList.remove('on'));
+  b.classList.add('on'); S.anchor=b.dataset.a; layout();
+};
+
+// sliders
+const bindRange=(id,key,label,fmt)=>{
+  const el=$('#'+id), out=$('#'+label);
+  el.oninput=()=>{ S[key]=+el.value; out.textContent=fmt?fmt(+el.value):el.value; rebuild(); };
+};
+bindRange('size','size','sizeV');
+bindRange('track','track','trackV');
+bindRange('weight','weight','weightV');
+bindRange('ox','ox','oxV');
+bindRange('oy','oy','oyV');
+bindRange('din','din','dinV',v=>(v/1000).toFixed(2));
+bindRange('dout','dout','doutV',v=>(v/1000).toFixed(2));
+bindRange('hold','hold','holdV',v=>(v/1000).toFixed(1));
+bindRange('dstag','dstag','dstagV');
+bindRange('pstag','pstag','pstagV');
+$('#dim').oninput=()=>{
+  $('#dimV').textContent=$('#dim').value;
+  frameDim.style.opacity=$('#dim').value/100;
+  refreshFf();                       // the dim is exported, so say so live
+};
+
+// total duration: Auto, or a fixed 1–5s the timeline is fitted into
+$('#durSeg').onclick=e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  [...e.currentTarget.children].forEach(c=>c.classList.remove('on'));
+  b.classList.add('on'); S.dur=+b.dataset.d;
+  const holdOn=!S.dur;
+  $('#hold').disabled=!holdOn;
+  $('#hold').style.opacity=holdOn?1:.35;
+  rebuild();
+};
+
+// toggles
+const toggle=(id,fn)=>{ const b=$('#'+id); b.onclick=()=>{ b.classList.toggle('on'); fn(b.classList.contains('on')); }; };
+toggle('cycleBtn',v=>{S.cycle=v; rebuild();});
+toggle('transBtn',v=>{S.transparent=v; layout();});
+
+// frame upload
+$('#frame').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  frameImg.src=URL.createObjectURL(f);
+  frameImg.style.display='block';
+  frameImg.onload=()=>{
+    // auto-match the composition to the uploaded frame's aspect
+    const r=frameImg.naturalWidth/frameImg.naturalHeight;
+    if(r>1.3){S.W=1920;S.H=1080;} else if(r<0.8){S.W=1080;S.H=1920;} else {S.W=1080;S.H=1080;}
+    [...$('#aspectSeg').children].forEach(c=>
+      c.classList.toggle('on', +c.dataset.w===S.W && +c.dataset.h===S.H));
+    layout();
+  };
+};
+$('#clearFrame').onclick=()=>{ frameImg.removeAttribute('src'); frameImg.style.display='none'; };
+
+// metric label
+(function(){
+  const sel=$('#metricPreset');
+  sel.add(new Option('— pick a preset —',''));
+  for(const grp in METRICS){
+    const og=document.createElement('optgroup'); og.label=grp;
+    const seen=new Set();
+    for(const m of METRICS[grp]){ if(seen.has(m))continue; seen.add(m);
+      og.appendChild(new Option(m,m)); }
+    sel.appendChild(og);
+  }
+  for(const k in LABEL_FX) $('#lfx').add(new Option(k,k));
+  $('#lfx').value=S.labelFx;
+
+  const restate=()=>{
+    $('#labelState').textContent = S.labelOn ? (S.label||'').trim().slice(0,18) : 'off';
+  };
+  sel.onchange=e=>{
+    const v=e.target.value; if(!v) return;
+    /* append to what is there rather than replacing it, so picking "Billion"
+       then "INR" builds up the phrase the way you'd actually type it */
+    const cur=(S.label||'').trim();
+    S.label = cur && !cur.endsWith(v) ? cur+' '+v : v;
+    $('#labelText').value=S.label; e.target.value=''; restate(); rebuild();
+  };
+  $('#labelText').oninput=e=>{ S.label=e.target.value; restate(); rebuild(); };
+  $('#labelPos').onclick=e=>{
+    const b=e.target.closest('button'); if(!b)return;
+    [...e.currentTarget.children].forEach(c=>c.classList.remove('on'));
+    b.classList.add('on'); S.labelPos=b.dataset.p; rebuild();
+  };
+  $('#lfx').onchange=e=>{ S.labelFx=e.target.value; rebuild(); };
+  $('#lcolor').onchange=e=>{ S.labelColor=e.target.value; rebuild(); };
+  $('#lweight').onchange=e=>{ S.labelWeight=+e.target.value; rebuild(); };
+  const bindL=(id,key,out,fmt)=>{
+    const el=$('#'+id), o=$('#'+out);
+    el.oninput=()=>{ S[key]=fmt?fmt(+el.value):+el.value; o.textContent=el.value; rebuild(); };
+  };
+  bindL('lsize','labelSize','lsizeV');
+  bindL('ltrack','labelTrack','ltrackV');
+  bindL('lgap','labelGap','lgapV');
+  bindL('ldelay','labelDelay','ldelayV');
+  $('#lop').oninput=e=>{ S.labelOpacity=+e.target.value/100; $('#lopV').textContent=e.target.value; rebuild(); };
+  toggle('labelBtn',v=>{ S.labelOn=v; $('#labelBtn').textContent=v?'Label on':'Label off'; restate(); rebuild(); });
+  toggle('lupperBtn',v=>{ S.labelUpper=v; rebuild(); });
+  restate();
+})();
+
+// sound
+(function(){
+  const groups={flagship:'Cinematic — carries a whole graphic',
+                motion:'Motion / whoosh',impact:'Impact / landing',
+                riser:'Riser / reveal',exit:'Exit',accent:'Accent',ui:'UI / tick'};
+  const fill=(sel,withAuto)=>{
+    if(withAuto) sel.add(new Option('Auto — match the effect','auto'));
+    for(const g in groups){
+      const og=document.createElement('optgroup'); og.label=groups[g];
+      for(const id in CUES) if(CUES[id].group===g) og.appendChild(new Option(CUES[id].label,id));
+      sel.appendChild(og);
+    }
+  };
+  fill($('#cue'),true);
+  $('#cue').value=S.cue;
+  const audition=id=>{
+    const ctx=audioCtx(); if(!ctx) return;
+    if(ctx.state==='suspended') ctx.resume();
+    const buf=getCue(id,7); if(!buf) return;
+    const ab=ctx.createBuffer(2,buf[0].length,SR);
+    ab.copyToChannel(buf[0],0); ab.copyToChannel(buf[1],1);
+    const src=ctx.createBufferSource(); src.buffer=ab;
+    src.connect(masterGain); src.start();
+  };
+  $('#cue').onchange=e=>{ S.cue=e.target.value; if(S.cue!=='auto') audition(S.cue); rebuild(); };
+  $('#auditionBtn').onclick=()=>{
+    const ctx=audioCtx(); if(ctx&&ctx.state==='suspended') ctx.resume();
+    audition(S.cue==='auto'?(MATCH_IN[S.intro]||'logo_land'):S.cue);
+  };
+  $('#vol').oninput=e=>{ S.vol=+e.target.value/100; $('#volV').textContent=e.target.value;
+                         if(masterGain) masterGain.gain.value=S.sfx?S.vol:0; };
+  toggle('sfxBtn',v=>{ S.sfx=v; $('#sfxBtn').textContent=v?'Sound on':'Sound off';
+                       if(!v) stopCues(); const c=audioCtx(); if(c&&c.state==='suspended') c.resume();
+                       rebuild(); });
+  /* Browsers refuse to start audio without a gesture, so the first click or key
+     anywhere unlocks it and restarts the cue list in sync. */
+  const unlock=()=>{
+    const c=audioCtx();
+    /* Do NOT call rebuild() here. This fires on the same click that may have just
+       started a run, and the resume() microtask lands right after it — the
+       second rebuild() then cancels the animations that had only just begun,
+       which looks exactly like "it appears and goes static". */
+    if(c&&c.state==='suspended') c.resume().then(()=>{ if(S.sfx&&S.playing) scheduleCues(); });
+    removeEventListener('pointerdown',unlock); removeEventListener('keydown',unlock);
+  };
+  addEventListener('pointerdown',unlock); addEventListener('keydown',unlock);
+})();
+
+// export
+$('#fps').onchange=e=>{EXP.fps=+e.target.value;refreshFf();};
+$('#escale').onchange=e=>{EXP.scale=+e.target.value;};
+$('#expMov').onclick=exportMov;
+$('#expMp4').onclick=exportMp4;
+$('#expZip').onclick=exportZip;
+refreshFf();
+
+// buttons
+$('#play').onclick=togglePlay;
+$('#restart').onclick=play;
+$('#rand').onclick=()=>{
+  const ik=Object.keys(INTRO), ok=Object.keys(OUTRO);
+  S.intro=ik[Math.floor(Math.random()*ik.length)];
+  S.outro=ok[Math.floor(Math.random()*ok.length)];
+  S.pal=Math.floor(Math.random()*PALETTES.length);
+  $('#intro').value=S.intro; $('#outro').value=S.outro;
+  [...palBox.children].forEach((c,i)=>c.classList.toggle('on',i===S.pal));
+  play();
+};
+
+// keyboard
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'&&e.target.type==='text'){ if(e.key==='Enter')rebuild(); return; }
+  const ik=Object.keys(INTRO);
+  if(e.code==='Space'){e.preventDefault();togglePlay();}
+  if(e.key==='Enter'){e.preventDefault();play();}
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    let i=ik.indexOf(S.intro)+(e.key==='ArrowRight'?1:-1);
+    S.intro=ik[(i+ik.length)%ik.length]; $('#intro').value=S.intro; rebuild();
+  }
+  if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+    S.pal=(S.pal+(e.key==='ArrowUp'?1:PALETTES.length-1))%PALETTES.length;
+    [...palBox.children].forEach((c,i)=>c.classList.toggle('on',i===S.pal));
+    rebuild();
+  }
+});
+addEventListener('resize',fitStage);
+if(typeof ResizeObserver!=='undefined') new ResizeObserver(fitStage).observe(viewport);
+else requestAnimationFrame(fitStage);
+
+rebuild();
+setTransport();
+</script>
+</body>
+</html>

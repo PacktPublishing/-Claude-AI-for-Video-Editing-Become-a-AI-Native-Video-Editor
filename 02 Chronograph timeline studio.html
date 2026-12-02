@@ -1,0 +1,2914 @@
+<!doctype html>
+<html lang="en" xmlns:mso="urn:schemas-microsoft-com:office:office" xmlns:msdt="uuid:C2F41010-65B3-11d1-A29F-00AA00C14882">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chronograph — Timeline Motion Studio</title>
+<style>
+:root{
+  --ui-bg:#0d0f12; --ui-panel:#14171c; --ui-panel2:#1a1e25; --ui-line:#262c35;
+  --ui-txt:#dfe4ec; --ui-dim:#8892a2; --ui-acc:#6f5cff; --ui-acc2:#00d0b0;
+  --ui-warn:#ff9f43;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:var(--ui-bg); color:var(--ui-txt);
+  font:13px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  display:grid; grid-template-columns:1fr 372px; overflow:hidden;
+}
+
+/* ---------- viewport ---------- */
+#viewport{
+  position:relative; display:grid; place-items:center; overflow:hidden; padding:0;
+  background:
+    linear-gradient(45deg,#15181d 25%,transparent 25%,transparent 75%,#15181d 75%),
+    linear-gradient(45deg,#15181d 25%,#101317 25%,#101317 75%,#15181d 75%);
+  background-size:24px 24px; background-position:0 0,12px 12px;
+}
+#stageWrap{position:relative;}
+#stage{
+  position:relative; transform-origin:top left; outline:1px solid rgba(140,150,170,.34);
+  overflow:hidden;
+}
+#stage.opaque{outline-color:rgba(140,150,170,.14)}
+#bgLayer{position:absolute;inset:0;pointer-events:none}
+#dimLayer{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+#artWrap{position:absolute;inset:0;pointer-events:none}
+#art{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:block}
+#refImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;z-index:0}
+#safe{position:absolute;pointer-events:none;border:1px dashed rgba(255,90,90,.45);display:none;z-index:9}
+
+/* transform semantics required by every per-part effect */
+#art *{transform-box:fill-box; transform-origin:50% 50%;}
+#art [data-tbox="vb"]{transform-box:view-box; transform-origin:0 0;}
+
+#hud{
+  position:absolute; left:14px; bottom:12px; z-index:12; display:flex; gap:8px; align-items:center;
+  font:11px/1 ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--ui-dim);
+  background:rgba(10,12,15,.72); border:1px solid var(--ui-line); padding:7px 10px; border-radius:7px;
+  backdrop-filter:blur(6px);
+}
+#hud b{color:var(--ui-txt);font-weight:600}
+#toast{
+  position:absolute; left:50%; top:16px; transform:translateX(-50%); z-index:20;
+  background:rgba(10,12,15,.9); border:1px solid var(--ui-line); color:var(--ui-txt);
+  padding:9px 14px; border-radius:8px; font-size:12px; opacity:0; transition:opacity .2s;
+  pointer-events:none; max-width:70%; text-align:center;
+}
+#toast.on{opacity:1}
+
+/* ---------- panel ---------- */
+#panel{
+  background:var(--ui-panel); border-left:1px solid var(--ui-line);
+  display:flex; flex-direction:column; overflow:hidden;
+}
+#brand{
+  padding:14px 16px 12px; border-bottom:1px solid var(--ui-line); flex:0 0 auto;
+}
+#brand h1{margin:0;font-size:14px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+#brand p{margin:4px 0 0;font-size:11px;color:var(--ui-dim)}
+
+#transport{
+  flex:0 0 auto; padding:11px 14px; border-bottom:1px solid var(--ui-line);
+  display:grid; grid-template-columns:1fr 1fr 1fr; gap:7px;
+}
+#scroller{flex:1 1 auto; overflow-y:auto; overscroll-behavior:contain; padding-bottom:28px}
+#scroller::-webkit-scrollbar{width:9px}
+#scroller::-webkit-scrollbar-thumb{background:#2b323d;border-radius:5px}
+
+details{border-bottom:1px solid var(--ui-line)}
+summary{
+  cursor:pointer; padding:11px 14px; font-size:11px; letter-spacing:.11em; text-transform:uppercase;
+  font-weight:650; color:var(--ui-txt); list-style:none; display:flex; justify-content:space-between; gap:8px;
+  user-select:none;
+}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'+';color:var(--ui-dim);font-weight:400}
+details[open] summary::after{content:'–'}
+summary .st{color:var(--ui-dim);font-weight:400;letter-spacing:.02em;text-transform:none;font-size:11px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+.body{padding:4px 14px 14px}
+
+.row{display:grid;grid-template-columns:104px 1fr;gap:9px;align-items:center;margin:8px 0}
+.row.wide{grid-template-columns:1fr}
+.row label{font-size:11px;color:var(--ui-dim)}
+.row .val{font:11px/1 ui-monospace,Menlo,monospace;color:var(--ui-txt);text-align:right;min-width:44px}
+.rangewrap{display:grid;grid-template-columns:1fr 46px;gap:8px;align-items:center}
+
+input[type=range]{width:100%;height:18px;-webkit-appearance:none;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:#2c333d;border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;
+  background:var(--ui-acc);margin-top:-5px;border:0;cursor:pointer}
+input[type=range]::-moz-range-track{height:3px;background:#2c333d;border-radius:2px}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border:0;border-radius:50%;background:var(--ui-acc);cursor:pointer}
+
+select,input[type=text],input[type=number],textarea{
+  width:100%; background:var(--ui-panel2); color:var(--ui-txt); border:1px solid var(--ui-line);
+  border-radius:6px; padding:7px 8px; font:12px/1.35 inherit;
+}
+textarea{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; resize:vertical; min-height:132px}
+input[type=color]{width:100%;height:30px;padding:2px;background:var(--ui-panel2);border:1px solid var(--ui-line);border-radius:6px}
+button{
+  background:var(--ui-panel2); color:var(--ui-txt); border:1px solid var(--ui-line); border-radius:7px;
+  padding:8px 10px; font:12px/1 inherit; font-weight:600; cursor:pointer; transition:.13s;
+}
+button:hover{background:#232932;border-color:#39424f}
+button.pri{background:var(--ui-acc);border-color:var(--ui-acc);color:#fff}
+button.pri:hover{filter:brightness(1.1)}
+button.gho{background:transparent}
+button:disabled{opacity:.45;cursor:default}
+.btnrow{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}
+.btnrow.three{grid-template-columns:1fr 1fr 1fr}
+.chk{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--ui-dim);margin:8px 0;cursor:pointer}
+.chk input{accent-color:var(--ui-acc);width:14px;height:14px}
+.hint{font-size:10.5px;color:#6d7787;line-height:1.5;margin:8px 0 0}
+.pillrow{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.pill{font-size:10.5px;padding:4px 8px;border-radius:20px;border:1px solid var(--ui-line);
+  background:var(--ui-panel2);color:var(--ui-dim);cursor:pointer}
+.pill:hover{color:var(--ui-txt);border-color:#3a434f}
+.pill.on{background:var(--ui-acc);border-color:var(--ui-acc);color:#fff}
+#prog{height:3px;background:#20262e;border-radius:2px;overflow:hidden;margin-top:9px;display:none}
+#prog.on{display:block}
+#prog i{display:block;height:100%;width:0;background:var(--ui-acc2);transition:width .12s}
+.warn{color:var(--ui-warn);font-size:10.5px;margin-top:7px;line-height:1.5}
+</style>
+
+<!--[if gte mso 9]><xml>
+<mso:CustomDocumentProperties>
+<mso:xd_Signature msdt:dt="string"></mso:xd_Signature>
+<mso:display_urn_x003a_schemas-microsoft-com_x003a_office_x003a_office_x0023_Editor msdt:dt="string">Shivam Kumar</mso:display_urn_x003a_schemas-microsoft-com_x003a_office_x003a_office_x0023_Editor>
+<mso:Order msdt:dt="string">2616600.00000000</mso:Order>
+<mso:xd_ProgID msdt:dt="string"></mso:xd_ProgID>
+<mso:_ExtendedDescription msdt:dt="string"></mso:_ExtendedDescription>
+<mso:display_urn_x003a_schemas-microsoft-com_x003a_office_x003a_office_x0023_Author msdt:dt="string">Shivam Kumar</mso:display_urn_x003a_schemas-microsoft-com_x003a_office_x003a_office_x0023_Author>
+<mso:ComplianceAssetId msdt:dt="string"></mso:ComplianceAssetId>
+<mso:TemplateUrl msdt:dt="string"></mso:TemplateUrl>
+<mso:ContentTypeId msdt:dt="string">0x0101004EDF40AC4D31EA4E960EFED807ECEC09</mso:ContentTypeId>
+<mso:TriggerFlowInfo msdt:dt="string"></mso:TriggerFlowInfo>
+<mso:_SourceUrl msdt:dt="string"></mso:_SourceUrl>
+<mso:_SharedFileIndex msdt:dt="string"></mso:_SharedFileIndex>
+<mso:TaxCatchAll msdt:dt="string"></mso:TaxCatchAll>
+<mso:MediaServiceImageTags msdt:dt="string"></mso:MediaServiceImageTags>
+<mso:lcf76f155ced4ddcb4097134ff3c332f msdt:dt="string"></mso:lcf76f155ced4ddcb4097134ff3c332f>
+</mso:CustomDocumentProperties>
+</xml><![endif]-->
+</head>
+<body>
+
+<div id="viewport">
+  <div id="stageWrap">
+    <div id="stage">
+      <img id="refImg" alt="">
+      <div id="bgLayer"></div>
+      <div id="artWrap"><svg id="art" xmlns="http://www.w3.org/2000/svg"></svg></div>
+      <div id="dimLayer"></div>
+      <div id="safe"></div>
+    </div>
+  </div>
+  <div id="hud"><span id="hudA">—</span><b id="hudB">—</b><span id="hudC">—</span></div>
+  <div id="toast"></div>
+</div>
+
+<div id="panel">
+  <div id="brand">
+    <h1>Chronograph</h1>
+    <p>Timeline motion studio — 12 styles · alpha .mov + .mp4</p>
+  </div>
+
+  <div id="transport">
+    <button class="pri" id="bPlay">▶ Play</button>
+    <button id="bRestart">↺ Restart</button>
+    <button id="bSafe" class="gho">Safe</button>
+  </div>
+
+  <div id="scroller">
+
+    <details open>
+      <summary>Events <span class="st" id="stEvents"></span></summary>
+      <div class="body">
+        <div class="row wide">
+          <textarea id="fEvents" spellcheck="false"></textarea>
+        </div>
+        <p class="hint">One event per line — <b>period | title | note | magnitude</b>. Title, note and magnitude are all optional. <b>Magnitude</b> is a number that sizes the bar or node for that event; tune how it reads under <b>Magnitude</b>. A blank line is a section break.</p>
+        <div class="pillrow" id="presetRow"></div>
+      </div>
+    </details>
+
+    <details open>
+      <summary>Style <span class="st" id="stStyle"></span></summary>
+      <div class="body">
+        <div class="row"><label>Archetype</label><select id="fStyle"></select></div>
+        <div class="row"><label>Theme</label><select id="fTheme">
+          <option value="light">Light — editorial</option>
+          <option value="dark">Dark — cinematic</option>
+        </select></div>
+        <div class="row"><label>Palette</label><select id="fPal"></select></div>
+        <div class="row"><label>Typeface</label><select id="fFont">
+          <option value="grotesk">Grotesk (sans)</option>
+          <option value="editorial">Editorial (serif)</option>
+          <option value="mono">Technical (mono)</option>
+        </select></div>
+        <div class="row"><label title="Stroke weight of rails, ticks and rules">Line weight</label>
+          <div class="rangewrap"><input type="range" id="fWeight" min="0.4" max="4" step="0.1" value="1.8"><span class="val" id="vWeight"></span></div></div>
+        <div class="row"><label title="Master multiplier over every text role">Type scale</label>
+          <div class="rangewrap"><input type="range" id="fType" min="0.55" max="1.9" step="0.01" value="1"><span class="val" id="vType"></span></div></div>
+        <div class="row"><label title="Size of the period itself — 1943, Q3, 06:00">Period size</label>
+          <div class="rangewrap"><input type="range" id="fSzP" min="0.4" max="2.4" step="0.01" value="1"><span class="val" id="vSzP"></span></div></div>
+        <div class="row"><label title="Size of the event title">Title size</label>
+          <div class="rangewrap"><input type="range" id="fSzT" min="0.4" max="2.4" step="0.01" value="1"><span class="val" id="vSzT"></span></div></div>
+        <div class="row"><label title="Size of the supporting note">Note size</label>
+          <div class="rangewrap"><input type="range" id="fSzN" min="0.4" max="2.4" step="0.01" value="1"><span class="val" id="vSzN"></span></div></div>
+        <div class="row"><label title="Size of small caps — unit caption, index numerals, rim labels">Caption size</label>
+          <div class="rangewrap"><input type="range" id="fSzU" min="0.4" max="2.4" step="0.01" value="1"><span class="val" id="vSzU"></span></div></div>
+        <div class="row"><label title="Space between events along the timeline">Spacing</label>
+          <div class="rangewrap"><input type="range" id="fGap" min="0.45" max="2.4" step="0.01" value="1"><span class="val" id="vGap"></span></div></div>
+        <label class="chk"><input type="checkbox" id="fTicks" checked> Minor tick gradations</label>
+        <label class="chk"><input type="checkbox" id="fNotes" checked> Show notes</label>
+        <label class="chk"><input type="checkbox" id="fIndex"> Show index numerals (01, 02, 03…)</label>
+      </div>
+    </details>
+
+    <details>
+      <summary>Duration mode <span class="st" id="stMode"></span></summary>
+      <div class="body">
+        <div class="row"><label>Mode</label><select id="fMode">
+          <option value="travel">Travel — across periods</option>
+          <option value="focus">Focus — one period held</option>
+        </select></div>
+        <div class="row"><label title="Which event the camera settles on in Focus mode">Focus index</label>
+          <div class="rangewrap"><input type="range" id="fFocus" min="0" max="20" step="1" value="2"><span class="val" id="vFocus"></span></div></div>
+        <div class="row"><label title="Opacity of the periods that are not live. Higher keeps more of the timeline readable through a move.">Context fade</label>
+          <div class="rangewrap"><input type="range" id="fGhost" min="0" max="1" step="0.01" value="0.46"><span class="val" id="vGhost"></span></div></div>
+        <label class="chk"><input type="checkbox" id="fShowUnit"> Show the period unit caption (YEAR, HOUR, Q…)</label>
+        <div class="row"><label>Period unit</label><select id="fUnit">
+          <option value="none">— none —</option>
+          <option value="year">Years</option><option value="month">Months</option>
+          <option value="week">Weeks</option><option value="day">Days</option>
+          <option value="hour">Hours</option><option value="minute">Minutes</option>
+          <option value="quarter">Quarters</option><option value="phase">Phases</option>
+        </select></div>
+        <div class="row"><label title="Small caption sitting under the period, e.g. YEAR">Unit caption</label>
+          <select id="fUnitPos"><option value="under">Under period</option><option value="rail">Rail head</option><option value="off">Off</option></select></div>
+        <label class="chk"><input type="checkbox" id="fSpan"> Proportional spacing (space by real value, not evenly)</label>
+      </div>
+    </details>
+
+    <details>
+      <summary>Magnitude <span class="st" id="stMag"></span></summary>
+      <div class="body">
+        <p class="hint">The <b>fourth field</b> of each event line is its magnitude — <span class="mono">1978 | Cold forming | note | 3</span>. It drives bar height in Magnitude Bars, bar length in Comparative Lanes and node size everywhere else. Leave it off and every event sits at 2.</p>
+        <div class="row"><label title="Longest bar, as a share of the frame">Bar length</label>
+          <div class="rangewrap"><input type="range" id="fBarLen" min="0.3" max="1.8" step="0.01" value="1"><span class="val" id="vBarLen"></span></div></div>
+        <div class="row"><label title="Thickness of each bar">Bar width</label>
+          <div class="rangewrap"><input type="range" id="fBarW" min="0.3" max="2" step="0.01" value="1"><span class="val" id="vBarW"></span></div></div>
+        <div class="row"><label title="How much of the bar every event keeps regardless of its value. 0 lets the smallest vanish.">Floor</label>
+          <div class="rangewrap"><input type="range" id="fMagMin" min="0" max="0.8" step="0.01" value="0.22"><span class="val" id="vMagMin"></span></div></div>
+        <div class="row"><label title="Above 1 exaggerates the difference between events, below 1 flattens it. The data is untouched.">Contrast</label>
+          <div class="rangewrap"><input type="range" id="fMagGamma" min="0.3" max="3" step="0.01" value="1"><span class="val" id="vMagGamma"></span></div></div>
+        <label class="chk"><input type="checkbox" id="fMagValue"> Print the magnitude on the bar</label>
+      </div>
+    </details>
+
+    <details>
+      <summary>Motion <span class="st" id="stMotion"></span></summary>
+      <div class="body">
+        <div class="row"><label title="Total length of the exported cue">Duration</label>
+          <div class="rangewrap"><input type="range" id="fDur" min="2" max="45" step="0.1" value="12"><span class="val" id="vDur"></span></div></div>
+        <div class="row"><label title="Sets easing, entrance, exit, part stagger and travel share together">Flow</label><select id="fFlow"></select></div>
+        <div class="row"><label>Entrance</label><select id="fIn"></select></div>
+        <div class="row"><label>Exit</label><select id="fOut"></select></div>
+        <label class="chk"><input type="checkbox" id="fAutoBeat" checked> Auto beat — divide the duration evenly between periods</label>
+        <div class="row"><label title="How long each period owns the frame, travel included">Beat length</label>
+          <div class="rangewrap"><input type="range" id="fBeat" min="0.3" max="6" step="0.05" value="1.6"><span class="val" id="vBeat"></span></div></div>
+        <div class="row"><label title="Share of each beat spent travelling. The rest is a hold on the live period.">Travel share</label>
+          <div class="rangewrap"><input type="range" id="fMove" min="0.12" max="0.9" step="0.01" value="0.50"><span class="val" id="vMove"></span></div></div>
+        <div class="row"><label title="Continuous never parks the frame — it interpolates straight through the periods. Settle holds on each one.">Camera</label><select id="fCamMode">
+          <option value="continuous">Continuous — liquid</option>
+          <option value="settle">Settle — hold on each period</option>
+        </select></div>
+        <div class="row"><label title="Easing of the camera move between periods">Camera easing</label><select id="fCamEase"></select></div>
+        <div class="row"><label title="A slow swell on the camera and on every event, phase-shifted, so nothing is ever perfectly still">Surface</label>
+          <div class="rangewrap"><input type="range" id="fSurface" min="0" max="1.6" step="0.01" value="0.65"><span class="val" id="vSurface"></span></div></div>
+        <div class="row"><label title="Share of each beat the entrance takes. Longer reads as movement rather than a state change.">Entrance length</label>
+          <div class="rangewrap"><input type="range" id="fInFrac" min="0.25" max="0.95" step="0.01" value="0.62"><span class="val" id="vInFrac"></span></div></div>
+        <div class="row"><label title="Delay between parts inside one event (node, period, title, note)">Part stagger</label>
+          <div class="rangewrap"><input type="range" id="fPStag" min="0" max="500" step="5" value="130"><span class="val" id="vPStag"></span></div></div>
+        <div class="row"><label title="Easing of the entrance and exit of each element">Element easing</label><select id="fEase"></select></div>
+        <div class="row"><label title="Strength of the never-ending on-screen motion that continues after the intro">Ambient life</label>
+          <div class="rangewrap"><input type="range" id="fAmb" min="0" max="2" step="0.01" value="1"><span class="val" id="vAmb"></span></div></div>
+        <div class="row"><label title="Speed of the sustained drift / sweep / rotation">Ambient rate</label>
+          <div class="rangewrap"><input type="range" id="fAmbR" min="0.15" max="3" step="0.01" value="1"><span class="val" id="vAmbR"></span></div></div>
+        <div class="row"><label title="How hard the camera pushes between events">Camera travel</label>
+          <div class="rangewrap"><input type="range" id="fCam" min="0" max="1.6" step="0.01" value="1"><span class="val" id="vCam"></span></div></div>
+        <label class="chk"><input type="checkbox" id="fExit" checked> Animate out at the end of the cue</label>
+      </div>
+    </details>
+
+    <details>
+      <summary>Frame <span class="st" id="stFrame"></span></summary>
+      <div class="body">
+        <div class="row"><label>Aspect</label><select id="fAspect">
+          <option value="16x9">16:9 — 1920×1080</option>
+          <option value="9x16">9:16 — 1080×1920</option>
+          <option value="1x1">1:1 — 1080×1080</option>
+        </select></div>
+        <div class="row"><label title="Which way the timeline runs. Auto turns it vertical in a portrait frame.">Orientation</label><select id="fOrient">
+          <option value="auto">Auto — follow the frame</option>
+          <option value="horizontal">Horizontal</option>
+          <option value="vertical">Vertical</option>
+        </select></div>
+        <div class="row"><label>Anchor</label><select id="fAnchor">
+          <option value="tl">Top left</option><option value="tc">Top centre</option><option value="tr">Top right</option>
+          <option value="ml">Middle left</option><option value="mc" selected>Middle centre</option><option value="mr">Middle right</option>
+          <option value="bl">Bottom left</option><option value="bc">Bottom centre</option><option value="br">Bottom right</option>
+        </select></div>
+        <div class="row"><label>Offset X</label>
+          <div class="rangewrap"><input type="range" id="fOX" min="-50" max="50" step="0.5" value="0"><span class="val" id="vOX"></span></div></div>
+        <div class="row"><label>Offset Y</label>
+          <div class="rangewrap"><input type="range" id="fOY" min="-50" max="50" step="0.5" value="0"><span class="val" id="vOY"></span></div></div>
+        <div class="row"><label>Fill</label>
+          <div class="rangewrap"><input type="range" id="fFill" min="0.4" max="1.15" step="0.01" value="0.86"><span class="val" id="vFill"></span></div></div>
+        <label class="chk"><input type="checkbox" id="fBg"> Render background layer</label>
+        <div class="row"><label>Background</label><select id="fBgStyle">
+          <option value="flat">Flat</option><option value="grad">Gradient</option>
+          <option value="grid">Grid field</option><option value="paper">Paper grain</option>
+          <option value="vign">Vignette</option>
+        </select></div>
+        <div class="row"><label>Bg reveal</label><select id="fBgIn">
+          <option value="fade">Fade</option><option value="wipeL">Wipe ←</option><option value="wipeR">Wipe →</option>
+          <option value="wipeU">Wipe ↑</option><option value="wipeD">Wipe ↓</option>
+          <option value="iris">Iris</option><option value="split">Split</option><option value="none">None</option>
+        </select></div>
+        <div class="row"><label title="Full-frame black under the graphic — a true adjustment layer">Frame dim</label>
+          <div class="rangewrap"><input type="range" id="fDim" min="0" max="0.85" step="0.01" value="0"><span class="val" id="vDim"></span></div></div>
+        <div class="row wide"><input type="file" id="fRef" accept="image/*"></div>
+        <p class="hint">Load a still from your footage to check contrast and position. The reference is <b>never</b> exported.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Sound <span class="st" id="stSound"></span></summary>
+      <div class="body">
+        <label class="chk"><input type="checkbox" id="fSfx"> Enable sound</label>
+        <div class="row"><label>Cue</label><select id="fCue">
+          <option value="mark">Mark — soft mallet + air</option>
+          <option value="mech">Mechanism — shutter click</option>
+          <option value="swell">Swell — cinematic rise</option>
+          <option value="sub">Sub — low pressure drop</option>
+        </select></div>
+        <div class="row"><label>Level</label>
+          <div class="rangewrap"><input type="range" id="fLvl" min="-30" max="0" step="0.5" value="-9"><span class="val" id="vLvl"></span></div></div>
+        <label class="chk"><input type="checkbox" id="fTick"> Add a tick on every event landing</label>
+        <div class="btnrow"><button id="bAudition" class="gho">Audition cue</button><button id="bWav" class="gho">Save .wav</button></div>
+        <p class="hint">One cue at t=0 by default. Per-event ticks are off because they compete with narration.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Export <span class="st" id="stExport"></span></summary>
+      <div class="body">
+        <div class="row"><label>Frame rate</label><select id="fFps">
+          <option value="24">24</option><option value="25">25</option><option value="30" selected>30</option>
+          <option value="50">50</option><option value="60">60</option>
+        </select></div>
+        <div class="row"><label>Render scale</label><select id="fRScale">
+          <option value="1">100% — full</option><option value="0.6667">66% — draft</option><option value="0.5">50% — draft</option>
+        </select></div>
+        <label class="chk"><input type="checkbox" id="fXbg"> Include background in the export</label>
+        <label class="chk"><input type="checkbox" id="fXaudio" checked> Mux audio into the export</label>
+        <div class="btnrow"><button class="pri" id="bMov">↓ .mov (alpha)</button><button id="bMp4">↓ .mp4</button></div>
+        <div class="btnrow"><button class="gho" id="bPng">↓ Still .png</button><button class="gho" id="bSvg">↓ Frame .svg</button></div>
+        <div id="prog"><i></i></div>
+        <p class="hint">.mov is QuickTime Animation (qtrle) 32-bit — lossless straight alpha, drops into Premiere / Resolve / FCP with no interpretation. .mp4 is H.264 and has <b>no</b> alpha.</p>
+        <p class="warn" id="xWarn"></p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Notes <span class="st">limits &amp; shortcuts</span></summary>
+      <div class="body">
+        <p class="hint"><b>Keys</b> — Space / Enter play · R restart · ← → change style · 1/2/3 aspect · T theme.</p>
+        <p class="hint"><b>Fonts</b> — the export rasterises the frame as an SVG image, which resolves only generic font families. That is why the typeface control offers sans / serif / mono rather than a named webfont: what you see is exactly what renders.</p>
+        <p class="hint"><b>3D</b> — the Depth Dolly archetype uses real perspective in preview; the canvas exporter flattens it to a scale-and-offset, so extreme camera travel reads slightly flatter on export.</p>
+        <p class="hint"><b>Colour</b> — .mov alpha is straight, not premultiplied. If edges look dark in your NLE, set the clip to interpret alpha as straight.</p>
+      </div>
+    </details>
+
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================================
+   CHRONOGRAPH — timeline motion studio
+   1 CONTENT  2 PALETTES  3 EFFECTS  4 STATE  5 STYLES  6 BUILD  7 LAYOUT
+   8 PLAY     9 SFX      10 EXPORT  11 UI
+   ========================================================================== */
+
+const NS = 'http://www.w3.org/2000/svg';
+const $  = s => document.querySelector(s);
+const $$ = s => Array.prototype.slice.call(document.querySelectorAll(s));
+
+/* explicit element references — never rely on implicit window.<id> globals */
+const viewport = $('#viewport'), stageWrap = $('#stageWrap'), stage = $('#stage'),
+      bgLayer  = $('#bgLayer'),  artWrap   = $('#artWrap'),   art   = $('#art'),
+      dimLayer = $('#dimLayer'), refImg    = $('#refImg'),    safeBox = $('#safe'),
+      toastEl  = $('#toast'),    progEl    = $('#prog'),      progBar = $('#prog i'),
+      hudA = $('#hudA'), hudB = $('#hudB'), hudC = $('#hudC');
+
+function E(tag, attrs, parent){
+  const e = document.createElementNS(NS, tag);
+  if (attrs) for (const k in attrs){ if (attrs[k] == null) continue; e.setAttribute(k, String(attrs[k])); }
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const lerp  = (a,b,t) => a + (b-a)*t;
+const round = (v,n) => Math.round(v*Math.pow(10,n))/Math.pow(10,n);
+function toast(msg, ms){ toastEl.textContent = msg; toastEl.classList.add('on');
+  clearTimeout(toast._t); toast._t = setTimeout(()=>toastEl.classList.remove('on'), ms||2600); }
+
+/* deterministic per-index pseudo-random — export must reproduce the preview */
+function rnd(seed){ let x = Math.sin(seed*127.1 + 311.7)*43758.5453; return x - Math.floor(x); }
+
+/* ---------------------------------------------------------------- 1 CONTENT */
+const PRESETS = {
+  'Company history': [
+    '1943 | Incorporation | Founded as a precision press shop | 2',
+    '1961 | First export | Components ship beyond the UK | 1',
+    '1978 | Cold forming | Second process line commissioned | 3',
+    '1994 | ISO 9001 | Quality system certified end to end | 2',
+    '2008 | Automation | Twelve robotic cells installed | 4',
+    '2019 | Carbon plan | Net-zero roadmap published | 3'
+  ].join('\n'),
+  'Product quarters': [
+    'Q1 | Discovery | 40 customer interviews, problem framed | 2',
+    'Q2 | Private beta | 300 seats, weekly release train | 3',
+    'Q3 | General availability | Pricing live in 14 markets | 5',
+    'Q4 | Enterprise | SSO, audit log, regional hosting | 4'
+  ].join('\n'),
+  'Launch day (hours)': [
+    '06:00 | Freeze | Final build tagged and signed | 1',
+    '08:30 | Canary | 2% of traffic on the new path | 2',
+    '11:00 | Ramp | Stepped to 25%, error budget holding | 3',
+    '14:00 | Full cut | 100% of traffic, old path drained | 5',
+    '18:00 | Debrief | Metrics reviewed, rollback retired | 2'
+  ].join('\n'),
+  'Sprint (days)': [
+    'Mon | Planning | Scope locked at 34 points | 2',
+    'Tue | Build | Two spikes closed early | 3',
+    'Wed | Build | Integration branch green | 3',
+    'Thu | Hardening | 9 defects found, 8 fixed | 4',
+    'Fri | Demo | Shipped behind a flag | 5'
+  ].join('\n'),
+  'Founding era': [
+    '1969 | ARPANET | Four nodes exchange the first packets | 3',
+    '1983 | TCP/IP | The protocol flag day | 4',
+    '1991 | The Web | First page served at CERN | 5',
+    '2007 | Mobile | The pocket computer arrives | 5',
+    '2022 | Generative | Language models reach the public | 5'
+  ].join('\n')
+};
+
+function parseEvents(raw){
+  const out = []; let pendingBreak = false;
+  raw.split(/\r?\n/).forEach(line => {
+    const s = line.trim();
+    if (!s){ pendingBreak = out.length > 0; return; }
+    const p = s.split('|').map(x => x.trim());
+    const label = p[0] || '';
+    const num   = (function(){ const m = label.match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : null; })();
+    out.push({
+      label, title: p[1] || '', note: p[2] || '',
+      mag: p[3] != null && p[3] !== '' ? clamp(parseFloat(p[3]) || 1, 0.2, 10) : 2,
+      num, brk: pendingBreak
+    });
+    pendingBreak = false;
+  });
+  return out;
+}
+
+const UNIT_WORD = { none:'', year:'YEAR', month:'MONTH', week:'WEEK', day:'DAY',
+                    hour:'HOUR', minute:'MIN', quarter:'QUARTER', phase:'PHASE' };
+
+/* --------------------------------------------------------------- 2 PALETTES */
+const PALETTES = {
+  light: {
+    /* --- house set: the five themes the SQL/viz work already ships on,
+           mapped ink->bg, paper->text, muted->dim, panel-line->rule,
+           gold->accent, ident->second accent --- */
+    roxo:      { name:'Roxo — house',        bg:'#f1f1f6', ink:'#211e3e', dim:'#5b5977', rule:'#dedcef', acc:'#4b3fe4', acc2:'#189b86' },
+    amber:     { name:'Amber paper — house', bg:'#efebe1', ink:'#22262e', dim:'#5c6672', rule:'#d8d2c4', acc:'#b26b00', acc2:'#2c7a86' },
+    bone:      { name:'Bone',        bg:'#f2f1ef', ink:'#2b2b2b', dim:'#8f8e8a', rule:'#d3d2ce', acc:'#2b2b2b', acc2:'#d0402f' },
+    violet:    { name:'Violet lab',  bg:'#f4f4f8', ink:'#171727', dim:'#8d8fa3', rule:'#dbdce6', acc:'#6f42ff', acc2:'#2ec5b6' },
+    press:     { name:'Press green', bg:'#f4f2ea', ink:'#153429', dim:'#7f9389', rule:'#c8d4cd', acc:'#153429', acc2:'#d2482f' },
+    blueprint: { name:'Blueprint',   bg:'#eef1f5', ink:'#15283c', dim:'#7d90a4', rule:'#ccd7e2', acc:'#1f6feb', acc2:'#ff7a45' },
+    sand:      { name:'Sand',        bg:'#f6f1e7', ink:'#33291d', dim:'#9a8c76', rule:'#ddd2bd', acc:'#8a5a2b', acc2:'#1f7a6c' }
+  },
+  dark: {
+    midnight:{ name:'Midnight gold — house', bg:'#0b0e14', ink:'#ece6da', dim:'#8b97a8', rule:'#243146', acc:'#f5b841', acc2:'#79cbc2' },
+    jade:    { name:'Jade — house',          bg:'#06140e', ink:'#eaf6ed', dim:'#9dc0af', rule:'#1a5140', acc:'#5ca87c', acc2:'#c99a3a' },
+    arctic:  { name:'Arctic — house',        bg:'#071a28', ink:'#e6f3fb', dim:'#8fb2c8', rule:'#1d4e68', acc:'#39b5e6', acc2:'#e2a94d' },
+    noir:    { name:'Noir',        bg:'#0e0e10', ink:'#f2f0ec', dim:'#5b5960', rule:'#2c2c31', acc:'#f2f0ec', acc2:'#e8563c' },
+    archive: { name:'Archive',     bg:'#121110', ink:'#efece5', dim:'#5d564d', rule:'#302b25', acc:'#efece5', acc2:'#c8a24a' },
+    ultra:   { name:'Ultraviolet', bg:'#0a0913', ink:'#eceaff', dim:'#514d7d', rule:'#221f47', acc:'#7b5cff', acc2:'#22e3c4' },
+    forest:  { name:'Deep forest', bg:'#0f3327', ink:'#f0efe6', dim:'#517d6d', rule:'#215044', acc:'#f0efe6', acc2:'#e0483a' },
+    steel:   { name:'Steel',       bg:'#101418', ink:'#e6edf5', dim:'#556170', rule:'#232c36', acc:'#4da3ff', acc2:'#ffb454' }
+  }
+};
+const FONTS = {
+  grotesk:   { fam:'sans-serif',  tight:'-0.02em', caps:'0.16em', w:700, wl:400 },
+  editorial: { fam:'serif',       tight:'-0.01em', caps:'0.14em', w:700, wl:400 },
+  mono:      { fam:'monospace',   tight:'0em',     caps:'0.18em', w:700, wl:400 }
+};
+
+/* ---------------------------------------------------------------- 3 EFFECTS */
+/* Easing, smooth first. The old default — out-expo (.16,1,.3,1) — covers
+   ~80% of the distance in the first 20% of the time, so it reads as a snap
+   no matter how long the stated duration is. Nothing here front-loads that
+   hard except the two explicitly labelled snappy. */
+const EASE = {
+  fluid:      { g:'Smooth', name:'Fluid',           v:'cubic-bezier(.45,.05,.55,.95)' },
+  soft:       { g:'Smooth', name:'Soft',            v:'cubic-bezier(.25,.46,.45,.94)' },
+  glide:      { g:'Smooth', name:'Glide',           v:'cubic-bezier(.33,.02,.28,1)'   },
+  silk:       { g:'Smooth', name:'Silk',            v:'cubic-bezier(.4,0,.2,1)'       },
+  inOutCubic: { g:'Smooth', name:'In-out cubic',    v:'cubic-bezier(.65,0,.35,1)'     },
+  inOutQuint: { g:'Smooth', name:'In-out quint',    v:'cubic-bezier(.83,0,.17,1)'     },
+  drape:      { g:'Smooth', name:'Drape',           v:'cubic-bezier(.30,.08,.25,1)'   },
+  outQuint:   { g:'Crisp',  name:'Out quint',       v:'cubic-bezier(.22,1,.36,1)'     },
+  swift:      { g:'Crisp',  name:'Swift',           v:'cubic-bezier(.2,.9,.15,1)'     },
+  heavy:      { g:'Crisp',  name:'Heavy',           v:'cubic-bezier(.76,0,.16,1)'     },
+  outExpo:    { g:'Snappy', name:'Out expo — snappy',v:'cubic-bezier(.16,1,.3,1)'     },
+  outBack:    { g:'Snappy', name:'Out back — overshoot', v:'cubic-bezier(.34,1.46,.5,1)' },
+  linear:     { g:'Snappy', name:'Linear',          v:'linear' }
+};
+
+/* Every entry is a FACTORY -> [keyframes, easingOverride|null], so randomised
+   entries re-roll on every play. The smooth set travels a real distance over
+   a real duration: a short hop finished in 200 ms reads as a state change,
+   not as movement. */
+const ENTER = {
+  flow:    { g:'Smooth', name:'Flow — liquid', f:c => [[{opacity:0, transform:`translateY(${52*c.k}px) scale(.985)`, filter:'blur(7px)'},
+                                                     {opacity:.72, transform:`translateY(${9*c.k}px) scale(1.005)`, filter:'blur(1.6px)', offset:.55},
+                                                     {opacity:1, transform:'translateY(0px) scale(1)', filter:'blur(0px)'}], null] },
+  drift:   { g:'Smooth', name:'Drift',      f:c => [[{opacity:0, transform:`translateY(${58*c.k}px)`},
+                                                     {opacity:1, transform:'translateY(0px)'}], null] },
+  glideIn: { g:'Smooth', name:'Glide',      f:c => [[{opacity:0, transform:`translateX(${(c.dir>=0?-92:92)*c.k}px)`},
+                                                     {opacity:1, transform:'translateX(0px)'}], null] },
+  settle:  { g:'Smooth', name:'Settle',     f:c => [[{opacity:0, transform:`translateY(${-54*c.k}px) scale(1.035)`},
+                                                     {opacity:.9, transform:`translateY(${4*c.k}px) scale(1.004)`, offset:.74},
+                                                     {opacity:1, transform:'translateY(0px) scale(1)'}], null] },
+  lift:    { g:'Smooth', name:'Lift',       f:c => [[{opacity:0, transform:`translateY(${74*c.k}px)`},
+                                                     {opacity:1, transform:`translateY(${-3*c.k}px)`, offset:.84},
+                                                     {opacity:1, transform:'translateY(0px)'}], null] },
+  breathe: { g:'Smooth', name:'Breathe',    f:c => [[{opacity:0, transform:'scale(.93)'},
+                                                     {opacity:1, transform:'scale(1)'}], null] },
+  focusPull:{g:'Smooth', name:'Focus pull', f:c => [[{opacity:0, filter:'blur(13px)', transform:'scale(1.03)'},
+                                                     {opacity:1, filter:'blur(0px)', transform:'scale(1)'}], null] },
+  swim:    { g:'Smooth', name:'Swim',       f:c => { const s = rnd(c.seed) - .5;
+              return [[{opacity:0, transform:`translate(${round(s*48*c.k,2)}px, ${44*c.k}px) rotate(${round(s*1.5,2)}deg)`},
+                       {opacity:1, transform:'translate(0px,0px) rotate(0deg)'}], null]; } },
+  unveil:  { g:'Smooth', name:'Unveil',     f:c => [[{clipPath:'inset(0% 0% 100% 0%)', transform:`translateY(${22*c.k}px)`},
+                                                     {clipPath:'inset(0% 0% 0% 0%)', transform:'translateY(0px)'}], null] },
+  sweepIn: { g:'Smooth', name:'Sweep',      f:c => [[{clipPath:c.dir>=0?'inset(0% 100% 0% 0%)':'inset(0% 0% 0% 100%)',
+                                                      transform:`translateX(${(c.dir>=0?-18:18)*c.k}px)`},
+                                                     {clipPath:'inset(0% 0% 0% 0%)', transform:'translateX(0px)'}], null] },
+  bloom:   { g:'Smooth', name:'Bloom',      f:c => [[{opacity:0, transform:'scale(1.16)', filter:'blur(7px)'},
+                                                     {opacity:1, transform:'scale(1)', filter:'blur(0px)'}], null] },
+  pop:     { g:'Snappy', name:'Pop',        f:c => [[{opacity:0, transform:'scale(.42)'},
+                                                     {opacity:1, transform:'scale(1)'}], EASE.outBack.v] },
+  stamp:   { g:'Snappy', name:'Stamp',      f:c => [[{opacity:0, transform:'scale(2.1)', filter:'blur(6px)'},
+                                                     {opacity:1, transform:'scale(.94)', filter:'blur(0px)', offset:.62},
+                                                     {opacity:1, transform:'scale(1)'}], EASE.heavy.v] },
+  scatter: { g:'Snappy', name:'Scatter',    f:c => { const a = rnd(c.seed)*6.283, d = 40 + rnd(c.seed+7)*90;
+              return [[{opacity:0, transform:`translate(${round(Math.cos(a)*d*c.k,2)}px,${round(Math.sin(a)*d*c.k,2)}px) rotate(${round((rnd(c.seed+3)-.5)*38,2)}deg) scale(.6)`},
+                       {opacity:1, transform:'translate(0px,0px) rotate(0deg) scale(1)'}], null]; } },
+  flip:    { g:'Snappy', name:'Flip',       f:c => [[{opacity:0, transform:'perspective(900px) rotateX(-82deg)'},
+                                                     {opacity:.9, transform:'perspective(900px) rotateX(9deg)', offset:.72},
+                                                     {opacity:1, transform:'perspective(900px) rotateX(0deg)'}], null] },
+  none:    { g:'Snappy', name:'Cut on',     f:c => [[{opacity:0},{opacity:0, offset:.999},{opacity:1}], 'steps(1,end)'] }
+};
+const EXIT = {
+  dissolve:{ g:'Smooth', name:'Dissolve',   f:c => [[{opacity:1, transform:'scale(1)'},
+                                                     {opacity:0, transform:'scale(1.03)'}], null] },
+  recede:  { g:'Smooth', name:'Recede',     f:c => [[{opacity:1, transform:'translateY(0px)'},
+                                                     {opacity:0, transform:`translateY(${-38*c.k}px)`}], null] },
+  driftOff:{ g:'Smooth', name:'Drift off',  f:c => [[{opacity:1, transform:'translateY(0px)'},
+                                                     {opacity:0, transform:`translateY(${38*c.k}px)`}], null] },
+  softBlur:{ g:'Smooth', name:'Soft blur',  f:c => [[{opacity:1, filter:'blur(0px)'},
+                                                     {opacity:0, filter:'blur(11px)'}], null] },
+  veil:    { g:'Smooth', name:'Veil',       f:c => [[{clipPath:'inset(0% 0% 0% 0%)', transform:'translateY(0px)'},
+                                                     {clipPath:'inset(0% 0% 100% 0%)', transform:`translateY(${-16*c.k}px)`}], null] },
+  slideOff:{ g:'Smooth', name:'Slide off',  f:c => [[{opacity:1, transform:'translateX(0px)'},
+                                                     {opacity:0, transform:`translateX(${(c.dir>=0?68:-68)*c.k}px)`}], null] },
+  zoomOut: { g:'Snappy', name:'Zoom out',   f:c => [[{opacity:1, transform:'scale(1)'},
+                                                     {opacity:0, transform:'scale(.72)'}], null] },
+  none:    { g:'Snappy', name:'Cut',        f:c => [[{opacity:1},{opacity:1, offset:.999},{opacity:0}], 'steps(1,end)'] }
+};
+
+/* One click that moves easing, entrance, exit, stagger and travel share
+   together — the five settings that actually decide how a cue feels. */
+const FLOWS = {
+  liquid:    { name:'Liquid — default',  ease:'glide',      camEase:'fluid',      ein:'flow',      eout:'dissolve', pstag:200, moveFrac:.88, inFrac:.82, camMode:'continuous', surface:.65 },
+  smooth:    { name:'Smooth',            ease:'soft',       camEase:'inOutCubic', ein:'drift',     eout:'dissolve', pstag:130, moveFrac:.50, inFrac:.62, camMode:'settle',     surface:.20 },
+  cinematic: { name:'Cinematic — slow',  ease:'glide',      camEase:'inOutQuint', ein:'focusPull', eout:'softBlur', pstag:180, moveFrac:.64, inFrac:.74, camMode:'settle',     surface:.35 },
+  editorial: { name:'Editorial — poised',ease:'drape',      camEase:'silk',       ein:'unveil',    eout:'veil',     pstag:105, moveFrac:.46, inFrac:.58, camMode:'settle',     surface:0   },
+  crisp:     { name:'Crisp — brisk',     ease:'outQuint',   camEase:'silk',       ein:'lift',      eout:'recede',   pstag:80,  moveFrac:.36, inFrac:.50, camMode:'settle',     surface:0   },
+  punchy:    { name:'Punchy — snappy',   ease:'outBack',    camEase:'swift',      ein:'pop',       eout:'zoomOut',  pstag:55,  moveFrac:.28, inFrac:.42, camMode:'settle',     surface:0   }
+};
+
+/* ------------------------------------------------------------------ 4 STATE */
+const ASPECTS = { '16x9':[1920,1080], '9x16':[1080,1920], '1x1':[1080,1080] };
+
+const S = {
+  raw: PRESETS['Company history'], events: [],
+  style:'spine', theme:'light', pal:'roxo', font:'grotesk',
+  weight:1.8, ts:1, gap:1, ticks:true, notes:true, index:false,
+  szP:1, szT:1, szN:1, szU:1,
+  magMin:.22, magGamma:1, barW:1, barLen:1, magValue:false,
+  mode:'travel', focus:2, ghost:.46, showUnit:false, unit:'year', unitPos:'under', span:false,
+  dur:12, flow:'liquid', ein:'flow', eout:'dissolve', beat:1.6, autoBeat:true, moveFrac:.88,
+  camEase:'fluid', pstag:200, ease:'glide', inFrac:.82,
+  camMode:'continuous', surface:.65,
+  amb:1, ambR:1, cam:1, exit:true,
+  aspect:'16x9', W:1920, H:1080, orient:'auto', anchor:'mc', ox:0, oy:0, fill:.86,
+  bg:false, bgStyle:'flat', bgIn:'fade', dim:0,
+  sfx:false, cue:'mark', lvl:-9, tickSfx:false,
+  fps:30, rscale:1, xbg:false, xaudio:true
+};
+let P = PALETTES.light.bone, F = FONTS.grotesk;
+let ANIMS = [];             // every WAAPI animation in the current run
+let AMBIENT = [];           // the never-ending ones — collected separately
+let CUE_END = 0;            // authoritative export length, in ms
+let previewOnly = false;    // suppresses cues + the end timer while scrubbing controls
+let endTimer = 0;
+let RENDER = null;          // last render descriptor from the active style
+
+/* Per-role type scales. Every size in every archetype goes through these, so
+   the Period / Title / Note sliders reach styles that build their own text
+   rather than going through evText(). */
+const szP = (base, m) => base * m * S.ts * S.szP;
+const szT = (base, m) => base * m * S.ts * S.szT;
+const szN = (base, m) => base * m * S.ts * S.szN;
+const szU = (base, m) => base * m * S.ts * S.szU;
+const unitOn = () => S.showUnit && S.unit !== 'none' && S.unitPos !== 'off';
+
+/* --------------------------------------------------------- text primitives */
+function txt(parent, str, x, y, o){
+  o = o || {};
+  const t = E('text', {
+    x: round(x,2), y: round(y,2),
+    'font-family': o.fam || F.fam,
+    'font-size': round(o.size,2),
+    'font-weight': o.w != null ? o.w : 400,
+    'letter-spacing': o.ls != null ? round(o.ls,2) : 0,
+    'text-anchor': o.anchor || 'start',
+    fill: o.fill || P.ink,
+    opacity: o.op == null ? 1 : o.op,
+    class: o.cls || null
+  }, parent);
+  t.textContent = str;
+  if (o.split) t.setAttribute('data-split', o.split);
+  return t;
+}
+/* Post-layout pass. getStartPositionOfChar / getComputedTextLength return
+   garbage on a detached node, so every split runs AFTER the tree is appended. */
+function doSplits(host){
+  Array.prototype.slice.call(host.querySelectorAll('text[data-split]')).forEach(t => {
+    const mode = t.getAttribute('data-split'), str = t.textContent;
+    if (!str) { t.removeAttribute('data-split'); return; }
+    let starts = [];
+    try {
+      if (mode === 'word'){
+        let idx = 0; starts.push(0);
+        for (let i=0;i<str.length;i++) if (str[i] === ' ') starts.push(i+1);
+      } else {
+        for (let i=0;i<str.length;i++) starts.push(i);
+      }
+      const g = E('g', { class: t.getAttribute('class') || null }, null);
+      const y = parseFloat(t.getAttribute('y'));
+      for (let s=0; s<starts.length; s++){
+        const a = starts[s], b = (s+1 < starts.length) ? starts[s+1] : str.length;
+let piece = str.slice(a, b);
+        if (!piece.trim() && mode === 'word') continue;
+        if (mode === 'word') piece = piece.replace(/\s+$/, '');
+        const pos = t.getStartPositionOfChar(a);
+        const u = E('text', {
+          x: round(pos.x,2), y: round(y,2),
+          'font-family': t.getAttribute('font-family'),
+          'font-size': t.getAttribute('font-size'),
+          'font-weight': t.getAttribute('font-weight'),
+          'letter-spacing': t.getAttribute('letter-spacing'),
+          fill: t.getAttribute('fill'),
+          opacity: t.getAttribute('opacity'),
+          'text-anchor': 'start',
+          class: 'part'
+        }, g);
+        u.textContent = piece;
+      }
+      t.parentNode.replaceChild(g, t);
+    } catch(err){ t.removeAttribute('data-split'); }
+  });
+}
+
+/* one event's typography — parts are appended in reading order so the
+   part-stagger lands period → unit → title → note */
+function evText(c, g, e, i, x, y, o){
+  o = o || {};
+  const anchor = o.anchor || 'start';
+  const B = c.base, ts = S.ts;
+  const sPeriod = szP(B, o.periodScale || .058);
+  const sTitle  = szT(B, .0245);
+  const sNote   = szN(B, .0182);
+  const sUnit   = szU(B, .0108);
+
+  /* lay the block out relative to its own top, THEN place it — otherwise an
+     "above the rail" label starts at the rail and grows straight through it */
+  const rows = []; let cur = 0;
+  const add = (str, gap, spec) => { cur += gap; rows.push({ str, dy:cur, spec }); };
+
+  if (S.index) add(String(i+1).padStart(2,'0'), sUnit*1.5,
+    { size:szU(B,.0135), w:700, ls:szU(B,.0135)*parseFloat(F.caps), fill:c.dimc, cls:'part idx' });
+  add(e.label, S.index ? sPeriod*.92 : sPeriod*.80,
+    { size:sPeriod, w:F.w, ls:-sPeriod*.022, fill:o.periodFill || c.inkc,
+      cls:'part period', split:o.splitPeriod || null });
+  if (unitOn() && S.unitPos === 'under')
+    add(UNIT_WORD[S.unit], sUnit*2.1, { size:sUnit, w:700, ls:sUnit*parseFloat(F.caps),
+      fill:c.dimc, cls:'part unit' });
+  if (e.title) add(e.title, sTitle*1.62,
+    { size:sTitle, w:650, ls:-sTitle*.012, fill:o.titleFill || c.inkc, cls:'part title', split:'word' });
+  if (e.note && S.notes){
+    const words = e.note.split(' '), perLine = o.wrap || 5, lines = [];
+    for (let k=0;k<words.length;k+=perLine) lines.push(words.slice(k,k+perLine).join(' '));
+    lines.forEach((ln, li) => add(ln, li === 0 ? sNote*1.85 : sNote*1.42,
+      { size:sNote, w:400, fill:c.dimc, cls:'part note' }));
+  }
+  const lastSize = rows.length ? rows[rows.length-1].spec.size : sPeriod;
+  const totalH = cur + lastSize*.26;
+  /* align:'period' pins the PERIOD's baseline to the anchor point, so the
+     numeral sits on the line and the rest flows off it — centring a tall
+     block on a node drags the title and note away from the geometry */
+  let baseY;
+  if (o.align === 'period'){
+    const pr = rows.filter(r => /period/.test(r.spec.cls))[0];
+    baseY = y - (pr ? pr.dy : totalH/2);
+  } else baseY = o.up ? (y - totalH) : (o.mid ? (y - totalH/2) : y);
+
+  const parts = rows.map(r => {
+    const s = r.spec;
+    return txt(g, r.str, x, baseY + r.dy,
+      { size:s.size, w:s.w, ls:s.ls, fill:s.fill, anchor, cls:s.cls, split:s.split });
+  });
+  return { parts, height: totalH };
+}
+
+/* magnitude -> node radius */
+function magR(c, e){ return c.base * (.0058 + .0034 * Math.sqrt(e.mag)) * (0.7 + S.ts*0.3); }
+
+/* Archimedean-ish helpers shared by several archetypes */
+function pol(cx, cy, r, a){ return [cx + r*Math.cos(a), cy + r*Math.sin(a)]; }
+function pathD(pts){ return pts.map((p,i) => (i?'L':'M') + round(p[0],2) + ',' + round(p[1],2)).join(' '); }
+function smoothD(pts){
+  if (pts.length < 2) return pathD(pts);
+  let d = 'M' + round(pts[0][0],2) + ',' + round(pts[0][1],2);
+  for (let i=0;i<pts.length-1;i++){
+    const p0 = pts[Math.max(0,i-1)], p1 = pts[i], p2 = pts[i+1], p3 = pts[Math.min(pts.length-1,i+2)];
+    const c1 = [p1[0] + (p2[0]-p0[0])/6, p1[1] + (p2[1]-p0[1])/6];
+    const c2 = [p2[0] - (p3[0]-p1[0])/6, p2[1] - (p3[1]-p1[1])/6];
+    d += ' C' + round(c1[0],2)+','+round(c1[1],2)+' '+round(c2[0],2)+','+round(c2[1],2)+' '+round(p2[0],2)+','+round(p2[1],2);
+  }
+  return d;
+}
+/* positions along the timeline: even, or proportional to the parsed number */
+function positions(n, ev, len){
+  if (n === 1) return [0];
+  const out = [];
+  if (S.span && ev.every(e => e.num != null)){
+    const lo = Math.min.apply(null, ev.map(e=>e.num)), hi = Math.max.apply(null, ev.map(e=>e.num));
+    const sp = (hi - lo) || 1;
+    for (let i=0;i<n;i++) out.push((ev[i].num - lo)/sp * len);
+  } else {
+    for (let i=0;i<n;i++) out.push(i/(n-1) * len);
+  }
+  return out;
+}
+
+/* ----------------------------------------------------------------- 5 STYLES
+   A style is a RENDER STRATEGY over one shared event model. It draws into a
+   world group centred on (0,0) and declares how the camera, any tracked decor
+   (a hand, a playhead) and the events themselves behave at each stop.
+
+     c.camAt(i)      -> CSS transform for the world when stop i is active
+     c.evXform(j,i)  -> CSS transform for event j when stop i is active
+     c.tracks[]      -> {el, at:i=>transform} decor that moves between stops
+     c.ambient[]     -> {el, kf, dur, ease} never-ending motion
+     c.dimOthers     -> fade non-active events even in travel mode
+   ------------------------------------------------------------------------ */
+const STYLES = {};
+function defStyle(id, name, blurb, render){ STYLES[id] = { id, name, blurb, render }; }
+
+/* shared bits ------------------------------------------------------------- */
+function rail(c, x1, y1, x2, y2, o){
+  o = o || {};
+  return E('line', { x1:round(x1,2), y1:round(y1,2), x2:round(x2,2), y2:round(y2,2),
+    stroke:o.stroke || c.rulec, 'stroke-width':o.w || c.lw,
+    'stroke-linecap':o.cap || 'butt', 'stroke-dasharray':o.dash || null,
+    opacity:o.op == null ? 1 : o.op, class:o.cls || 'decor' }, o.parent || c.world);
+}
+function dot(c, x, y, r, o){
+  o = o || {};
+  return E('circle', { cx:round(x,2), cy:round(y,2), r:round(r,2),
+    fill:o.fill || c.accc, stroke:o.stroke || null, 'stroke-width':o.sw || null,
+    opacity:o.op == null ? 1 : o.op, class:o.cls || 'part node' }, o.parent || c.world);
+}
+function halo(c, g, x, y, r, i){
+  const h = E('circle', { cx:round(x,2), cy:round(y,2), r:round(r,2), fill:'none',
+    stroke:c.accc, 'stroke-width':round(c.lw*.9,2), opacity:0, class:'halo' }, g);
+  c.ambient.push({ el:h, dur: 2600 + (i||0)*190 + rnd((i||0)*5.7)*500,
+    delay: rnd((i||0)*2.9)*900, afterStop: i == null ? 0 : i,
+    kf:[{opacity:0, transform:'scale(1)'},{opacity:.5, transform:'scale(1.5)', offset:.22},
+        {opacity:0, transform:'scale(3.4)'}], ease:'cubic-bezier(.2,.7,.3,1)' });
+  return h;
+}
+function tickField(c, parent, x0, x1, spacing, len, o){
+  o = o || {};
+  const g = E('g', { class:'decor ticks' }, parent || c.world);
+  for (let x = Math.ceil(x0/spacing)*spacing; x <= x1; x += spacing){
+    const major = Math.abs(Math.round(x/spacing) % (o.every || 5)) === 0;
+    E('line', { x1:round(x,2), y1:0, x2:round(x,2), y2:round(major ? len : len*.46, 2),
+      stroke:c.rulec, 'stroke-width':round(c.lw*(major?.9:.6),2),
+      opacity:major ? .85 : .5 }, g);
+  }
+  return g;
+}
+function floatWorld(c, amp){
+  c.ambient.push({ el:c.world, dur:9000,
+    kf:[{transform:'translateY(0px)'},{transform:`translateY(${-amp}px)`, offset:.5},{transform:'translateY(0px)'}],
+    ease:'cubic-bezier(.45,0,.55,1)' });
+}
+
+/* ============ 01 · EDITORIAL SPINE ====================================== */
+defStyle('spine','Editorial Spine','A rail with nodes landing in sequence and labels alternating either side of it. Runs across in a landscape frame, down in a portrait one.', c => {
+  const V    = c.vert;
+  const step = c.base * (V ? .30 : .34) * S.gap * (V ? c.vs : c.hs);
+  const p0   = positions(c.n, c.ev, step * (c.n - 1));
+  const L    = p0[c.n-1] - p0[0] || step;
+  const A    = p0.map(v => v - L/2);                 /* position ALONG the rail */
+  const over = c.base * .16;
+  const XY   = (al, ac) => V ? [ac, al] : [al, ac];  /* along/across -> x/y      */
+
+  const r0 = XY(A[0]-over, 0), r1 = XY(A[c.n-1]+over, 0);
+  const r = rail(c, r0[0], r0[1], r1[0], r1[1], { w:c.lw, cap:'round', cls:'decor railline' });
+  c.drawables.push(r);
+  if (S.ticks){
+    const tg = E('g', { class:'decor ticks' }, c.world);
+    for (let v = Math.ceil((A[0]-over)/(step/5))*(step/5); v <= A[c.n-1]+over; v += step/5){
+      const major = Math.abs(Math.round(v/(step/5)) % 5) === 0;
+      const len = (major ? 1 : .46) * c.base * .016;
+      const a = XY(v, 0), b = XY(v, -len);
+      E('line', { x1:round(a[0],2), y1:round(a[1],2), x2:round(b[0],2), y2:round(b[1],2),
+        stroke:c.rulec, 'stroke-width':round(c.lw*(major?.9:.6),2), opacity:major?.85:.5 }, tg);
+    }
+  }
+
+  /* a light running the length of the rail, forever */
+  const glow = E('line', { x1:round(r0[0],2), y1:round(r0[1],2), x2:round(r1[0],2), y2:round(r1[1],2),
+    stroke:c.acc2c, 'stroke-width':round(c.lw*2.2,2), 'stroke-linecap':'round',
+    'stroke-dasharray':round(c.base*.10,2)+' '+round((L+2*over),2), opacity:0, class:'decor' }, c.world);
+  c.ambient.push({ el:glow, dur:5200/Math.max(.2,S.ambR),
+    kf:[{strokeDashoffset:round(c.base*.10,2), opacity:.85},{strokeDashoffset:round(-(L+2*over),2), opacity:.85}], ease:'linear' });
+
+  c.ev.forEach((e,i) => {
+    const g    = E('g', { class:'evg', 'data-i':i }, c.world);
+    const side = (i % 2 === 0) ? -1 : 1;               /* alternate either side  */
+    const R    = magR(c,e);
+    const node = XY(A[i], 0);
+    if (e.brk){
+      const a = XY(A[i]-step*.5, -c.base*.06), b = XY(A[i]-step*.5, c.base*.06);
+      E('line', { x1:round(a[0],2), y1:round(a[1],2), x2:round(b[0],2), y2:round(b[1],2),
+        stroke:c.rulec, 'stroke-width':c.lw, 'stroke-dasharray':'4 6', class:'part' }, g);
+    }
+    const s1 = XY(A[i], 0), s2 = XY(A[i], side * c.base * .052);
+    E('line', { x1:round(s1[0],2), y1:round(s1[1],2), x2:round(s2[0],2), y2:round(s2[1],2),
+      stroke:c.rulec, 'stroke-width':round(c.lw*.9,2), class:'part' }, g);
+    dot(c, node[0], node[1], R, { parent:g, fill:c.accc });
+    halo(c, g, node[0], node[1], R, i);
+    if (V){
+      /* portrait: the block sits beside the rail, centred on its own node */
+      const tx = side * c.base * .072;
+      evText(c, g, e, i, tx, A[i], { anchor: side > 0 ? 'start' : 'end', mid:true, wrap:4 });
+    } else {
+      evText(c, g, e, i, A[i], side * c.base * .062, { anchor:'start', up: side < 0, wrap:4 });
+    }
+    c.items.push({ g, i, x:node[0], y:node[1] });
+  });
+
+  c.camAt = i => V ? `translate(0px, ${round(-A[i]*S.cam,2)}px)`
+                   : `translate(${round(-A[i]*S.cam,2)}px, 0px)`;
+  floatWorld(c, 3*S.amb);
+});
+
+/* ============ 02 · ORBIT ARC ============================================ */
+defStyle('arc','Orbit Arc','A great circle carrying every period; the ring turns so the live one lands at the reading point.', c => {
+  const R   = c.base * (c.vert ? 1.62 : .98);
+  const cx  = -R + c.base * .13;
+  const ang = clamp(.38 * S.gap * c.base / R, .12, .70);
+  const A   = c.ev.map((e,i) => (i) * ang);
+
+  const arcPts = [];
+  for (let t = -ang*1.4; t <= A[c.n-1] + ang*1.4; t += ang/14) arcPts.push(pol(cx, 0, R, t));
+  const arcWrap = E('g', { class:'decor', 'data-pivot':`${round(cx,2)},0` }, c.world);
+  const arcEl = E('path', { d: pathD(arcPts), fill:'none', stroke:c.rulec,
+    'stroke-width':round(c.lw*.85,2), class:'decor railline' }, arcWrap);
+  c.drawables.push(arcEl);
+
+  c.ev.forEach((e,i) => {
+    const g = E('g', { class:'evg', 'data-i':i }, c.world);
+    const p = pol(cx, 0, R, A[i]);
+    const deg = A[i] * 180/Math.PI;
+    dot(c, p[0], p[1], magR(c,e)*.62, { parent:g, fill:c.inkc });
+    halo(c, g, p[0], p[1], magR(c,e)*.62, i);
+    /* the text counter-rotates about its own node, so it is level exactly when
+       the ring has brought it to the reading point and tilts as it leaves */
+    const tg = E('g', { class:'evtext', 'data-pivot':`${round(p[0],2)},${round(p[1],2)}` }, g);
+    tg.style.transform = `rotate(${round(deg,3)}deg)`;
+    /* the rotation puts this offset on the RADIUS, so every block sits the
+       same short distance outside the arc, with the period pinned to the line */
+    evText(c, tg, e, i, p[0] + c.base*.030, p[1],
+      { anchor:'start', align:'period', periodScale:.062, wrap:4 });
+    c.items.push({ g, i, x:p[0], y:p[1] });
+  });
+
+  if (S.ticks){
+    const tg = E('g', { class:'decor' }, c.world);
+    for (let t = -ang*1.2; t <= A[c.n-1] + ang*1.2; t += ang/5){
+      const a = pol(cx, 0, R - c.base*.012, t), b = pol(cx, 0, R + c.base*.012, t);
+      E('line', { x1:round(a[0],2), y1:round(a[1],2), x2:round(b[0],2), y2:round(b[1],2),
+        stroke:c.rulec, 'stroke-width':round(c.lw*.5,2), opacity:.6 }, tg);
+    }
+  }
+  c.camAt = i => `translate(${round(cx,2)}px,0px) rotate(${round(-A[i]*180/Math.PI*S.cam,3)}deg) translate(${round(-cx,2)}px,0px)`;
+  c.dimOthers = true;
+  c.ambient.push({ el:arcWrap, dur:14000/Math.max(.2,S.ambR),
+    kf:[{transform:'rotate(0deg)'},{transform:`rotate(${.8*S.amb}deg)`, offset:.5},{transform:'rotate(0deg)'}],
+    ease:'cubic-bezier(.45,0,.55,1)' });
+});
+
+/* ============ 03 · SCRUB RAIL =========================================== */
+defStyle('scrub','Scrub Rail','A locked playhead with the ruler running beneath it — the video-scrubber read. The ruler turns vertical and the playhead crosses the frame in a portrait cut.', c => {
+  const V     = c.vert;
+  const step  = c.base * .40 * S.gap * (V ? c.vs : c.hs);
+  const p0    = positions(c.n, c.ev, step*(c.n-1));
+  const L     = p0[c.n-1] - p0[0] || step;
+  const A     = p0.map(v => v - L/2);
+  const over  = c.base * .8;
+  const off   = c.base * (V ? -.20 : .16);            /* rail offset ACROSS      */
+  const XY    = (al, ac) => V ? [ac, al] : [al, ac];
+
+  /* parallax tick field — its own constant crawl, independent of the camera */
+  const tf = E('g', { class:'decor ticks' }, c.world);
+  for (let v = Math.ceil((A[0]-over)/(step/8))*(step/8); v <= A[c.n-1]+over; v += step/8){
+    const major = Math.abs(Math.round(v/(step/8)) % 4) === 0;
+    const len = (major ? 1 : .46) * c.base * .030;
+    const a = XY(v, off), b = XY(v, off - (V ? -len : len));
+    E('line', { x1:round(a[0],2), y1:round(a[1],2), x2:round(b[0],2), y2:round(b[1],2),
+      stroke:c.rulec, 'stroke-width':round(c.lw*(major?.9:.6),2), opacity:major?.85:.5 }, tf);
+  }
+  c.ambient.push({ el:tf, dur:11000/Math.max(.2,S.ambR),
+    kf:[{transform:'translate(0px,0px)'},
+        {transform: V ? `translateY(${round(-step/2,2)}px)` : `translateX(${round(-step/2,2)}px)`}], ease:'linear' });
+
+  const r0 = XY(A[0]-over, off), r1 = XY(A[c.n-1]+over, off);
+  const r = rail(c, r0[0], r0[1], r1[0], r1[1], { w:c.lw*1.1, cap:'round', cls:'decor railline' });
+  c.drawables.push(r);
+
+  c.ev.forEach((e,i) => {
+    const g = E('g', { class:'evg', 'data-i':i }, c.world);
+    const lead = V ? c.base*.055 : -c.base*.09;
+    const s1 = XY(A[i], off), s2 = XY(A[i], off + lead);
+    E('line', { x1:round(s1[0],2), y1:round(s1[1],2), x2:round(s2[0],2), y2:round(s2[1],2),
+      stroke:c.rulec, 'stroke-width':round(c.lw*.85,2), class:'part' }, g);
+    const node = XY(A[i], off);
+    dot(c, node[0], node[1], magR(c,e)*.8, { parent:g, fill:c.accc });
+    if (V) evText(c, g, e, i, off + c.base*.075, A[i], { anchor:'start', mid:true, wrap:4 });
+    else   evText(c, g, e, i, A[i], off - c.base*.115, { anchor:'start', up:true, wrap:4 });
+    c.items.push({ g, i, x:node[0], y:node[1] });
+  });
+
+  /* the playhead sits OUTSIDE the moving world so it stays locked to frame */
+  const ph = E('g', { class:'decor playhead' }, c.fixed);
+  const h1 = XY(0, off - (V ? c.base*.34 : c.base*.30)), h2 = XY(0, off + c.base*.075);
+  E('line', { x1:round(h1[0],2), y1:round(h1[1],2), x2:round(h2[0],2), y2:round(h2[1],2),
+    stroke:c.acc2c, 'stroke-width':round(c.lw*1.7,2), 'stroke-linecap':'round' }, ph);
+  const t1 = XY(-c.base*.016, off + .075*c.base), t2 = XY(c.base*.016, off + .075*c.base),
+        t3 = XY(0, off + .042*c.base);
+  E('path', { d:`M ${round(t1[0],2)} ${round(t1[1],2)} L ${round(t2[0],2)} ${round(t2[1],2)} L ${round(t3[0],2)} ${round(t3[1],2)} Z`,
+    fill:c.acc2c }, ph);
+  c.ambient.push({ el:ph, dur:2200/Math.max(.2,S.ambR),
+    kf:[{opacity:1},{opacity:.55, offset:.5},{opacity:1}], ease:'cubic-bezier(.45,0,.55,1)' });
+
+  c.camAt = i => V ? `translate(0px, ${round(-A[i]*S.cam,2)}px)`
+                   : `translate(${round(-A[i]*S.cam,2)}px, 0px)`;
+  c.dimOthers = true;
+});
+
+/* ============ 04 · VERTICAL LADDER ====================================== */
+defStyle('ladder','Vertical Ladder','A centre spine with alternating cards — the format that survives a 9:16 crop.', c => {
+  const step = c.base * .30 * S.gap * c.vs;
+  const ys0  = positions(c.n, c.ev, step*(c.n-1));
+  const Lh   = ys0[c.n-1] - ys0[0] || step;
+  const ys   = ys0.map(y => y - Lh/2);
+  const over = c.base * .13;
+  const armR = c.base * .045;
+
+  const r = rail(c, 0, ys[0]-over, 0, ys[c.n-1]+over, { w:c.lw, cap:'round', cls:'decor railline' });
+  c.drawables.push(r);
+
+  const dashG = E('g', { class:'decor' }, c.world);
+  c.ev.forEach((e,i) => {
+    const g = E('g', { class:'evg', 'data-i':i }, c.world);
+    const right = (i % 2 === 0), sx = right ? armR : -armR;
+    const arm = E('line', { x1:0, y1:round(ys[i],2), x2:round(sx,2), y2:round(ys[i],2),
+      stroke:c.rulec, 'stroke-width':round(c.lw*.9,2), 'stroke-dasharray':`${round(c.lw*2.2,2)} ${round(c.lw*2.6,2)}`, class:'part' }, g);
+    c.ambient.push({ el:arm, dur:2400/Math.max(.2,S.ambR),
+      kf:[{strokeDashoffset:0},{strokeDashoffset:round(-(c.lw*4.8),2)}], ease:'linear' });
+    dot(c, 0, ys[i], magR(c,e)*.78, { parent:g, fill:c.accc });
+    halo(c, g, 0, ys[i], magR(c,e)*.78, i);
+    evText(c, g, e, i, sx + (right ? c.base*.022 : -c.base*.022), ys[i] - c.base*.012,
+      { anchor: right ? 'start' : 'end', wrap:5, periodScale:.05 });
+    c.items.push({ g, i, x:0, y:ys[i] });
+  });
+  c.camAt = i => `translate(0px, ${round(-ys[i]*S.cam,2)}px)`;
+  floatWorld(c, 2.5*S.amb);
+});
+
+/* ============ 05 · COMPARATIVE LANES ==================================== */
+defStyle('lanes','Comparative Lanes','Parallel tracks with duration bars — the Gantt read, for things that overlap. Lanes lie flat in landscape and stand as columns in portrait.', c => {
+  const V     = c.vert;
+  const step  = c.base * .40 * S.gap * (V ? c.vs : c.hs);
+  const p0    = positions(c.n, c.ev, step*(c.n-1));
+  const L     = p0[c.n-1] - p0[0] || step;
+  const A     = p0.map(v => v - L/2);
+  const nl    = Math.min(4, Math.max(2, Math.ceil(c.n/2)));
+  const lh    = V ? Math.min(c.CW/(nl+.6), c.base*.24) : c.base*.072;
+  const top   = -(nl*lh)/2;
+  const over  = c.base * .22;
+  const XY    = (al, ac) => V ? [ac, al] : [al, ac];
+
+  for (let k=0;k<=nl;k++){
+    const a = XY(A[0]-over, top + k*lh), b = XY(A[c.n-1]+over, top + k*lh);
+    rail(c, a[0], a[1], b[0], b[1], { w:c.lw*.6, op:.55 });
+  }
+  if (S.ticks){
+    const tg = E('g', { class:'decor ticks' }, c.world);
+    for (let v = Math.ceil((A[0]-over)/(step/4))*(step/4); v <= A[c.n-1]+over; v += step/4){
+      const major = Math.abs(Math.round(v/(step/4)) % 4) === 0;
+      const len = (major ? 1 : .46) * c.base * .018;
+      const a = XY(v, top), b = XY(v, top - len);
+      E('line', { x1:round(a[0],2), y1:round(a[1],2), x2:round(b[0],2), y2:round(b[1],2),
+        stroke:c.rulec, 'stroke-width':round(c.lw*(major?.9:.6),2), opacity:major?.85:.5 }, tg);
+    }
+  }
+  c.ev.forEach((e,i) => {
+    const g   = E('g', { class:'evg', 'data-i':i }, c.world);
+    const ln  = i % nl;
+    const mx = Math.max.apply(null, c.ev.map(x=>x.mag)) || 1;
+    const len = Math.max((i < c.n-1 ? A[i+1]-A[i] : step) * S.barLen *
+      (.34 + .62 * Math.pow(e.mag/mx, S.magGamma)), step*.2);
+    const ac  = top + ln*lh + lh*.20, th = lh*.60;
+    const o   = XY(A[i], ac);
+    const bar = E('rect', {
+      x: round(V ? o[0] : o[0], 2), y: round(o[1], 2),
+      width:  round(V ? th  : len, 2),
+      height: round(V ? len : th , 2),
+      rx: round(th*.30, 2), fill: i===0 ? c.acc2c : c.accc, opacity:.92, class:'part bar' }, g);
+    bar.style.transformOrigin = V ? '50% 0%' : '0% 50%';
+    if (V){
+      /* portrait: the period and its title live inside the column */
+      txt(g, e.label, o[0] + th*.5, o[1] + c.base*.044, { size:szP(c.base,.032), w:700,
+        fill:c.bgc, anchor:'middle', cls:'part period' });
+      if (e.title){
+        const words = e.title.split(' '), lines = [];
+        for (let k=0;k<words.length;k+=2) lines.push(words.slice(k,k+2).join(' '));
+        lines.forEach((wl, li) => txt(g, wl, o[0] + th*.5, o[1] + c.base*(.078 + li*.026),
+          { size:szT(c.base,.0185), w:600, fill:c.bgc, anchor:'middle', cls:'part title' }));
+      }
+    } else {
+      txt(g, e.label, o[0] + c.base*.010, o[1] + th*.70, { size:szP(c.base,.021), w:700,
+        fill:c.bgc, anchor:'start', cls:'part period' });
+      txt(g, e.title, A[i], top - c.base*.030, { size:szT(c.base,.020), w:650,
+        fill:c.inkc, anchor:'start', cls:'part title', split:'word' });
+      if (e.note && S.notes){
+        const words = e.note.split(' '), lines = [];
+        for (let k=0;k<words.length;k+=4) lines.push(words.slice(k,k+4).join(' '));
+        lines.forEach((wl, li) => txt(g, wl, A[i],
+          top + nl*lh + c.base*(.040 + (i % nl)*.030) + li*c.base*.021,
+          { size:szN(c.base,.0155), fill:c.dimc, anchor:'start', cls:'part note' }));
+      }
+    }
+    c.items.push({ g, i, x:o[0], y:o[1] });
+  });
+
+  const sw1 = XY(0, top - c.base*.05), sw2 = XY(0, top + nl*lh + c.base*.02);
+  const sweep = E('line', { x1:round(sw1[0],2), y1:round(sw1[1],2), x2:round(sw2[0],2), y2:round(sw2[1],2),
+    stroke:c.acc2c, 'stroke-width':round(c.lw*1.4,2), opacity:0, class:'decor' }, c.world);
+  const mv = t => V ? `translateY(${round(t,2)}px)` : `translateX(${round(t,2)}px)`;
+  c.ambient.push({ el:sweep, dur:6400/Math.max(.2,S.ambR),
+    kf:[{transform: mv(A[0]-over), opacity:0},{opacity:.75*S.amb, offset:.06},
+        {opacity:.75*S.amb, offset:.94},{transform: mv(A[c.n-1]+over), opacity:0}], ease:'linear' });
+
+  c.camAt = i => V ? `translate(0px, ${round((-A[i] - c.CH*.20)*S.cam,2)}px)`
+                   : `translate(${round((-A[i] - c.CW*.20)*S.cam,2)}px, ${round(-c.base*.02,2)}px)`;
+});
+
+/* ============ 06 · SPIRAL CYCLE ========================================= */
+defStyle('spiral','Spiral Cycle','A coil for long or repeating spans — the ring turns and scales the live period forward.', c => {
+  const turns = 1.40, r0 = c.base*.30, r1 = c.base*(.60 + .05*S.gap);
+  const th    = c.ev.map((e,i) => (i/Math.max(1,c.n-1)) * turns * Math.PI*2 * .92 + .35);
+  const rr    = t => r0 + (r1-r0) * (t/(turns*Math.PI*2));
+  const pts   = [];
+  for (let t = 0; t <= turns*Math.PI*2 + .4; t += .07) pts.push(pol(0,0,rr(t),t));
+  const spWrap = E('g', { class:'decor', 'data-pivot':'0,0' }, c.world);
+  const sp = E('path', { d: smoothD(pts), fill:'none', stroke:c.rulec,
+    'stroke-width':round(c.lw*.8,2), 'stroke-linecap':'round', class:'decor railline' }, spWrap);
+  c.drawables.push(sp);
+
+  const rRead = c.base * .34;
+  c.ev.forEach((e,i) => {
+    const g = E('g', { class:'evg', 'data-i':i }, c.world);
+    const p = pol(0,0, rr(th[i]), th[i]);
+    const deg = th[i]*180/Math.PI;
+    dot(c, p[0], p[1], magR(c,e)*.62, { parent:g, fill:c.accc });
+    halo(c, g, p[0], p[1], magR(c,e)*.62, i);
+    const tg = E('g', { class:'evtext', 'data-pivot':`${round(p[0],2)},${round(p[1],2)}` }, g);
+    tg.style.transform = `rotate(${round(deg,3)}deg)`;
+    evText(c, tg, e, i, p[0] + c.base*.028, p[1], { anchor:'start', align:'period', periodScale:.050, wrap:4 });
+    c.items.push({ g, i, x:p[0], y:p[1] });
+  });
+  /* rotate the live period round to angle 0, scale its radius to the reading
+     radius, then slide that point onto the world origin */
+  c.camAt = i => {
+    const s  = clamp(rRead / Math.max(1e-3, rr(th[i])), .74, 1.26);
+    const sc = 1 + (s-1)*S.cam;
+    const tx = -rRead * S.cam;
+    return `translate(${round(tx,2)}px,0px) scale(${round(sc,4)}) rotate(${round(-th[i]*180/Math.PI*S.cam,3)}deg)`;
+  };
+  c.dimOthers = true;
+  c.ambient.push({ el:spWrap, dur:26000/Math.max(.2,S.ambR),
+    kf:[{transform:'rotate(0deg)'},{transform:`rotate(${round(6*S.amb,2)}deg)`}], ease:'linear' });
+});
+
+/* ============ 07 · DEPTH DOLLY ========================================== */
+defStyle('depth','Depth Dolly','Periods laid out in Z — the camera flies the timeline instead of panning it.', c => {
+  const f = c.base * 1.55, zStep = c.base * (.72 * S.gap);
+  const lat   = Math.min(c.base * (c.vert ? .20 : .36), c.CW * .19);
+  const halfW = Math.min(c.base * .30, c.CW * .33);
+  const vlat  = c.base * (c.vert ? .24 : .15);
+  c.ev.forEach((e,i) => {
+    const g = E('g', { class:'evg', 'data-i':i }, c.world);
+    const lx = (i % 2 ? 1 : -1) * lat, ly = (i % 3 === 0 ? -1 : 1) * vlat;
+    E('line', { x1:round(-halfW,2), y1:0, x2:round(halfW,2), y2:0,
+      stroke:c.rulec, 'stroke-width':round(c.lw*1.1,2), class:'part' }, g);
+    dot(c, -halfW, 0, magR(c,e)*.7, { parent:g, fill:c.acc2c });
+    evText(c, g, e, i, -halfW, -c.base*.030, { anchor:'start', up:true, wrap:4, periodScale:.056 });
+    g.setAttribute('data-lx', lx); g.setAttribute('data-ly', ly);
+    c.items.push({ g, i, x:lx, y:ly });
+  });
+  c.evXform = (j, i) => {
+    const z  = (j - i) * zStep;
+    const k  = f / Math.max(f*.16, f + z);
+    const it = c.items[j], live = c.items[clamp(i, 0, c.items.length-1)];
+    /* one plate flies past the lens rather than vanishing the instant it is
+       passed, and the plates ahead stay visible so the corridor reads */
+    const ahead = Math.max(0, j - i), behind = Math.max(0, i - j);
+    const o = behind ? clamp(1 - behind*.95, 0, 1) : clamp(1 - ahead*.30, 0, 1);
+    return { t:`translate(${round(it.x*k - live.x,2)}px, ${round(it.y*k - live.y,2)}px) scale(${round(k,4)})`,
+             o: z < -zStep*0.9 ? 0 : o };
+  };
+  c.camAt = () => 'translate(0px,0px)';
+  c.enterAtStart = true;      /* the corridor exists before the camera enters it */
+  /* dust in the beam — sustained, never resolves */
+  const dg = E('g', { class:'decor' }, c.world);
+  for (let k=0;k<26;k++){
+    const px = (rnd(k*3.1)-.5)*c.base*1.5, py = (rnd(k*7.7)-.5)*c.base*.85;
+    const d = E('circle', { cx:round(px,2), cy:round(py,2), r:round(c.base*(.0012+.0022*rnd(k*5.3)),2),
+      fill:c.dimc, opacity:.0 }, dg);
+    c.ambient.push({ el:d, dur:(5200 + rnd(k*2.9)*7000)/Math.max(.2,S.ambR), delay:rnd(k*11.3)*4000,
+      kf:[{opacity:0, transform:'translateY(0px)'},{opacity:.55*S.amb, offset:.3},
+          {opacity:0, transform:`translateY(${round(-c.base*.11,2)}px)`}], ease:'linear' });
+  }
+});
+
+/* ============ 08 · ARCHIVAL STRIP ======================================= */
+defStyle('archive','Archival Strip','Torn tape, brushed rules and moving grain — the documentary title-card read. Cards sit side by side in landscape and stack in portrait.', c => {
+  const V     = c.vert;
+  const step  = c.base * (V ? .92 : 1.02) * S.gap * (V ? c.vs : c.hs);
+  const A     = c.ev.map((e,i) => i*step - (c.n-1)*step/2);
+  const tapeW = c.base * (V ? .34 : .30), tapeH = c.base*.105;
+  const brW   = Math.min(c.base*.34, c.CW*.40);
+
+  function tornTape(g, x, y, w, h, seed){
+    const seg = 7, pts = [];
+    for (let i=0;i<=seg;i++){ const t=i/seg; pts.push([x + t*w, y + (rnd(i*3.7+seed)-.5)*h*.16]); }
+    for (let i=seg;i>=0;i--){ const t=i/seg; pts.push([x + t*w, y + h + (rnd(i*5.1+seed)-.5)*h*.16]); }
+    return E('path', { d: pathD(pts)+' Z', fill:c.inkc, opacity:.93, class:'part tape' }, g);
+  }
+  function brush(g, x1, y, x2, h){
+    const seg = 22, top = [], bot = [];
+    for (let i=0;i<=seg;i++){
+      const t = i/seg, xx = lerp(x1,x2,t);
+      const th = h * (.35 + .65*Math.sin(Math.PI*Math.pow(t,.75))) * (.8 + .4*rnd(i*2.3));
+      top.push([xx, y - th/2]); bot.push([xx, y + th/2]);
+    }
+    return E('path', { d: smoothD(top) + ' L' + round(bot[seg][0],2)+','+round(bot[seg][1],2) + ' ' +
+      smoothD(bot.slice().reverse()).replace(/^M/,'L') + ' Z', fill:c.inkc, opacity:.88, class:'part brush' }, g);
+  }
+
+  c.ev.forEach((e,i) => {
+    const g  = E('g', { class:'evg', 'data-i':i }, c.world);
+    const cx = V ? 0 : A[i], cy = V ? A[i] : 0;
+    const rot = (rnd(i*4.4)-.5)*2.2;
+    const tg = E('g', { 'data-pivot':`${round(cx,2)},${round(cy,2)}` }, g);
+    tg.style.transform = `rotate(${round(rot,2)}deg)`;
+    tornTape(tg, cx - tapeW/2, cy - tapeH/2 - c.base*.055, tapeW, tapeH, A[i]);
+    txt(tg, e.label, cx, cy - c.base*.055 + tapeH*.10, { size:szP(c.base,.052), w:F.w,
+      fill:c.bgc, anchor:'middle', cls:'part period' });
+    brush(tg, cx - brW, cy + c.base*.032, cx + brW, c.base*.017);
+    if (e.title) txt(tg, e.title, cx, cy + c.base*.098, { size:szT(c.base,.030), w:650,
+      fill:c.inkc, anchor:'middle', cls:'part title', split:'word' });
+    if (e.note && S.notes) txt(tg, e.note, cx, cy + c.base*.140, { size:szN(c.base,.0185),
+      fill:c.dimc, anchor:'middle', cls:'part note' });
+    c.items.push({ g, i, x:cx, y:cy });
+  });
+
+  /* three turbulence plates cross-fading -> grain that never repeats on a beat */
+  const dfs = c.defs;
+  [1,2,3].forEach(sd => {
+    const fl = E('filter', { id:'grain'+sd, x:'-20%', y:'-20%', width:'140%', height:'140%' }, dfs);
+    E('feTurbulence', { type:'fractalNoise', baseFrequency:0.82, numOctaves:2, seed:sd*17, result:'n' }, fl);
+    E('feColorMatrix', { type:'saturate', values:'0' }, fl);
+  });
+  const spanA = (A[c.n-1] - A[0]) + c.base*2, spanB = c.base*1.6;
+  const gg = E('g', { class:'decor grain' }, c.world);
+  [1,2,3].forEach((sd,k) => {
+    const r = E('rect', {
+      x: round(V ? -spanB/2 : A[0]-c.base, 2), y: round(V ? A[0]-c.base : -spanB/2, 2),
+      width:  round(V ? spanB : spanA, 2), height: round(V ? spanA : spanB, 2),
+      filter:`url(#grain${sd})`, opacity:0, 'mix-blend-mode':'overlay' }, gg);
+    c.ambient.push({ el:r, dur:420/Math.max(.2,S.ambR),
+      kf:[{opacity: k===0 ? .12*S.amb : 0},{opacity: k===1 ? .12*S.amb : 0, offset:.34},
+          {opacity: k===2 ? .12*S.amb : 0, offset:.67},{opacity: k===0 ? .12*S.amb : 0}], ease:'steps(1,end)' });
+  });
+  /* light leak drifting across, forever */
+  const lg = E('radialGradient', { id:'leak' }, dfs);
+  E('stop', { offset:'0%',   'stop-color':c.acc2c, 'stop-opacity':.34 }, lg);
+  E('stop', { offset:'100%', 'stop-color':c.acc2c, 'stop-opacity':0 }, lg);
+  const leak = E('ellipse', { cx:0, cy:round(-c.base*.10,2), rx:round(c.base*.55,2),
+    ry:round(c.base*.34,2), fill:'url(#leak)', opacity:0, class:'decor' }, c.world);
+  const lk = (S.theme === 'dark' ? 1 : .30) * S.amb;   /* a leak blooms on white */
+  const mv = t => V ? `translate(0px,${round(t,2)}px)` : `translate(${round(t,2)}px,0px)`;
+  c.ambient.push({ el:leak, dur:13000/Math.max(.2,S.ambR),
+    kf:[{transform: mv(-c.base*.5), opacity:.18*lk},
+        {opacity:.5*lk, offset:.5},
+        {transform: mv(c.base*.5), opacity:.18*lk}], ease:'cubic-bezier(.45,0,.55,1)' });
+
+  c.camAt = i => V ? `translate(0px, ${round(-A[i]*S.cam,2)}px)`
+                   : `translate(${round(-A[i]*S.cam,2)}px, 0px)`;
+  c.dimOthers = true;
+});
+
+/* ============ 09 · RADIAL DIAL ========================================== */
+defStyle('dial','Radial Dial','A 360° face with a sweeping hand — built for hours, months and anything that cycles.', c => {
+  const R = Math.min(c.CW, c.CH) * .42 * (0.8 + .2*S.gap);
+  const A = c.ev.map((e,i) => -Math.PI/2 + i * (Math.PI*2/c.n));
+
+  const ring = E('circle', { cx:0, cy:0, r:round(R,2), fill:'none', stroke:c.rulec,
+    'stroke-width':round(c.lw,2), class:'decor railline' }, c.world);
+  c.drawables.push(ring);
+  if (S.ticks){
+    const tg = E('g', { class:'decor' }, c.world);
+    for (let k=0;k<72;k++){
+      const a = -Math.PI/2 + k*(Math.PI*2/72), maj = k % 6 === 0;
+      const p1 = pol(0,0, R - (maj ? c.base*.030 : c.base*.014), a), p2 = pol(0,0,R,a);
+      E('line', { x1:round(p1[0],2), y1:round(p1[1],2), x2:round(p2[0],2), y2:round(p2[1],2),
+        stroke:c.rulec, 'stroke-width':round(c.lw*(maj?1:.55),2), opacity:maj?.9:.5 }, tg);
+    }
+    c.ambient.push({ el:tg, dur:44000/Math.max(.2,S.ambR),
+      kf:[{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}], ease:'linear' });
+  }
+  const hand = E('g', { class:'decor hand', 'data-pivot':'0,0' }, c.world);
+  E('path', { d:`M ${round(-c.base*.008,2)} ${round(c.base*.05,2)} L ${round(c.base*.008,2)} ${round(c.base*.05,2)} L ${round(c.base*.0028,2)} ${round(-R*.90,2)} L ${round(-c.base*.0028,2)} ${round(-R*.90,2)} Z`,
+    fill:c.acc2c }, hand);
+  E('circle', { cx:0, cy:0, r:round(c.base*.018,2), fill:c.accc }, hand);
+  E('circle', { cx:0, cy:0, r:round(c.base*.008,2), fill:c.bgc }, hand);
+  c.tracks.push({ el:hand, at:i => `rotate(${round((A[i]+Math.PI/2)*180/Math.PI * S.cam, 3)}deg)` });
+  c.ambient.push({ el:hand, dur:3600/Math.max(.2,S.ambR),
+    kf:[{transform:'rotate(0deg)'},{transform:`rotate(${round(.55*S.amb,2)}deg)`, offset:.5},{transform:'rotate(0deg)'}],
+    ease:'cubic-bezier(.45,0,.55,1)', additive:true });
+
+  c.ev.forEach((e,i) => {
+    const g = E('g', { class:'evg', 'data-i':i }, c.world);
+    const p = pol(0,0,R,A[i]), q = pol(0,0,R + c.base*.052, A[i]);
+    dot(c, p[0], p[1], magR(c,e)*.55, { parent:g, fill:c.accc });
+    const deg = (A[i]+Math.PI/2)*180/Math.PI;
+    const rimAnchor = Math.cos(A[i]) < -0.15 ? 'end' : (Math.cos(A[i]) > .15 ? 'start' : 'middle');
+    txt(g, e.label, q[0], q[1] + c.base*.008, { size:szU(c.base,.024), w:700,
+      ls:szU(c.base,.024)*parseFloat(F.caps)*.4, fill:c.dimc, anchor:rimAnchor, cls:'part rim' });
+    /* the readout lives dead centre and cross-fades as the hand arrives */
+    const cg = E('g', { class:'readout' }, g);
+    txt(cg, e.label, 0, -c.base*.010, { size:szP(c.base,.088), w:F.w, ls:-szP(c.base,.088)*.03,
+      fill:c.inkc, anchor:'middle', cls:'part period' });
+    if (unitOn())
+      txt(cg, UNIT_WORD[S.unit], 0, -c.base*.062, { size:szU(c.base,.0115), w:700,
+        ls:szU(c.base,.0115)*parseFloat(F.caps), fill:c.dimc, anchor:'middle', cls:'part unit' });
+    if (e.title) txt(cg, e.title, 0, c.base*.040, { size:szT(c.base,.026), w:650,
+      fill:c.inkc, anchor:'middle', cls:'part title', split:'word' });
+    if (e.note && S.notes) txt(cg, e.note, 0, c.base*.078, { size:szN(c.base,.0175),
+      fill:c.dimc, anchor:'middle', cls:'part note' });
+    c.items.push({ g, i, x:p[0], y:p[1], ghostEl:cg });
+  });
+  c.camAt = () => 'translate(0px,0px)';
+  c.dimOthers = true;
+  c.ghostMin = 0;                  /* a stack of ghosted readouts is mush */
+});
+
+/* ============ 10 · MAGNITUDE BARS ======================================= */
+defStyle('bars','Magnitude Bars','Period on the axis, weight in the column — a timeline that also carries a value. Columns in landscape, a horizontal bar chart in portrait.', c => {
+  const V     = c.vert;
+  const step  = c.base * (V ? .105 : .155) * S.gap * (V ? c.vs : c.hs) * (c.n > 8 ? .8 : 1);
+  const p0    = positions(c.n, c.ev, step*(c.n-1));
+  const L     = p0[c.n-1] - p0[0] || step;
+  const A     = p0.map(v => v - L/2);
+  const bw    = Math.min(step*.62, c.base*.092) * S.barW;
+  const maxM  = Math.max.apply(null, c.ev.map(e=>e.mag)) || 1;
+  const hMax  = (V ? Math.min(c.CW*.52, c.base*.46) : c.base*.34) * S.barLen;
+  const zero  = V ? -c.CW*.24 : 0;                    /* the baseline, ACROSS   */
+  const XY    = (al, ac) => V ? [ac, al] : [al, ac];
+
+  const b0 = XY(A[0]-step*.7, zero), b1 = XY(A[c.n-1]+step*.7, zero);
+  const base = rail(c, b0[0], b0[1], b1[0], b1[1], { w:c.lw*1.2, cap:'round', cls:'decor railline' });
+  c.drawables.push(base);
+
+  c.ev.forEach((e,i) => {
+    const g = E('g', { class:'evg', 'data-i':i }, c.world);
+    /* magMin is the floor every bar keeps; gamma exaggerates or flattens the
+       difference between them without touching the data */
+    const h = hMax * (S.magMin + (1 - S.magMin) * Math.pow(e.mag/maxM, S.magGamma));
+    const o = V ? [zero, A[i]-bw/2] : [A[i]-bw/2, -h];
+    const r = E('rect', { x:round(o[0],2), y:round(o[1],2),
+      width:  round(V ? h  : bw, 2),
+      height: round(V ? bw : h , 2),
+      rx:round(bw*.14,2), fill:c.accc, opacity:.94, class:'part bar' }, g);
+    r.style.transformOrigin = V ? '0% 50%' : '50% 100%';
+    c.ambient.push({ el:r, dur:(3400 + i*260)/Math.max(.2,S.ambR),
+      kf:[{transform: V?'scaleX(1)':'scaleY(1)'},
+          {transform: V?`scaleX(${round(1+.022*S.amb,4)})`:`scaleY(${round(1+.022*S.amb,4)})`, offset:.5},
+          {transform: V?'scaleX(1)':'scaleY(1)'}],
+      ease:'cubic-bezier(.45,0,.55,1)', additive:true });
+    if (V){
+      txt(g, e.label, zero - c.base*.018, A[i] + c.base*.008, { size:szP(c.base,.0225), w:700,
+        fill:c.inkc, anchor:'end', cls:'part period' });
+      if (e.title) txt(g, e.title, zero + h + c.base*.018, A[i] + c.base*.006,
+        { size:szT(c.base,.0175), w:650, fill:c.dimc, anchor:'start', cls:'part title' });
+      if (S.magValue) txt(g, String(e.mag), zero + h - c.base*.014, A[i] + c.base*.008,
+        { size:szU(c.base,.017), w:700, fill:c.bgc, anchor:'end', cls:'part magval' });
+    } else {
+      txt(g, e.label, A[i], c.base*.036, { size:szP(c.base,.0205), w:700,
+        fill:c.inkc, anchor:'middle', cls:'part period' });
+      if (e.title) txt(g, e.title, A[i], -h - c.base*.020, { size:szT(c.base,.0175), w:650,
+        fill:c.dimc, anchor:'middle', cls:'part title' });
+      if (S.magValue) txt(g, String(e.mag), A[i], -h + c.base*.030,
+        { size:szU(c.base,.017), w:700, fill:c.bgc, anchor:'middle', cls:'part magval' });
+      if (unitOn() && S.unitPos === 'under')
+        txt(g, UNIT_WORD[S.unit], A[i], c.base*.056, { size:szU(c.base,.0098), w:700,
+          ls:szU(c.base,.0098)*parseFloat(F.caps), fill:c.dimc, anchor:'middle', cls:'part unit' });
+    }
+    c.items.push({ g, i, x:V?zero:A[i], y:V?A[i]:0 });
+  });
+
+  const s0 = XY(A[0]-step*.7, zero - (V ? -hMax*1.18 : hMax*1.18));
+  const scan = E('rect', {
+    x: round(V ? Math.min(zero, zero+hMax*1.18) : s0[0], 2),
+    y: round(V ? s0[1] : -hMax*1.18, 2),
+    width:  round(V ? hMax*1.18 : c.base*.012, 2),
+    height: round(V ? c.base*.012 : hMax*1.18, 2),
+    fill:c.acc2c, opacity:0, class:'decor' }, c.world);
+  const mv = t => V ? `translateY(${round(t,2)}px)` : `translateX(${round(t,2)}px)`;
+  c.ambient.push({ el:scan, dur:7000/Math.max(.2,S.ambR),
+    kf:[{transform: mv(0), opacity:0},{opacity:.5*S.amb, offset:.08},{opacity:.5*S.amb, offset:.92},
+        {transform: mv(L + step*1.4), opacity:0}], ease:'linear' });
+
+  const span = V ? c.CH : c.CW;
+  c.camAt = i => (L > span
+    ? (V ? `translate(0px, ${round(-A[i]*S.cam,2)}px)` : `translate(${round(-A[i]*S.cam,2)}px,0px)`)
+    : 'translate(0px,0px)');
+  c.dimOthers = (L > span);
+});
+
+/* ============ 11 · MILESTONE RIVER ====================================== */
+defStyle('river','Milestone River','A meandering path with a pulse that keeps running it long after the last node lands. Snakes across in landscape, down in portrait.', c => {
+  const V    = c.vert;
+  const step = c.base * .34 * S.gap * (V ? c.vs : c.hs);
+  const amp  = c.base * (V ? .13 : .11);
+  const A    = c.ev.map((e,i) => i*step - (c.n-1)*step/2);
+  const Cx   = c.ev.map((e,i) => Math.sin(i*1.15 + .6) * amp);
+  const XY   = (al, ac) => V ? [ac, al] : [al, ac];
+  const pts  = A.map((v,i) => XY(v, Cx[i]));
+  const head = XY(A[0]-step*.8, Cx[0]-amp*.5), tail = XY(A[c.n-1]+step*.8, Cx[c.n-1]+amp*.5);
+  const d    = smoothD([head].concat(pts, [tail]));
+
+  const path = E('path', { d, fill:'none', stroke:c.rulec, 'stroke-width':round(c.lw*1.25,2),
+    'stroke-linecap':'round', class:'decor railline' }, c.world);
+  c.drawables.push(path);
+  /* The current is the timeline. A head of water travels the path between
+     stops, arriving at each node exactly as that node lands, so the movement
+     and the water are the same movement rather than two loops running past
+     each other. */
+  const flow = E('path', { d, fill:'none', stroke:c.acc2c, 'stroke-width':round(c.lw*2.9,2),
+    'stroke-linecap':'round', opacity:.95, class:'decor flowhead' }, c.world);
+  c.postBuild.push(() => {
+    let len = 0;
+    try { len = flow.getTotalLength(); } catch(e){ return; }
+    if (!len) return;
+    const N = 420, samp = [];
+    for (let s=0; s<=N; s++){
+      try { const q = flow.getPointAtLength(len*s/N); samp.push([q.x, q.y]); } catch(e){ return; }
+    }
+    let cursor = 0;
+    const nodeLen = pts.map((nd, ix) => {
+      let best = cursor, bd = Infinity;
+      for (let s = cursor; s <= N - (pts.length - 1 - ix); s++){
+        const dx = samp[s][0]-nd[0], dy = samp[s][1]-nd[1], dd = dx*dx + dy*dy;
+        if (dd < bd){ bd = dd; best = s; }
+      }
+      cursor = Math.min(N, best + 1);          /* never walk back upstream */
+      return len*best/N;
+    });
+    /* if the renderer hands back metrics that do not advance along the
+       path, fall back to even spacing rather than parking every dash in the
+       wrong place */
+    const spread = nodeLen[nodeLen.length-1] - nodeLen[0];
+    if (!(spread > len*0.25))
+      for (let q=0;q<nodeLen.length;q++)
+        nodeLen[q] = len * (0.12 + 0.76 * (nodeLen.length>1 ? q/(nodeLen.length-1) : 0));
+    const seg = len * .17;
+    flow.setAttribute('stroke-dasharray', round(seg,2) + ' ' + round(len*2,2));
+    flow.setAttribute('stroke-dashoffset', round(seg - nodeLen[0], 2));
+    c.tracks.push({ el:flow, prop:'strokeDashoffset',
+      at: i => round(seg - nodeLen[clamp(i, 0, nodeLen.length-1)], 2) });
+    /* the surface keeps moving while the head is parked */
+    c.ambient.push({ el:path, dur:5200/Math.max(.2,S.ambR),
+      kf:[{opacity:.55},{opacity:1, offset:.5},{opacity:.55}], ease:'cubic-bezier(.45,0,.55,1)' });
+  });
+
+  c.ev.forEach((e,i) => {
+    const g    = E('g', { class:'evg', 'data-i':i }, c.world);
+    const node = pts[i];
+    const side = Cx[i] <= 0 ? -1 : 1;
+    const s2   = XY(A[i], Cx[i] + side*c.base*.045);
+    E('line', { x1:round(node[0],2), y1:round(node[1],2), x2:round(s2[0],2), y2:round(s2[1],2),
+      stroke:c.rulec, 'stroke-width':round(c.lw*.85,2), class:'part' }, g);
+    dot(c, node[0], node[1], magR(c,e)*.8, { parent:g, fill:c.accc });
+    halo(c, g, node[0], node[1], magR(c,e)*.8, i);
+    if (V)
+      evText(c, g, e, i, Cx[i] + side*c.base*.065, A[i],
+        { anchor: side > 0 ? 'start' : 'end', mid:true, wrap:4, periodScale:.048 });
+    else
+      evText(c, g, e, i, A[i], Cx[i] + side*c.base*.058,
+        { anchor:'middle', up: side < 0, wrap:4, periodScale:.048 });
+    c.items.push({ g, i, x:node[0], y:node[1] });
+  });
+  c.camAt = i => V ? `translate(${round(-Cx[i]*.55*S.cam,2)}px, ${round(-A[i]*S.cam,2)}px)`
+                   : `translate(${round(-A[i]*S.cam,2)}px, ${round(-Cx[i]*.55*S.cam,2)}px)`;
+  floatWorld(c, 3*S.amb);
+});
+
+/* ============ 12 · CARD DECK ============================================ */
+defStyle('stack','Card Deck','A physical deck advancing one card at a time — the cleanest way to hold a single period.', c => {
+  const cw = Math.min(c.CW*.82, c.base*1.02), ch = Math.min(c.CH*.52, c.base*.40);
+  const groups = [];
+  for (let i = c.n - 1; i >= 0; i--){          /* reversed so the live card paints on top */
+    const e = c.ev[i];
+    const g = E('g', { class:'evg', 'data-i':i }, c.world);
+    E('rect', { x:round(-cw/2,2), y:round(-ch/2,2), width:round(cw,2), height:round(ch,2),
+      rx:round(c.base*.012,2), fill:c.bgc, stroke:c.rulec, 'stroke-width':round(c.lw,2), class:'card' }, g);
+    E('rect', { x:round(-cw/2,2), y:round(-ch/2,2), width:round(cw,2), height:round(c.base*.006,2),
+      fill:c.acc2c, class:'part' }, g);
+    txt(g, String(i+1).padStart(2,'0') + ' / ' + String(c.n).padStart(2,'0'),
+      round(cw/2 - c.base*.030,2), round(-ch/2 + c.base*.048,2),
+      { size:szU(c.base,.0135), w:700, ls:szU(c.base,.0135)*parseFloat(F.caps),
+        fill:c.dimc, anchor:'end', cls:'part idx' });
+    txt(g, e.label, round(-cw/2 + c.base*.038,2), round(-ch/2 + c.base*.115,2),
+      { size:szP(c.base,.070), w:F.w, ls:-szP(c.base,.070)*.03, fill:c.inkc, anchor:'start', cls:'part period' });
+    if (unitOn())
+      txt(g, UNIT_WORD[S.unit], round(-cw/2 + c.base*.040,2), round(-ch/2 + c.base*.142,2),
+        { size:szU(c.base,.0105), w:700, ls:szU(c.base,.0105)*parseFloat(F.caps), fill:c.dimc, anchor:'start', cls:'part unit' });
+    E('line', { x1:round(-cw/2 + c.base*.038,2), y1:round(-ch/2 + c.base*.172,2),
+      x2:round(cw/2 - c.base*.038,2), y2:round(-ch/2 + c.base*.172,2),
+      stroke:c.rulec, 'stroke-width':round(c.lw*.8,2), class:'part rule' }, g);
+    if (e.title) txt(g, e.title, round(-cw/2 + c.base*.038,2), round(-ch/2 + c.base*.222,2),
+      { size:szT(c.base,.030), w:650, fill:c.inkc, anchor:'start', cls:'part title', split:'word' });
+    if (e.note && S.notes) txt(g, e.note, round(-cw/2 + c.base*.038,2), round(-ch/2 + c.base*.272,2),
+      { size:szN(c.base,.019), fill:c.dimc, anchor:'start', cls:'part note' });
+    groups[i] = g;
+  }
+  c.ev.forEach((e,i) => c.items.push({ g:groups[i], i, x:0, y:0 }));
+  c.enterAtStart = true;      /* the deck is a deck from the first frame */
+  c.evXform = (j, i) => {
+    const d = j - i;
+    if (d < 0) return { t:`translate(0px, ${round(-c.base*.30,2)}px) scale(1.06) rotate(-1.5deg)`, o:0 };
+    return { t:`translate(${round(d*c.base*.012,2)}px, ${round(d*c.base*.030,2)}px) scale(${round(1 - d*.045,4)})`,
+             o: clamp(1 - d*.28, 0, 1) };
+  };
+  c.camAt = () => 'translate(0px,0px)';
+  floatWorld(c, 4*S.amb);
+});
+
+/* ------------------------------------------------------------------ 6 BUILD
+   build() is DESTRUCTIVE and IDEMPOTENT: every run wipes the stage and
+   reconstructs from S. That is what makes every control a one-liner and what
+   makes deterministic frame-stepped export possible.                        */
+let C = null;
+
+function ctxFor(){
+  const [W,H] = ASPECTS[S.aspect];
+  S.W = W; S.H = H;
+  const base = Math.min(W,H);
+  const pad  = base * .07;
+  return {
+    W, H, base, pad, CW: W - pad*2, CH: H - pad*2,
+    hs: clamp(W / (base*1.42), .60, 1.14),      /* horizontal spacing factor */
+    vs: clamp(H / (base*1.42), .60, 1.14),      /* vertical spacing factor   */
+    vert: S.orient === 'vertical' ? true : S.orient === 'horizontal' ? false : (H > W),
+    ev: S.events, n: S.events.length,
+    inkc:P.ink, dimc:P.dim, rulec:P.rule, accc:P.acc, acc2c:P.acc2, bgc:P.bg,
+    lw: base * .00175 * S.weight,
+    items:[], ambient:[], tracks:[], drawables:[], postBuild:[],
+    camAt:null, evXform:null, dimOthers:false, ghostMin:null, enterAtStart:false, drift:null,
+    defs:null, world:null, fixed:null
+  };
+}
+
+function drawBackground(c, host){
+  const g = E('g', { id:'bgG' }, host);
+  if (!S.bg) { g.setAttribute('display','none'); return g; }
+  const W = c.W, H = c.H, d = c.defs;
+  if (S.bgStyle === 'grad'){
+    const lg = E('linearGradient', { id:'bgGrad', x1:'0', y1:'0', x2:'0.35', y2:'1' }, d);
+    E('stop', { offset:'0%',  'stop-color':P.bg }, lg);
+    E('stop', { offset:'100%','stop-color':S.theme==='dark' ? shade(P.bg, 22) : shade(P.bg,-14) }, lg);
+    E('rect', { x:0, y:0, width:W, height:H, fill:'url(#bgGrad)' }, g);
+  } else {
+    E('rect', { x:0, y:0, width:W, height:H, fill:P.bg }, g);
+  }
+  if (S.bgStyle === 'grid'){
+    const gg = E('g', { opacity:.5 }, g), sp = c.base*.052;
+    for (let x=0;x<=W;x+=sp) E('line', { x1:x, y1:0, x2:x, y2:H, stroke:P.rule, 'stroke-width':c.lw*.4 }, gg);
+    for (let y=0;y<=H;y+=sp) E('line', { x1:0, y1:y, x2:W, y2:y, stroke:P.rule, 'stroke-width':c.lw*.4 }, gg);
+  }
+  if (S.bgStyle === 'paper'){
+    const fl = E('filter', { id:'paperN', x:'0', y:'0', width:'100%', height:'100%' }, d);
+    E('feTurbulence', { type:'fractalNoise', baseFrequency:'0.7', numOctaves:'3', seed:'9' }, fl);
+    E('feColorMatrix', { type:'saturate', values:'0' }, fl);
+    E('rect', { x:0, y:0, width:W, height:H, filter:'url(#paperN)', opacity: S.theme==='dark'?.10:.16,
+      'mix-blend-mode': S.theme==='dark' ? 'screen' : 'multiply' }, g);
+  }
+  if (S.bgStyle === 'vign'){
+    const rg = E('radialGradient', { id:'vg', cx:'50%', cy:'50%', r:'72%' }, d);
+    E('stop', { offset:'55%', 'stop-color':'#000', 'stop-opacity':'0' }, rg);
+    E('stop', { offset:'100%','stop-color':'#000', 'stop-opacity': S.theme==='dark'?'0.72':'0.30' }, rg);
+    E('rect', { x:0, y:0, width:W, height:H, fill:'url(#vg)' }, g);
+  }
+  return g;
+}
+function shade(hex, amt){
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex); if (!m) return hex;
+  const n = parseInt(m[1],16);
+  const r = clamp(((n>>16)&255) + amt, 0, 255), gr = clamp(((n>>8)&255) + amt, 0, 255), b = clamp((n&255) + amt, 0, 255);
+  return '#' + ((1<<24) + (r<<16) + (gr<<8) + b).toString(16).slice(1);
+}
+
+function build(){
+  cancelAll();
+  P = PALETTES[S.theme][S.pal] || PALETTES[S.theme][Object.keys(PALETTES[S.theme])[0]];
+  F = FONTS[S.font];
+  S.events = parseEvents(S.raw);
+  if (!S.events.length) S.events = parseEvents('— | Add an event | period | title | note');
+  S.focus = clamp(S.focus, 0, S.events.length - 1);
+
+  const c = ctxFor(); C = c;
+  stage.style.width = c.W + 'px'; stage.style.height = c.H + 'px';
+  stage.classList.toggle('opaque', !!S.bg);
+  refImg.style.display = refImg.getAttribute('src') ? 'block' : 'none';
+
+  while (art.firstChild) art.removeChild(art.firstChild);
+  art.setAttribute('viewBox', `0 0 ${c.W} ${c.H}`);
+  art.setAttribute('width', c.W); art.setAttribute('height', c.H);
+  c.defs = E('defs', { id:'defs' }, art);
+  drawBackground(c, art);
+  E('rect', { id:'dimR', x:0, y:0, width:c.W, height:c.H, fill:'#000', opacity:round(S.dim,3) }, art);
+
+  const AXm = { l:.28, c:.5, r:.72 }, AYm = { t:.28, m:.5, b:.72 };
+  const ax = c.W*AXm[S.anchor[1]] + c.W*S.ox/100;
+  const ay = c.H*AYm[S.anchor[0]] + c.H*S.oy/100;
+  /* transform-box:view-box resolves transform-origin against the SVG's own
+     coordinate system, so "origin 0 0" is only the element's own origin when
+     the element is a DIRECT child of #art. Anything rotating or scaling —
+     the camera — has to live there, with the frame anchor folded into it.
+     Nested groups below carry translation only, which no origin can spoil. */
+  c.ax = ax; c.ay = ay;
+  const cam = E('g', { id:'cam', 'data-tbox':'vb' }, art);
+  c.drift  = E('g', { id:'camDrift', 'data-tbox':'vb' }, cam);
+  c.world  = E('g', { id:'world', 'data-tbox':'vb' }, c.drift);
+  const frameG = E('g', { id:'frameG', 'data-tbox':'vb',
+    transform:`translate(${round(ax,2)} ${round(ay,2)}) scale(${round(S.fill,4)})` }, art);
+  c.fixed  = E('g', { id:'fixedG', 'data-tbox':'vb' }, frameG);
+  c.cam = cam;
+
+  (STYLES[S.style] || STYLES.spine).render(c);
+
+  /* --- post-layout pass: every metric call below needs an ATTACHED node --- */
+  doSplits(art);
+  c.postBuild.forEach(fn => { try { fn(); } catch(e){ console.warn('postBuild', e); } });
+  c.drawables.forEach(el => {
+    try {
+      const len = el.getTotalLength ? el.getTotalLength() :
+        (function(){ const x1=+el.getAttribute('x1'),y1=+el.getAttribute('y1'),
+                           x2=+el.getAttribute('x2'),y2=+el.getAttribute('y2');
+                     return Math.hypot(x2-x1, y2-y1); })();
+      el.setAttribute('data-len', round(len,2));
+      el.setAttribute('stroke-dasharray', round(len,2));
+      el.setAttribute('stroke-dashoffset', 0);
+    } catch(e){}
+  });
+  /* wrap each event's parts so state tracks (ghosting, deck depth) never fight
+     the entrance animations, which live on the parts themselves */
+  /* An element turns about its own bounding-box centre (transform-box:
+     fill-box). Making the box symmetric about the point we want puts the
+     pivot exactly there — plain geometry, identical in every renderer and in
+     the export bake, unlike a transform-origin the bake has to guess at. */
+  Array.prototype.slice.call(art.querySelectorAll('[data-pivot]')).forEach(el => {
+    if (el.tagName !== 'g'){
+      console.warn('data-pivot needs a <g> to hold the pivot box, not <' + el.tagName + '>');
+      return;
+    }
+    if (el.querySelector(':scope > .pivotbox')) return;
+    const p = (el.getAttribute('data-pivot') || '0,0').split(',').map(parseFloat);
+    const px = isFinite(p[0]) ? p[0] : 0, py = isFinite(p[1]) ? p[1] : 0;
+    let bb; try { bb = el.getBBox(); } catch(e){ return; }
+    const X = Math.max(Math.abs(bb.x - px), Math.abs(bb.x + bb.width  - px));
+    const Y = Math.max(Math.abs(bb.y - py), Math.abs(bb.y + bb.height - py));
+    if (!(X > 0 || Y > 0)) return;
+    const r = E('rect', { class:'pivotbox', x:round(px - X,2), y:round(py - Y,2),
+      width:round(2*X,2), height:round(2*Y,2), fill:'none', stroke:'none' });
+    el.insertBefore(r, el.firstChild);
+  });
+  /* one swell layer per event, between the state track on .evg and the
+     content, so neither ever writes the other's transform */
+  c.items.forEach(it => {
+    let w = it.g.querySelector(':scope > .evswell');
+    if (!w){
+      w = document.createElementNS(NS, 'g');
+      w.setAttribute('class', 'evswell');
+      while (it.g.firstChild) w.appendChild(it.g.firstChild);
+      it.g.appendChild(w);
+    }
+    it.swell = w;
+    it.parts = Array.prototype.slice.call(it.g.querySelectorAll('.part'));
+  });
+
+  applyRestState(c);
+  layoutSafe(c);
+  fitStage();
+  refreshSummaries();
+  rebuild();
+}
+
+/* CSS transform syntax -> SVG attribute syntax, so the parked page (and any
+   cancelled run) shows the composed stop-0 pose instead of a raw pile. */
+/* the frame anchor and fill now ride on the camera, so every camera value
+   carries them */
+function framed(c, v){
+  return 'translate(' + round(c.ax,2) + 'px,' + round(c.ay,2) + 'px) scale(' +
+         round(S.fill,4) + ') ' + (v || '');
+}
+function toAttrTransform(css){
+  if (!css) return null;
+  return css.replace(/([-\d.]+)px/g, '$1').replace(/([-\d.]+)deg/g, '$1').replace(/,\s*/g, ' ');
+}
+function applyRestState(c){
+  const start = (S.mode === 'focus') ? clamp(S.focus, 0, c.n-1) : 0;
+  const gmin  = (c.ghostMin != null) ? c.ghostMin : S.ghost;
+  if (c.camAt) c.cam.setAttribute('transform', toAttrTransform(framed(c, c.camAt(start))) || '');
+  c.tracks.forEach(tr => {
+    const v = tr.at(start);
+    if (tr.prop && tr.prop !== 'transform')
+      tr.el.setAttribute(tr.prop.replace(/[A-Z]/g, m => '-' + m.toLowerCase()), v);
+    else tr.el.setAttribute('transform', toAttrTransform(v) || '');
+  });
+  if (c.evXform){
+    c.items.forEach((it, j) => {
+      const v = c.evXform(j, start);
+      it.g.setAttribute('transform', toAttrTransform(v.t) || '');
+      it.g.setAttribute('opacity', round(v.o, 3));
+    });
+  } else if (S.mode === 'focus' || c.dimOthers){
+    c.items.forEach((it, j) => (it.ghostEl || it.g).setAttribute('opacity', j === start ? 1 : round(gmin,3)));
+  }
+}
+
+/* ----------------------------------------------------------------- 7 LAYOUT */
+function layoutSafe(c){
+  const m = Math.min(c.W, c.H) * .07;
+  safeBox.style.left = m+'px'; safeBox.style.top = m+'px';
+  safeBox.style.width = (c.W - m*2)+'px'; safeBox.style.height = (c.H - m*2)+'px';
+}
+/* Render at TRUE output pixels and scale visually. Two separate traps here:
+   the wrapper must take the SCALED size, and we must never fit against a
+   viewport that has not been laid out yet (clientWidth === 0 at parse time). */
+function fitStage(){
+  const vw = viewport.clientWidth, vh = viewport.clientHeight;
+  if (!vw || !vh) return false;                       // refuse; do not invent a minimum
+  const k = Math.min((vw - 64)/S.W, (vh - 64)/S.H, 1);
+  stage.style.transform = `scale(${k})`;
+  stage.style.transformOrigin = 'top left';
+  stageWrap.style.width  = (S.W * k) + 'px';          // SCALED, not S.W
+  stageWrap.style.height = (S.H * k) + 'px';
+  return true;
+}
+addEventListener('resize', fitStage);
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fitStage).observe(viewport);
+
+/* ------------------------------------------------------------------- 8 PLAY */
+function cancelAll(){ ANIMS.forEach(a => { try{ a.cancel(); }catch(e){} }); ANIMS = []; AMBIENT = []; }
+function run(el, kf, dur, delay, ease, fill, extra){
+  const opt = { duration: Math.max(0, dur), delay: Math.max(0, delay),
+                easing: ease || EASE[S.ease].v, fill: fill || 'both' };
+  if (extra) for (const k in extra) opt[k] = extra[k];
+  let a; try { a = el.animate(kf, opt); } catch(e){ return null; }
+  ANIMS.push(a); return a;
+}
+
+/* The slack has to go into the BEAT — the time each period owns the frame —
+   not into a hold bolted onto the end. Packing every landing into the first
+   1.5 s and then freezing for the rest of the cue is what made it feel rapid
+   and hollow in the middle. */
+function timing(){
+  const target = S.dur * 1000;
+  const c = C, n = c.n;
+  const travel = S.mode === 'travel';
+  const stops  = travel ? n : 1;
+  const maxParts = Math.max.apply(null, c.items.map(it => it.parts.length).concat([1]));
+  let beat;
+
+  let t0 = 260, k = 1;
+  /* the exit takes a share of the beat too — a fixed 620 ms snap-off on a
+     slow cue is exactly the abruptness the rest of this is avoiding.
+     Solve for the beat that makes t0 + travel + entrance + parts + exit land
+     exactly on the duration; the part-stagger term is what a naive division
+     leaves out, and it is what pushed the exit past the end. */
+  const inF  = S.inFrac, outF = S.exit ? .68 : 0;
+  const np   = Math.max(1, maxParts - 1);
+  if (S.autoBeat){
+    const Pfixed = np * S.pstag;
+    beatSolve: {
+      /* case 1: the part stagger is at its requested value */
+      let b = (target - t0 - Pfixed) / (stops - 1 + inF + outF);
+      if (S.pstag <= (inF*b)/np * .95){ beat = b; break beatSolve; }
+      /* case 2: the stagger is capped by the entrance, so it scales with the beat */
+      beat = (target - t0) / (stops - 1 + inF*(1 + .95) + outF);
+    }
+  } else beat = S.beat * 1000;
+  beat = Math.max(120, beat);
+
+  let dOut  = S.exit ? clamp(beat * .68, 420, 2000) : 0;
+  let dRail = clamp(beat * .70, 500, 2200);
+  let move  = clamp(beat * S.moveFrac, 200, 3200);
+  let dIn   = clamp(beat * inF, 320, 2200);
+  let pstag = Math.min(S.pstag, dIn / np * .95);
+  let stag  = travel ? beat : 0;
+  let inEnd = t0 + (stops-1)*stag + np*pstag + dIn;
+
+  /* the clamps above can still push past the end (a very short cue, or a
+     pinned beat). Normalise once, so nothing is ever truncated mid-motion. */
+  const total = inEnd + dOut;
+  if (total > target){
+    k = target / total;
+    t0*=k; beat*=k; dOut*=k; dRail*=k; move*=k; dIn*=k; pstag*=k; stag*=k;
+    inEnd = t0 + (stops-1)*stag + np*pstag + dIn;
+  }
+  const hold = Math.max(0, target - dOut - inEnd);
+  return { target, t0, dRail, dIn, dOut, stag, pstag, beat, move, hold, inEnd, stops, travel, k };
+}
+
+function play(){
+  if (!C) return;
+  cancelAll();
+  const c = C, T = timing();
+  CUE_END = T.target;
+  const easeV = EASE[S.ease].v;
+  const camV  = EASE[S.camEase] ? EASE[S.camEase].v : EASE.inOutCubic.v;
+  const kFac  = Math.min(c.W, c.H)/1080;
+  const inF   = (ENTER[S.ein] || ENTER.flow).f;
+  const outF  = (EXIT[S.eout] || EXIT.dissolve).f;
+  const tExit = Math.max(T.inEnd, T.target - T.dOut);
+
+  /* ---- background layer ------------------------------------------------- */
+  const bgG = art.querySelector('#bgG');
+  if (S.bg && bgG && S.bgIn !== 'none'){
+    const kfIn = {
+      fade:  [{opacity:0},{opacity:1}],
+      wipeL: [{clipPath:'inset(0% 0% 0% 100%)'},{clipPath:'inset(0% 0% 0% 0%)'}],
+      wipeR: [{clipPath:'inset(0% 100% 0% 0%)'},{clipPath:'inset(0% 0% 0% 0%)'}],
+      wipeU: [{clipPath:'inset(100% 0% 0% 0%)'},{clipPath:'inset(0% 0% 0% 0%)'}],
+      wipeD: [{clipPath:'inset(0% 0% 100% 0%)'},{clipPath:'inset(0% 0% 0% 0%)'}],
+      iris:  [{clipPath:'circle(0% at 50% 50%)'},{clipPath:'circle(75% at 50% 50%)'}],
+      split: [{clipPath:'inset(50% 0% 50% 0%)'},{clipPath:'inset(0% 0% 0% 0%)'}]
+    }[S.bgIn];
+    run(bgG, kfIn, T.dIn*1.1, 0, easeV, 'both');
+    if (S.exit) run(bgG, kfIn.slice().reverse(), T.dOut, tExit, easeV, 'forwards');
+  }
+
+  /* ---- structural rails draw on ---------------------------------------- */
+  c.drawables.forEach((el, ix) => {
+    const len = parseFloat(el.getAttribute('data-len')) || 0;
+    if (!len) return;
+    run(el, [{strokeDashoffset: len},{strokeDashoffset: 0}], T.dRail, T.t0*0.4 + ix*60*T.k, easeV, 'both');
+    if (S.exit) run(el, [{opacity:1},{opacity:0}], T.dOut, tExit, easeV, 'forwards');
+  });
+
+  /* ---- events ----------------------------------------------------------- */
+  c.items.forEach((it, j) => {
+    const stopIx = T.travel ? j : 0;
+    /* a dolly corridor and a card deck have to exist before the camera gets
+       there, or the plate in front of you is the only thing on screen */
+    const tj = c.enterAtStart ? T.t0 + j*Math.min(T.pstag*1.4, 260)
+                              : T.t0 + stopIx*T.stag;
+    it.parts.forEach((p, q) => {
+      const spec = inF({ k:kFac, dir: it.x >= 0 ? 1 : -1, i:j, seed: j*13 + q*7, W:c.W, H:c.H });
+      run(p, spec[0], T.dIn, tj + q*T.pstag, spec[1] || easeV, 'both');
+      if (S.exit){
+        const os = outF({ k:kFac, dir: it.x >= 0 ? 1 : -1, i:j, seed: j*13 + q*7, W:c.W, H:c.H });
+        /* EXITS ARE fill:'forwards' ONLY — 'both' back-fills the resting pose
+           over the whole entrance and silently overwrites it. */
+        run(p, os[0], T.dOut, tExit + q*T.pstag*.35, os[1] || easeV, 'forwards');
+      }
+    });
+  });
+
+  /* ---- waypoints ---------------------------------------------------------
+     One builder for the camera, the tracked decor, the per-event depth
+     transforms and the context fade, in two temperaments:
+
+       settle      hold on a period, move over T.move, hold again
+       continuous  interpolate straight through the stops, so the frame is
+                   never fully still — the liquid read
+     ---------------------------------------------------------------------- */
+  const stopTime = i => T.t0 + i*T.stag + T.dIn*.35;
+  const cont = S.camMode === 'continuous';
+  function waypoints(objAt){
+    const only = !T.travel || T.stops === 1;
+    if (only){
+      const v = objAt(S.mode === 'focus' ? clamp(S.focus, 0, c.n-1) : 0);
+      return [Object.assign({}, v), Object.assign({}, v)];
+    }
+    const kf = [];
+    const push = (o, off, ease) => {
+      const f = Object.assign({}, o);
+      f.offset = clamp(off, 0, 1);
+      if (kf.length && f.offset <= kf[kf.length-1].offset)
+        f.offset = Math.min(1, kf[kf.length-1].offset + 1e-4);
+      if (ease) f.easing = ease;
+      kf.push(f);
+    };
+    push(objAt(0), 0, camV);
+    for (let i=1;i<T.stops;i++){
+      if (!cont) push(objAt(i-1), (stopTime(i) - T.move)/T.target, camV);
+      push(objAt(i), stopTime(i)/T.target, camV);
+    }
+    push(objAt(T.stops-1), 1);
+    return dedupe(kf);
+  }
+
+  if (c.camAt) run(c.cam, waypoints(i => ({ transform: framed(c, c.camAt(i)) })), T.target, 0, camV, 'both');
+
+  c.tracks.forEach(tr => {
+    const prop = tr.prop || 'transform';
+    run(tr.el, waypoints(i => { const o = {}; o[prop] = tr.at(i); return o; }),
+        T.target, 0, camV, 'both');
+  });
+
+  if (c.evXform){
+    c.items.forEach((it, j) => {
+      run(it.g, waypoints(i => { const v = c.evXform(j, i); return { transform:v.t, opacity:v.o }; }),
+          T.target, 0, camV, 'both');
+    });
+  }
+  else if (S.mode === 'focus' || c.dimOthers){
+    const gmin = (c.ghostMin != null) ? c.ghostMin : S.ghost;
+    c.items.forEach((it, j) => {
+      const el = it.ghostEl || it.g;
+      run(el, waypoints(i => ({ opacity: (T.travel ? i : clamp(S.focus,0,c.n-1)) === j ? 1 : gmin })),
+          T.target, 0, camV, 'both');
+    });
+  }
+
+  /* ---- LIQUID: the frame is never perfectly still ------------------------
+     A slow drift on the camera and a phase-shifted swell on each event, both
+     composited ADDITIVELY so they ride on top of the waypoint tracks instead
+     of fighting them for the transform property. */
+  if (S.surface > 0.001){
+    const a = c.base * .0075 * S.surface;
+    if (c.drift) run(c.drift, [{transform:'translate(0px,0px)'},
+                {transform:`translate(${round(a*1.6,2)}px,${round(-a*1.1,2)}px)`, offset:.5},
+                {transform:'translate(0px,0px)'}],
+        17000/Math.max(.2,S.ambR), 0, EASE.inOutCubic.v, 'both', { iterations: Infinity });
+    c.items.forEach((it, j) => {
+      if (!it.swell) return;
+      run(it.swell, [{transform:'translate(0px,0px) rotate(0deg)'},
+                 {transform:`translate(${round(a*.7,2)}px,${round(-a,2)}px) rotate(${round(.10*S.surface,3)}deg)`, offset:.34},
+                 {transform:`translate(${round(-a*.6,2)}px,${round(a*.8,2)}px) rotate(${round(-.08*S.surface,3)}deg)`, offset:.67},
+                 {transform:'translate(0px,0px) rotate(0deg)'}],
+          (7400 + j*470)/Math.max(.2,S.ambR), 0, EASE.inOutCubic.v, 'both', { iterations: Infinity });
+    });
+  }
+
+  /* ---- AMBIENT: the motion that does not stop when the intro is over ---- */
+  c.ambient.forEach(a => {
+    if (S.amb <= 0.001) return;
+    const opt = { iterations: Infinity };
+    if (a.additive) opt.composite = 'add';
+    /* an ambient tied to an event must not start before that event lands */
+    const gate = a.afterStop != null ? T.t0 + a.afterStop*T.stag + T.dIn*.4 : 0;
+    const an = run(a.el, a.kf, a.dur, gate + (a.delay || 0), a.ease || 'linear', 'both', opt);
+    if (an) AMBIENT.push(an);
+  });
+
+  if (!previewOnly){
+    scheduleCues(T);
+    armEnd(T.target);
+  }
+  updateHud(T);
+}
+function dedupe(kf){
+  const out = [];
+  kf.forEach(f => {
+    if (out.length && out[out.length-1].offset != null && f.offset != null &&
+        Math.abs(out[out.length-1].offset - f.offset) < 1e-6 &&
+        JSON.stringify(out[out.length-1]) === JSON.stringify(f)) return;
+    out.push(f);
+  });
+  out.forEach((f,i) => { if (f.offset != null) f.offset = clamp(f.offset, 0, 1); });
+  for (let i=1;i<out.length;i++)
+    if (out[i].offset != null && out[i-1].offset != null && out[i].offset < out[i-1].offset)
+      out[i].offset = out[i-1].offset;
+  return out;
+}
+/* editing a control shows the RESULT, it does not perform the animation */
+function rebuild(){
+  previewOnly = true;
+  try { play(); } finally { previewOnly = false; }
+  clearTimeout(endTimer); finishRun();
+}
+function armEnd(ms){ clearTimeout(endTimer); endTimer = setTimeout(finishRun, ms + 40); }
+/* play once, then park — cancel the fills so content reverts to its natural
+   state rather than freezing on the exit's last (blank) frame */
+function finishRun(){ ANIMS.forEach(a => { try{ a.cancel(); }catch(e){} }); }
+function startRun(){ play(); }
+function updateHud(T){
+  hudA.textContent = S.W + '×' + S.H;
+  hudB.textContent = (STYLES[S.style]||STYLES.spine).name + (C && C.vert ? ' ↓' : ' →');
+  hudC.textContent = S.dur.toFixed(1) + 's · ' + S.fps + 'fps · ' +
+    Math.round(S.dur*S.fps) + ' frames · ' + S.events.length + ' events · beat ' +
+    (T ? (T.beat/1000).toFixed(2) : '—') + 's (' + (T ? Math.round(T.move) : '—') + 'ms travel)';
+}
+
+/* -------------------------------------------------------------------- 9 SFX
+   Pure-JS DSP filling Float32Arrays. No WebAudio nodes for synthesis, no
+   samples: the export muxes the very buffers the preview plays.            */
+const SR = 48000;
+let actx = null, unlocked = false;
+
+function nz(n){ const a = new Float32Array(n); for (let i=0;i<n;i++) a[i] = Math.random()*2-1; return a; }
+function lp1(x, fc){ const a = Math.exp(-2*Math.PI*fc/SR); const y = new Float32Array(x.length); let z=0;
+  for (let i=0;i<x.length;i++){ z = x[i]*(1-a) + z*a; y[i]=z; } return y; }
+function hp1(x, fc){ const l = lp1(x, fc); const y = new Float32Array(x.length);
+  for (let i=0;i<x.length;i++) y[i] = x[i]-l[i]; return y; }
+function bp(x, lo, hi){ return lp1(hp1(x, lo), hi); }
+function env(n, a, d, curve){ const y = new Float32Array(n); const A = Math.max(1, a*SR), D = Math.max(1, d*SR);
+  for (let i=0;i<n;i++) y[i] = i < A ? Math.pow(i/A, .6) : Math.pow(Math.max(0,1-(i-A)/D), curve||2.4); return y; }
+function mix(dst, src, g, off){ off = off|0;
+  for (let i=0;i<src.length;i++){ const j = i+off; if (j>=0 && j<dst.length) dst[j] += src[i]*g; } return dst; }
+function sine(n, f0, f1, ph){ const y = new Float32Array(n); let p = ph||0;
+  for (let i=0;i<n;i++){ const t = i/n, f = f0 + (f1-f0)*Math.pow(t,.62); p += 2*Math.PI*f/SR; y[i] = Math.sin(p); } return y; }
+function sat(x, k){ const y = new Float32Array(x.length);
+  for (let i=0;i<x.length;i++) y[i] = Math.tanh(x[i]*k)/Math.tanh(k); return y; }
+
+/* ONE shared room for the whole library — per-cue reverbs are the loudest
+   tell of a synthetic mix. Schroeder combs + allpasses, send high-passed. */
+function room(x, amount){
+  const combs = [1116, 1188, 1277, 1356].map(d => Math.round(d*SR/44100));
+  const gains = [.805, .797, .789, .781];
+  const out = new Float32Array(x.length);
+  const send = hp1(x, 260);
+  combs.forEach((d,k) => {
+    const buf = new Float32Array(d); let p = 0;
+    for (let i=0;i<send.length;i++){ const v = send[i] + buf[p]*gains[k]; buf[p] = v; p = (p+1)%d; out[i] += v*.25; }
+  });
+  [225, 556].forEach(dd => {
+    const d = Math.round(dd*SR/44100), buf = new Float32Array(d); let p = 0;
+    for (let i=0;i<out.length;i++){ const bufv = buf[p], v = out[i] + bufv*-.7; buf[p] = v; out[i] = bufv + v*.7; p=(p+1)%d; }
+  });
+  const y = new Float32Array(x.length);
+  for (let i=0;i<x.length;i++) y[i] = x[i] + out[i]*amount;
+  return y;
+}
+function weight(n){                          /* pitch-dropping sub, saturated */
+  const s = sat(sine(n, 95, 42), 1.9);
+  const e = env(n, .004, .55, 2.0);
+  const y = new Float32Array(n);
+  for (let i=0;i<n;i++) y[i] = s[i]*e[i];
+  return hp1(y, 30);                         /* 30 Hz, not 200 — keep the drop */
+}
+function tone(n, g){ const t = lp1(nz(n), 900); const y = new Float32Array(n);
+  for (let i=0;i<n;i++) y[i] = t[i]*g; return y; }
+
+const CUES = {
+  mark(){                                    /* soft mallet + air */
+    const n = Math.round(SR*1.5), y = new Float32Array(n);
+    [1, 2.76, 5.41].forEach((r,k) => {
+      const s = sine(n, 320*r, 316*r), e = env(n, .0015, .34/(1+k*.9), 2.6);
+      for (let i=0;i<n;i++) y[i] += s[i]*e[i]*(k===0?.9:.28/(k));
+    });
+    const air = bp(nz(n), 2200, 9000), ae = env(n, .001, .10, 3.2);
+    for (let i=0;i<n;i++) y[i] += air[i]*ae[i]*.20;
+    mix(y, weight(n), .34, 0);
+    return room(y, .30);
+  },
+  mech(){                                    /* shutter click */
+    const n = Math.round(SR*1.1), y = new Float32Array(n);
+    const cl = bp(nz(n), 900, 7000), ce = env(n, .0004, .022, 4.0);
+    for (let i=0;i<n;i++) y[i] += cl[i]*ce[i]*.85;
+    const body = sine(n, 210, 176), be = env(n, .001, .13, 2.8);
+    for (let i=0;i<n;i++) y[i] += body[i]*be[i]*.35;
+    const sp = bp(nz(n), 1400, 4200), se = env(n, .012, .09, 2.0);
+    for (let i=0;i<n;i++) y[i] += sp[i]*se[i]*.16;
+    mix(y, weight(n), .22, 0);
+    return room(y, .22);
+  },
+  swell(){                                   /* cinematic rise */
+    const n = Math.round(SR*2.4), y = new Float32Array(n);
+    const r = bp(nz(n), 220, 5200);
+    for (let i=0;i<n;i++){ const t = i/n; y[i] += r[i] * Math.pow(t, 2.4) * .55; }
+    const s = sine(n, 110, 330);
+    for (let i=0;i<n;i++){ const t = i/n; y[i] += s[i] * Math.pow(t, 3.0) * .28; }
+    const im = env(n, .002, .5, 2.2);
+    const imp = bp(nz(n), 120, 3000);
+    for (let i=0;i<n;i++) y[i] += imp[i]*im[i]*.10;
+    mix(y, weight(n), .40, Math.round(n*.80));
+    return room(y, .40);
+  },
+  sub(){                                     /* low pressure drop */
+    const n = Math.round(SR*1.8), y = new Float32Array(n);
+    mix(y, weight(n), 1.0, 0);
+    const s2 = sat(sine(n, 62, 31), 2.4), e2 = env(n, .01, 1.1, 1.6);
+    for (let i=0;i<n;i++) y[i] += s2[i]*e2[i]*.45;
+    const ai = bp(nz(n), 300, 2600), ae = env(n, .003, .22, 3.0);
+    for (let i=0;i<n;i++) y[i] += ai[i]*ae[i]*.12;
+    return room(y, .18);
+  },
+  tick(){
+    const n = Math.round(SR*.22), y = new Float32Array(n);
+    const cl = bp(nz(n), 1800, 9500), ce = env(n, .0003, .016, 4.5);
+    for (let i=0;i<n;i++) y[i] += cl[i]*ce[i]*.7;
+    const b = sine(n, 720, 640), be = env(n, .0006, .035, 3.2);
+    for (let i=0;i<n;i++) y[i] += b[i]*be[i]*.22;
+    return y;
+  }
+};
+/* strip below -45 dBFS of peak, leave 2 ms — a cue built with its landing
+   part-way in still sounds late if you do not top-and-tail it */
+function topTail(x){
+  let pk = 0; for (let i=0;i<x.length;i++) pk = Math.max(pk, Math.abs(x[i]));
+  if (!pk) return x;
+  const th = pk * Math.pow(10, -45/20);
+  let a = 0; while (a < x.length && Math.abs(x[a]) < th) a++;
+  a = Math.max(0, a - Math.round(SR*.002));
+  let b = x.length - 1; while (b > a && Math.abs(x[b]) < th) b--;
+  return x.slice(a, Math.min(x.length, b + Math.round(SR*.02)));
+}
+/* balance the low end on the MIX BUS, not per layer */
+function busBalance(x, share){
+  const lo = lp1(x, 500), y = new Float32Array(x.length);
+  let el = 0, eh = 0;
+  for (let i=0;i<x.length;i++){ const h = x[i]-lo[i]; el += lo[i]*lo[i]; eh += h*h; }
+  const cur = el/(el+eh+1e-12);
+  const g = cur > 1e-6 ? Math.sqrt((share/(1-share)) * ((1-cur)/cur)) : 1;
+  for (let i=0;i<x.length;i++) y[i] = lo[i]*clamp(g,.2,3) + (x[i]-lo[i]);
+  return y;
+}
+function rmsNorm(x, dbfs){
+  let s = 0; for (let i=0;i<x.length;i++) s += x[i]*x[i];
+  const r = Math.sqrt(s/Math.max(1,x.length)) || 1e-9;
+  const g = Math.pow(10, dbfs/20)/r, y = new Float32Array(x.length);
+  for (let i=0;i<x.length;i++) y[i] = clamp(x[i]*g, -1, 1);
+  return y;
+}
+/* mono-safe stereo: fundamental identical in both channels, only the upper
+   partials are split. Detuning the whole bank cancels up to 5 dB in mono. */
+function stereoise(x, width){
+  const lo = lp1(x, 380), hi = new Float32Array(x.length);
+  for (let i=0;i<x.length;i++) hi[i] = x[i]-lo[i];
+  const d = Math.round(SR*.0009*width);
+  const L = new Float32Array(x.length), R = new Float32Array(x.length);
+  for (let i=0;i<x.length;i++){
+    L[i] = lo[i] + hi[i];
+    R[i] = lo[i] + (i-d >= 0 ? hi[i-d] : 0)*.96 + (i+d < x.length ? hi[i+d] : 0)*.04;
+  }
+  return [L, R];
+}
+function buildTrack(durMs, stops){
+  const n = Math.round(SR * durMs/1000);
+  const m = new Float32Array(n);
+  const cue = topTail(CUES[S.cue] ? CUES[S.cue]() : CUES.mark());
+  mix(m, cue, 1, 0);
+  if (S.tickSfx && stops && stops.length){
+    const tk = topTail(CUES.tick());
+    stops.forEach((t,i) => { if (i === 0) return; mix(m, tk, .55, Math.round(SR*t/1000)); });
+  }
+  mix(m, tone(n, .0013), 1, 0);                       /* room tone at ~-58 dB */
+  let y = busBalance(m, .42);
+  /* fade BEFORE normalising */
+  const fo = Math.min(Math.round(SR*.06), n);
+  for (let i=0;i<fo;i++) y[n-1-i] *= i/fo;
+  y = rmsNorm(y, S.lvl - 9);
+  return stereoise(y, 1);
+}
+function wavBlob(L, R){
+  const n = L.length, bytes = 44 + n*4, b = new ArrayBuffer(bytes), v = new DataView(b);
+  const W = (o,s) => { for (let i=0;i<s.length;i++) v.setUint8(o+i, s.charCodeAt(i)); };
+  W(0,'RIFF'); v.setUint32(4, bytes-8, true); W(8,'WAVEfmt ');
+  v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,2,true);
+  v.setUint32(24,SR,true); v.setUint32(28,SR*4,true); v.setUint16(32,4,true); v.setUint16(34,16,true);
+  W(36,'data'); v.setUint32(40, n*4, true);
+  let o = 44;
+  for (let i=0;i<n;i++){ v.setInt16(o, clamp(L[i],-1,1)*32767, true); o+=2;
+                         v.setInt16(o, clamp(R[i],-1,1)*32767, true); o+=2; }
+  return new Blob([b], { type:'audio/wav' });
+}
+/* the unlock handler must NEVER call play() — its resume() microtask lands
+   right after the click that may have just started a run, and cancels it */
+function unlockAudio(){
+  if (unlocked) return;
+  try { actx = new (window.AudioContext||window.webkitAudioContext)({ sampleRate:SR }); actx.resume(); unlocked = true; }
+  catch(e){ unlocked = true; }
+}
+function playCue(L, R){
+  if (!actx) return;
+  const buf = actx.createBuffer(2, L.length, SR);
+  buf.copyToChannel(L, 0); buf.copyToChannel(R, 1);
+  const src = actx.createBufferSource(); src.buffer = buf; src.connect(actx.destination); src.start();
+}
+function scheduleCues(T){
+  if (!S.sfx) return;
+  unlockAudio(); if (!actx) return;
+  const stops = [];
+  for (let i=0;i<T.stops;i++) stops.push(T.t0 + i*T.stag);
+  const [L,R] = buildTrack(T.target, stops);
+  playCue(L, R);
+}
+
+/* ---------------------------------------------------------------- 10 EXPORT */
+const BAKE_PROPS = ['opacity','fill','fill-opacity','stroke','stroke-opacity','stroke-width',
+  'stroke-dasharray','stroke-dashoffset','stroke-linecap','stroke-linejoin','mix-blend-mode'];
+const TEXT_PROPS = ['font-family','font-size','font-weight','font-style','letter-spacing','text-anchor'];
+
+function parseMat(tr){
+  if (!tr || tr === 'none') return null;
+  const m3 = /^matrix3d\((.+)\)$/.exec(tr);
+  if (m3){ const v = m3[1].split(',').map(parseFloat); return [v[0],v[1],v[4],v[5],v[12],v[13]]; }
+  const m2 = /^matrix\((.+)\)$/.exec(tr);
+  if (m2){ const v = m2[1].split(',').map(parseFloat); return [v[0],v[1],v[2],v[3],v[4],v[5]]; }
+  return null;
+}
+const matMul = (A,B) => [ A[0]*B[0]+A[2]*B[1], A[1]*B[0]+A[3]*B[1],
+                          A[0]*B[2]+A[2]*B[3], A[1]*B[2]+A[3]*B[3],
+                          A[0]*B[4]+A[2]*B[5]+A[4], A[1]*B[4]+A[3]*B[5]+A[5] ];
+const matT = (x,y) => [1,0,0,1,x,y];
+const matStr = M => 'matrix(' + M.map(v => round(v,5)).join(' ') + ')';
+
+let FILTER_SEQ = 0;
+/* Serialise the WHOLE stage as ONE SVG per frame, baking computed style
+   ADDITIVELY — overwriting the style attribute strips a <text>'s typography
+   and it exports invisible at default size. */
+function serializeFrame(opt){
+  opt = opt || {};
+  const clone = art.cloneNode(true);
+  const oNodes = [art].concat(Array.prototype.slice.call(art.querySelectorAll('*')));
+  const cNodes = [clone].concat(Array.prototype.slice.call(clone.querySelectorAll('*')));
+  const cDefs  = clone.querySelector('#defs');
+  FILTER_SEQ = 0;
+  const extraDefs = [];
+
+  for (let i=1;i<oNodes.length && i<cNodes.length;i++){
+    const o = oNodes[i], k = cNodes[i];
+    if (o.tagName === 'defs' || o.closest('defs')) continue;
+    let s; try { s = getComputedStyle(o); } catch(e){ continue; }
+    if (s.display === 'none'){ k.setAttribute('data-drop','1'); continue; }
+
+    let st = '';
+    BAKE_PROPS.forEach(p => {
+      const v = s.getPropertyValue(p);
+      if (v && v !== '' && !(p === 'stroke-dasharray' && v === 'none')) st += p + ':' + v + ';';
+    });
+    if (o.tagName === 'text') TEXT_PROPS.forEach(p => {
+      const v = s.getPropertyValue(p); if (v) st += p + ':' + v + ';';
+    });
+
+    /* CSS blur -> a real feGaussianBlur, because SVG-as-image will not run
+       the CSS filter shorthand */
+    const fv = s.getPropertyValue('filter');
+    const bm = fv && /blur\(([\d.]+)px\)/.exec(fv);
+    if (bm && parseFloat(bm[1]) > 0.01){
+      const id = 'xb' + (FILTER_SEQ++);
+      const f = document.createElementNS(NS,'filter');
+      f.setAttribute('id', id); f.setAttribute('x','-50%'); f.setAttribute('y','-50%');
+      f.setAttribute('width','200%'); f.setAttribute('height','200%');
+      const gb = document.createElementNS(NS,'feGaussianBlur');
+      gb.setAttribute('stdDeviation', round(parseFloat(bm[1]), 3)); f.appendChild(gb);
+      extraDefs.push(f); k.setAttribute('filter', 'url(#'+id+')');
+    } else if (fv && fv.indexOf('url(') === 0){
+      k.setAttribute('filter', fv);
+    }
+
+    /* CSS clip-path -> a real clipPath, resolved against the fill box */
+    const cp = s.getPropertyValue('clip-path');
+    if (cp && cp !== 'none' && cp.indexOf('url(') !== 0){
+      let bb = null; try { bb = o.getBBox(); } catch(e){}
+      if (bb && bb.width > 0 && bb.height > 0){
+        const id = 'xc' + (FILTER_SEQ++);
+        const cpEl = document.createElementNS(NS,'clipPath');
+        cpEl.setAttribute('id', id); cpEl.setAttribute('clipPathUnits','userSpaceOnUse');
+        const ins = /inset\(([^)]+)\)/.exec(cp), cir = /circle\(([\d.]+)%[^)]*\)/.exec(cp);
+        if (ins){
+          const parts = ins[1].trim().split(/\s+/).map(v => parseFloat(v)/100);
+          const t = parts[0]||0, r = parts.length>1?parts[1]:t, b = parts.length>2?parts[2]:t, l = parts.length>3?parts[3]:r;
+          const rc = document.createElementNS(NS,'rect');
+          rc.setAttribute('x', round(bb.x + bb.width*l, 2));
+          rc.setAttribute('y', round(bb.y + bb.height*t, 2));
+          rc.setAttribute('width',  round(Math.max(0, bb.width  * (1 - l - r)), 2));
+          rc.setAttribute('height', round(Math.max(0, bb.height * (1 - t - b)), 2));
+          cpEl.appendChild(rc);
+        } else if (cir){
+          const rr = parseFloat(cir[1])/100 * Math.hypot(bb.width, bb.height)/Math.SQRT2;
+          const ce = document.createElementNS(NS,'circle');
+          ce.setAttribute('cx', round(bb.x + bb.width/2, 2));
+          ce.setAttribute('cy', round(bb.y + bb.height/2, 2));
+          ce.setAttribute('r',  round(rr, 2));
+          cpEl.appendChild(ce);
+        }
+        if (cpEl.firstChild){ extraDefs.push(cpEl); k.setAttribute('clip-path','url(#'+id+')'); }
+      }
+    }
+
+    /* Transforms -> a matrix ATTRIBUTE, recentred on the origin the browser
+       actually used.
+
+       getComputedStyle().transform ALREADY includes the element's transform
+       presentation attribute, so the baked matrix REPLACES that attribute.
+       Concatenating the two applied every structural transform twice — the
+       frame anchor pushed content toward the bottom of the export and the
+       arc's counter-rotation swung its label off the line. */
+    const M = parseMat(s.transform);
+    if (M){
+      let out = M;
+      if (o.getAttribute('data-tbox') !== 'vb'){
+        let bb = null; try { bb = o.getBBox(); } catch(e){}
+        const bw = bb ? bb.width : 0, bh = bb ? bb.height : 0;
+        const raw = (s.transformOrigin || '0px 0px').trim().split(/\s+/);
+        const res = (v, span) => {
+          const f = parseFloat(v);
+          if (!isFinite(f)) return 0;
+          return /%/.test(v) ? f/100 * span : f;      /* Chrome may report % */
+        };
+        const cx = (bb ? bb.x : 0) + res(raw[0] || '0', bw);
+        const cy = (bb ? bb.y : 0) + res(raw[1] != null ? raw[1] : raw[0] || '0', bh);
+        out = matMul(matMul(matT(cx,cy), M), matT(-cx,-cy));
+      }
+      k.setAttribute('transform', matStr(out));
+    } else if (o.getAttribute('transform')) {
+      k.setAttribute('transform', o.getAttribute('transform'));
+    }
+
+    if (st){
+      const base = k.getAttribute('style') || '';
+      k.setAttribute('style', base ? base.replace(/;?\s*$/, ';') + st : st);
+      k.style.removeProperty('transform');
+      k.style.removeProperty('filter');
+      k.style.removeProperty('clip-path');
+      k.style.removeProperty('transform-origin');
+    }
+  }
+  Array.prototype.slice.call(clone.querySelectorAll('[data-drop]')).forEach(n => n.remove());
+  extraDefs.forEach(d => cDefs && cDefs.appendChild(d));
+  const bg = clone.querySelector('#bgG');
+  if (bg && !opt.bg) bg.remove();
+  clone.setAttribute('xmlns', NS);
+  clone.setAttribute('xmlns:xlink','http://www.w3.org/1999/xlink');
+  clone.setAttribute('width', S.W); clone.setAttribute('height', S.H);
+  return new XMLSerializer().serializeToString(clone);
+}
+function loadSvgImage(str){
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = () => rej(new Error('frame rasterisation failed'));
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(str);
+  });
+}
+
+/* ---------------- qtrle (QuickTime Animation, 32-bit, straight alpha) ----- */
+function qtrleEncode(rgba, W, H){
+  const out = [];
+  const px = new Uint32Array(W);
+  for (let y=0;y<H;y++){
+    const row = y*W*4;
+    for (let x=0;x<W;x++){
+      const o = row + x*4;
+      px[x] = ((rgba[o+3]<<24) | (rgba[o]<<16) | (rgba[o+1]<<8) | rgba[o+2]) >>> 0;  /* A R G B */
+    }
+    out.push(1);                                        /* skip byte: skip 0 px */
+    let i = 0;
+    while (i < W){
+      let run = 1;
+      while (i+run < W && px[i+run] === px[i] && run < 128) run++;
+      if (run >= 3){
+        out.push((256 - run) & 0xFF);                   /* negative = repeat    */
+        out.push((px[i]>>>24)&255,(px[i]>>>16)&255,(px[i]>>>8)&255,px[i]&255);
+        i += run;
+      } else {
+        const lit = [];
+        while (i < W && lit.length < 127){
+          let r = 1;
+          while (i+r < W && px[i+r] === px[i] && r < 128) r++;
+          if (r >= 3) break;
+          lit.push(px[i]); i++;
+        }
+        if (!lit.length){ lit.push(px[i]); i++; }
+        out.push(lit.length);
+        lit.forEach(p => out.push((p>>>24)&255,(p>>>16)&255,(p>>>8)&255,p&255));
+      }
+    }
+    out.push(0xFF);                                     /* -1 = end of line     */
+  }
+  const body = Uint8Array.from(out);
+  /* the 4-byte frame size INCLUDES itself and the 2-byte header */
+  const size = 4 + 2 + 8 + body.length;
+  const buf = new Uint8Array(size); const dv = new DataView(buf.buffer);
+  dv.setUint32(0, size); dv.setUint16(4, 0x0008);
+  dv.setUint16(6, 0); dv.setUint16(8, 0); dv.setUint16(10, H); dv.setUint16(12, 0);
+  buf.set(body, 14);
+  return buf;
+}
+
+/* ---------------- ISO base-media box plumbing ---------------------------- */
+function u8(a){ return a instanceof Uint8Array ? a : Uint8Array.from(a); }
+function U32(v){ const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, v>>>0); return b; }
+function U16(v){ const b = new Uint8Array(2); new DataView(b.buffer).setUint16(0, v & 0xFFFF); return b; }
+function I16(v){ const b = new Uint8Array(2); new DataView(b.buffer).setInt16(0, v); return b; }
+function STR(s){ const b = new Uint8Array(s.length); for (let i=0;i<s.length;i++) b[i]=s.charCodeAt(i); return b; }
+function cat(list){
+  let n = 0; list.forEach(p => n += p.length);
+  const o = new Uint8Array(n); let k = 0;
+  list.forEach(p => { o.set(p, k); k += p.length; });
+  return o;
+}
+function box(type){
+  const parts = Array.prototype.slice.call(arguments, 1).map(u8);
+  const body = cat(parts);
+  return cat([U32(body.length + 8), STR(type), body]);
+}
+function fullbox(type, ver, flags){
+  const parts = Array.prototype.slice.call(arguments, 3).map(u8);
+  return box(type, u8([ver, (flags>>16)&255, (flags>>8)&255, flags&255]), cat(parts));
+}
+const UNITY = cat([U32(0x00010000),U32(0),U32(0),U32(0),U32(0x00010000),U32(0),U32(0),U32(0),U32(0x40000000)]);
+
+function mvhd(tsc, dur, nextId){
+  return fullbox('mvhd',0,0, U32(0),U32(0),U32(tsc),U32(dur), U32(0x00010000), U16(0x0100), U16(0),
+    U32(0),U32(0), UNITY, U32(0),U32(0),U32(0),U32(0),U32(0),U32(0), U32(nextId));
+}
+function tkhd(id, durMovie, w, h, isAudio){
+  return fullbox('tkhd',0,0x000007, U32(0),U32(0),U32(id),U32(0),U32(durMovie),
+    U32(0),U32(0), U16(0), U16(0), U16(isAudio ? 0x0100 : 0), U16(0), UNITY,
+    U32(isAudio ? 0 : (w<<16)), U32(isAudio ? 0 : (h<<16)));
+}
+function mdhd(tsc, dur){ return fullbox('mdhd',0,0, U32(0),U32(0),U32(tsc),U32(dur), U16(0x55C4), U16(0)); }
+function hdlr(kind, name){
+  return fullbox('hdlr',0,0, U32(0), STR(kind), U32(0),U32(0),U32(0), STR(name), u8([0]));
+}
+function dinf(){ return box('dinf', fullbox('dref',0,0, U32(1), fullbox('url ',0,1))); }
+function stts(entries){
+  const p = [U32(entries.length)];
+  entries.forEach(e => { p.push(U32(e[0])); p.push(U32(e[1])); });
+  return fullbox('stts',0,0, cat(p));
+}
+function stsc(entries){
+  const p = [U32(entries.length)];
+  entries.forEach(e => { p.push(U32(e[0])); p.push(U32(e[1])); p.push(U32(e[2])); });
+  return fullbox('stsc',0,0, cat(p));
+}
+function stsz(sizes, uniform){
+  if (uniform != null) return fullbox('stsz',0,0, U32(uniform), U32(sizes));
+  const p = [U32(0), U32(sizes.length)];
+  sizes.forEach(s => p.push(U32(s)));
+  return fullbox('stsz',0,0, cat(p));
+}
+function stco(offsets){
+  const p = [U32(offsets.length)];
+  offsets.forEach(o => p.push(U32(o)));
+  return fullbox('stco',0,0, cat(p));
+}
+function ctts(offsets){
+  const p = [U32(offsets.length)];
+  offsets.forEach(o => { p.push(U32(o[0])); p.push(U32(o[1])); });
+  return fullbox('ctts',0,0, cat(p));
+}
+function stss(list){
+  const p = [U32(list.length)]; list.forEach(v => p.push(U32(v)));
+  return fullbox('stss',0,0, cat(p));
+}
+function rleStsd(w, h){
+  const name = 'Animation', nm = new Uint8Array(32); nm[0] = name.length;
+  for (let i=0;i<name.length;i++) nm[i+1] = name.charCodeAt(i);
+  const sd = cat([ U32(0),U16(0),U16(1), U16(0),U16(0),U32(0),
+    U32(0), U32(512), U16(w), U16(h), U32(0x00480000), U32(0x00480000),
+    U32(0), U16(1), nm, U16(32), I16(-1) ]);
+  const entry = cat([U32(sd.length + 8), STR('rle '), sd]);
+  return fullbox('stsd',0,0, U32(1), entry);
+}
+function pcmStsd(){
+  const sd = cat([ U32(0),U16(0),U16(1), U16(0),U16(0),U32(0),
+    U16(2), U16(16), U16(0), U16(0), U32(SR<<16) ]);
+  const entry = cat([U32(sd.length + 8), STR('sowt'), sd]);
+  return fullbox('stsd',0,0, U32(1), entry);
+}
+function avcStsd(w, h, avcC){
+  const sd = cat([ U32(0),U16(0),U16(1), U16(0),U16(0),U32(0),
+    U32(0),U32(0),U32(0), U16(w), U16(h), U32(0x00480000), U32(0x00480000),
+    U32(0), U16(1), new Uint8Array(32), U16(24), I16(-1),
+    box('avcC', avcC) ]);
+  const entry = cat([U32(sd.length + 8), STR('avc1'), sd]);
+  return fullbox('stsd',0,0, U32(1), entry);
+}
+function esdsBox(asc){
+  const dec = cat([u8([0x04]), u8([18 + asc.length]), u8([0x40, 0x15]),
+    u8([0,0,0]), U32(0), U32(0), u8([0x05]), u8([asc.length]), asc]);
+  const sl  = cat([u8([0x06]), u8([1]), u8([0x02])]);
+  const es  = cat([U16(1), u8([0]), dec, sl]);
+  return fullbox('esds',0,0, cat([u8([0x03]), u8([es.length]), es]));
+}
+function aacStsd(asc, chans){
+  const sd = cat([ U32(0),U16(0),U16(1), U16(0),U16(0),U32(0),
+    U16(chans), U16(16), U16(0), U16(0), U32(SR<<16), esdsBox(asc) ]);
+  const entry = cat([U32(sd.length + 8), STR('mp4a'), sd]);
+  return fullbox('stsd',0,0, U32(1), entry);
+}
+function trakBox(o){
+  const stblParts = [o.stsd, stts(o.stts)];
+  if (o.ctts) stblParts.push(ctts(o.ctts));
+  if (o.stss) stblParts.push(stss(o.stss));
+  stblParts.push(stsc(o.stsc), o.stszBox, stco(o.chunks));
+  const minfHead = o.audio ? fullbox('smhd',0,0, U16(0), U16(0))
+                           : fullbox('vmhd',0,1, U16(0), U16(0), U16(0), U16(0));
+  const parts = [ tkhd(o.id, o.durMovie, o.w, o.h, o.audio) ];
+  if (o.elst) parts.push(box('edts', o.elst));
+  parts.push(box('mdia', mdhd(o.timescale, o.durMedia),
+    hdlr(o.audio ? 'soun' : 'vide', o.audio ? 'SoundHandler' : 'VideoHandler'),
+    box('minf', minfHead, dinf(), box('stbl', cat(stblParts)))));
+  return box('trak', cat(parts));
+}
+
+/* Assemble the QuickTime container. Split out so the harness muxes a file the
+   same way the export does — a muxer test against a different code path is
+   not a test of the muxer that ships. */
+function buildMov(frames, sizes, W, H, fps, audio){
+  const n = frames.length;
+  const mdatBody = cat(frames.concat(audio ? [audio.bytes] : []));
+  const ftyp = box('ftyp', STR('qt  '), U32(0x20050300), STR('qt  '));
+  const dataOffset = ftyp.length + 8;
+  const vChunks = []; let off = dataOffset;
+  for (let i=0;i<n;i++){ vChunks.push(off); off += frames[i].length; }
+  const aOffset = off;
+  const movieTs = 1000;
+  const vDurMovie = Math.round(n/fps*movieTs);
+  const keys = []; for (let i=1;i<=n;i++) keys.push(i);
+  const traks = [ trakBox({ id:1, audio:false, w:W, h:H, timescale:fps, durMedia:n,
+    durMovie:vDurMovie, stsd: rleStsd(W,H), stts:[[n,1]], stsc:[[1,1,1]],
+    stszBox: stsz(sizes), chunks:vChunks, stss:keys }) ];
+  let aDurMovie = 0;
+  if (audio){
+    /* tkhd duration is in MOVIE timescale; mdhd is in MEDIA timescale —
+       48 kHz beside 30 fps differ by 1600x */
+    aDurMovie = Math.round(audio.samples/SR*movieTs);
+    traks.push(trakBox({ id:2, audio:true, w:0, h:0, timescale:SR, durMedia:audio.samples,
+      durMovie:aDurMovie, stsd: pcmStsd(), stts:[[audio.samples,1]], stsc:[[1,audio.samples,1]],
+      stszBox: stsz(audio.samples, 4), chunks:[aOffset] }));
+  }
+  const moov = box('moov', mvhd(movieTs, Math.max(vDurMovie, aDurMovie), traks.length + 1), cat(traks));
+  const mdat = cat([U32(mdatBody.length + 8), STR('mdat'), mdatBody]);
+  return [ftyp, mdat, moov];
+}
+
+/* ---------------- deterministic frame stepping --------------------------- */
+async function stepFrames(handler, opts){
+  const fps = S.fps, total = Math.max(1, Math.round(CUE_END/1000*fps));
+  ANIMS.forEach(a => { try{ a.pause(); }catch(e){} });
+  const scale = parseFloat(S.rscale) || 1;
+  const W = Math.max(2, Math.round(S.W*scale/2)*2), H = Math.max(2, Math.round(S.H*scale/2)*2);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g2 = cv.getContext('2d', { willReadFrequently:true });
+  for (let i=0;i<total;i++){
+    const t = i*1000/fps;
+    ANIMS.forEach(a => { try{ a.currentTime = t; }catch(e){} });
+    await new Promise(requestAnimationFrame);           /* force style recalc */
+    const svg = serializeFrame({ bg: opts.bg });
+    const img = await loadSvgImage(svg);
+    g2.clearRect(0,0,W,H);
+    if (opts.opaque){ g2.fillStyle = '#000'; g2.fillRect(0,0,W,H); }
+    g2.drawImage(img, 0, 0, W, H);
+    await handler(g2.getImageData(0,0,W,H), i, total, cv);
+    if (i % 3 === 0) progBar.style.width = Math.round((i+1)/total*100) + '%';
+  }
+  progBar.style.width = '100%';
+  return { total, W, H };
+}
+function armExport(){
+  previewOnly = true;
+  try { play(); } finally { previewOnly = false; }
+  clearTimeout(endTimer);
+}
+function download(blob, name){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1200);
+}
+function fileStem(){
+  return 'timeline_' + S.style + '_' + S.aspect + '_' + S.theme + '_' + S.fps + 'fps';
+}
+
+/* ---------------- .mov — qtrle video + PCM audio -------------------------- */
+async function exportMov(){
+  if (!C) return;
+  progEl.classList.add('on'); progBar.style.width = '0%';
+  setBusy(true); armExport();
+  try {
+    const frames = [], sizes = [];
+    const meta = await stepFrames(async (imgData, i, total, cv) => {
+      const enc = qtrleEncode(imgData.data, cv.width, cv.height);
+      frames.push(enc); sizes.push(enc.length);
+    }, { bg: S.xbg, opaque: false });
+
+    const W = meta.W, H = meta.H, n = meta.total, fps = S.fps;
+    let audio = null;
+    if (S.sfx && S.xaudio){
+      const [L,R] = buildTrack(CUE_END, []);
+      const ns = L.length, ab = new Uint8Array(ns*4), dv = new DataView(ab.buffer);
+      for (let i=0;i<ns;i++){ dv.setInt16(i*4,   clamp(L[i],-1,1)*32767, true);
+                              dv.setInt16(i*4+2, clamp(R[i],-1,1)*32767, true); }
+      audio = { bytes: ab, samples: ns };
+    }
+    const parts = buildMov(frames, sizes, W, H, fps, audio);
+    const blob = new Blob(parts, { type:'video/quicktime' });
+    download(blob, fileStem() + '_alpha.mov');
+    toast('Exported ' + n + ' frames · ' + (blob.size/1048576).toFixed(1) + ' MB · straight alpha');
+  } catch(err){
+    toast('Export failed: ' + err.message, 5200); console.error(err);
+  } finally { setBusy(false); progEl.classList.remove('on'); finishRun(); rebuild(); }
+}
+
+/* ---------------- .mp4 — H.264 (+ AAC) via WebCodecs ---------------------- */
+async function exportMp4(){
+  if (!C) return;
+  if (typeof VideoEncoder === 'undefined'){ toast('This browser has no WebCodecs VideoEncoder — use .mov', 5200); return; }
+  progEl.classList.add('on'); progBar.style.width = '0%';
+  setBusy(true); armExport();
+  try {
+    const fps = S.fps;
+    const chunks = [], sizes = [], keys = [], stamps = [];
+    let avcC = null;
+    const scale = parseFloat(S.rscale) || 1;
+    const W = Math.max(2, Math.round(S.W*scale/2)*2), H = Math.max(2, Math.round(S.H*scale/2)*2);
+    const enc = new VideoEncoder({
+      output: (chunk, md) => {
+        if (md && md.decoderConfig && md.decoderConfig.description && !avcC)
+          avcC = new Uint8Array(md.decoderConfig.description);
+        const b = new Uint8Array(chunk.byteLength); chunk.copyTo(b);
+        chunks.push(b); sizes.push(b.length); stamps.push(chunk.timestamp);
+        if (chunk.type === 'key') keys.push(chunks.length);
+      },
+      error: e => { throw e; }
+    });
+    enc.configure({ codec:'avc1.640028', width:W, height:H, bitrate: Math.round(W*H*fps*0.11),
+      framerate: fps, avc:{ format:'avc' }, latencyMode:'quality' });
+
+    const meta = await stepFrames(async (imgData, i, total, cv) => {
+      const bmp = await createImageBitmap(cv);
+      const vf = new VideoFrame(bmp, { timestamp: Math.round(i*1e6/fps), duration: Math.round(1e6/fps) });
+      enc.encode(vf, { keyFrame: i % (fps*2) === 0 });
+      vf.close(); bmp.close();
+    }, { bg:true, opaque:true });
+    await enc.flush(); enc.close();
+    if (!avcC) throw new Error('encoder returned no avcC description');
+
+    const n = chunks.length, tsc = fps*1000, dt = 1000;
+    /* ctts — without it, B-frame output plays scrambled with a duplicated
+       first frame. Normalise the offsets so the minimum is 0. */
+    const raw = stamps.map((ts,i) => Math.round(ts*tsc/1e6) - i*dt);
+    const minO = Math.min.apply(null, raw);
+    const cttsList = [];
+    raw.forEach(v => { const o = v - minO;
+      if (cttsList.length && cttsList[cttsList.length-1][1] === o) cttsList[cttsList.length-1][0]++;
+      else cttsList.push([1, o]); });
+
+    let audio = null;
+    if (S.sfx && S.xaudio && typeof AudioEncoder !== 'undefined'){
+      audio = await encodeAac(CUE_END);
+    }
+    const ftyp = box('ftyp', STR('isom'), U32(0x200), STR('isom'), STR('iso2'), STR('avc1'), STR('mp41'));
+    const vBody = cat(chunks);
+    const aBody = audio ? cat(audio.chunks) : new Uint8Array(0);
+    const dataOffset = ftyp.length + 8;
+    const vChunks = []; let off = dataOffset;
+    for (let i=0;i<n;i++){ vChunks.push(off); off += chunks[i].length; }
+    const aChunks = []; 
+    if (audio){ for (let i=0;i<audio.chunks.length;i++){ aChunks.push(off); off += audio.chunks[i].length; } }
+
+    const movieTs = 1000;
+    const vDurMovie = Math.round(n*dt/tsc*movieTs);
+    const traks = [ trakBox({ id:1, audio:false, w:W, h:H, timescale:tsc, durMedia:n*dt,
+      durMovie:vDurMovie, stsd: avcStsd(W,H,avcC), stts:[[n,dt]], ctts:cttsList, stss:keys,
+      stsc:[[1,1,1]], stszBox: stsz(sizes), chunks:vChunks }) ];
+    let aDurMovie = 0;
+    if (audio){
+      const aDurMedia = audio.chunks.length*1024;
+      aDurMovie = Math.round(aDurMedia/SR*movieTs);
+      /* AAC needs an edit list to trim the ~1024 priming samples, or the
+         audio sits about 21 ms late */
+      const elst = fullbox('elst',0,0, U32(1), U32(aDurMovie), U32(1024), U32(0x00010000));
+      traks.push(trakBox({ id:2, audio:true, w:0, h:0, timescale:SR, durMedia:aDurMedia,
+        durMovie:aDurMovie, stsd: aacStsd(audio.asc, 2), stts:[[audio.chunks.length,1024]],
+        stsc:[[1,1,1]], stszBox: stsz(audio.sizes), chunks:aChunks, elst:elst }));
+    }
+    const moov = box('moov', mvhd(movieTs, Math.max(vDurMovie, aDurMovie), traks.length+1), cat(traks));
+    const mdat = cat([U32(vBody.length + aBody.length + 8), STR('mdat'), vBody, aBody]);
+    const blob = new Blob([ftyp, mdat, moov], { type:'video/mp4' });
+    download(blob, fileStem() + '.mp4');
+    toast('Exported ' + n + ' frames · ' + (blob.size/1048576).toFixed(1) + ' MB · H.264, no alpha');
+  } catch(err){
+    toast('MP4 export failed: ' + err.message, 5200); console.error(err);
+  } finally { setBusy(false); progEl.classList.remove('on'); finishRun(); rebuild(); }
+}
+async function encodeAac(durMs){
+  const [L,R] = buildTrack(durMs, []);
+  const inter = new Float32Array(L.length*2);
+  for (let i=0;i<L.length;i++){ inter[i*2] = L[i]; inter[i*2+1] = R[i]; }
+  const chunks = [], sizes = []; let asc = null;
+  const aenc = new AudioEncoder({
+    output: (chunk, md) => {
+      if (md && md.decoderConfig && md.decoderConfig.description && !asc)
+        asc = new Uint8Array(md.decoderConfig.description);
+      const b = new Uint8Array(chunk.byteLength); chunk.copyTo(b);
+      chunks.push(b); sizes.push(b.length);
+    },
+    error: e => console.warn('aac', e)
+  });
+  aenc.configure({ codec:'mp4a.40.2', sampleRate:SR, numberOfChannels:2, bitrate:160000 });
+  const block = 1024;
+  for (let i=0;i<L.length;i+=block){
+    const len = Math.min(block, L.length - i);
+    const data = new Float32Array(len*2);
+    data.set(inter.subarray(i*2, (i+len)*2));
+    aenc.encode(new AudioData({ format:'f32', sampleRate:SR, numberOfFrames:len,
+      numberOfChannels:2, timestamp: Math.round(i/SR*1e6), data }));
+  }
+  await aenc.flush(); aenc.close();
+  if (!asc) asc = new Uint8Array([0x12, 0x10]);
+  return { chunks, sizes, asc };
+}
+
+/* ---------------- stills -------------------------------------------------- */
+async function exportPng(){
+  armExport();
+  ANIMS.forEach(a => { try{ a.pause(); a.currentTime = CUE_END*0.62; }catch(e){} });
+  await new Promise(requestAnimationFrame);
+  const svg = serializeFrame({ bg:S.xbg });
+  const img = await loadSvgImage(svg);
+  const cv = document.createElement('canvas'); cv.width = S.W; cv.height = S.H;
+  cv.getContext('2d').drawImage(img, 0, 0, S.W, S.H);
+  cv.toBlob(b => { download(b, fileStem()+'.png'); finishRun(); rebuild(); }, 'image/png');
+}
+async function exportSvg(){
+  armExport();
+  ANIMS.forEach(a => { try{ a.pause(); a.currentTime = CUE_END*0.62; }catch(e){} });
+  await new Promise(requestAnimationFrame);
+  const svg = serializeFrame({ bg:S.xbg });
+  download(new Blob([svg], { type:'image/svg+xml' }), fileStem()+'.svg');
+  finishRun(); rebuild();
+}
+function setBusy(on){
+  ['bMov','bMp4','bPng','bSvg','bPlay','bRestart'].forEach(id => { const b = $('#'+id); if (b) b.disabled = on; });
+}
+
+/* ----------------------------------------------------------------- 11 UI --- */
+function fillSelect(el, obj, val, labelKey){
+  el.innerHTML = '';
+  let groups = {};
+  Object.keys(obj).forEach(k => {
+    const o = document.createElement('option');
+    o.value = k; o.textContent = labelKey ? obj[k][labelKey] : obj[k].name;
+    if (obj[k].blurb) o.title = obj[k].blurb;
+    const gname = obj[k].g;
+    if (gname){
+      if (!groups[gname]){ groups[gname] = document.createElement('optgroup');
+        groups[gname].label = gname; el.appendChild(groups[gname]); }
+      groups[gname].appendChild(o);
+    } else el.appendChild(o);
+  });
+  el.value = val;
+}
+function fillPalettes(){
+  const el = $('#fPal'); el.innerHTML = '';
+  Object.keys(PALETTES[S.theme]).forEach(k => {
+    const o = document.createElement('option');
+    o.value = k; o.textContent = PALETTES[S.theme][k].name; el.appendChild(o);
+  });
+  if (!PALETTES[S.theme][S.pal]) S.pal = Object.keys(PALETTES[S.theme])[0];
+  el.value = S.pal;
+}
+function moveUi(){
+  const el = $('#fMove'), row = el && el.closest('.row');
+  if (!el) return;
+  const idle = S.camMode === 'continuous';
+  el.disabled = idle;
+  if (row) row.style.opacity = idle ? .45 : 1;
+  if (row) row.title = idle ? 'Continuous camera interpolates straight through — travel share applies to Settle only' : '';
+}
+function beatUi(){
+  const el = $('#fBeat'), row = el.closest('.row');
+  el.disabled = !!S.autoBeat;
+  if (row) row.style.opacity = S.autoBeat ? .45 : 1;
+  const v = $('#vBeat');
+  if (v && C) v.textContent = S.autoBeat ? (timing().beat/1000).toFixed(2)+'s' : S.beat.toFixed(2)+'s';
+}
+function refreshSummaries(){
+  beatUi(); moveUi();
+  $('#stEvents').textContent = S.events.length + ' events';
+  $('#stStyle').textContent  = (STYLES[S.style]||STYLES.spine).name + ' · ' + (PALETTES[S.theme][S.pal]||{}).name;
+  $('#stMode').textContent   = S.mode === 'travel' ? 'travel across' : ('focus on ' + (S.events[S.focus] ? S.events[S.focus].label : S.focus));
+  $('#stMag').textContent    = 'contrast ' + S.magGamma.toFixed(2) + ' · floor ' + Math.round(S.magMin*100) + '%';
+  $('#stMotion').textContent = (FLOWS[S.flow]||{name:S.flow}).name.split(' —')[0] + ' · ' + (S.camMode === 'continuous' ? 'continuous' : 'settle') + ' · ' + (C ? (timing().beat/1000).toFixed(2) : '—') + 's per period';
+  $('#stFrame').textContent  = S.aspect + ' · ' + (C && C.vert ? 'vertical' : 'horizontal') + (S.bg ? ' · bg on' : '');
+  $('#stSound').textContent  = S.sfx ? (S.cue + ' · ' + S.lvl + ' dB') : 'off';
+  $('#stExport').textContent = S.fps + ' fps · ' + Math.round(S.dur*S.fps) + ' frames';
+  const w = $('#xWarn');
+  w.textContent = S.bg && !S.xbg
+    ? 'Background is visible in preview but excluded from the export — tick "Include background" if you want it baked in.'
+    : (!S.bg && S.xbg ? 'Export will include the background layer even though it is off in preview.' : '');
+  $('#fFocus').max = Math.max(0, S.events.length - 1);
+  const st = STYLES[S.style]; if (st) $('#fStyle').title = st.blurb;
+}
+const FMT = {
+  fWeight:v=>v.toFixed(1)+'×', fType:v=>v.toFixed(2)+'×', fGap:v=>v.toFixed(2)+'×',
+  fSzP:v=>v.toFixed(2)+'×', fSzT:v=>v.toFixed(2)+'×', fSzN:v=>v.toFixed(2)+'×', fSzU:v=>v.toFixed(2)+'×',
+  fBarLen:v=>v.toFixed(2)+'×', fBarW:v=>v.toFixed(2)+'×', fMagMin:v=>Math.round(v*100)+'%', fMagGamma:v=>v.toFixed(2),
+  fFocus:v=>String(v), fGhost:v=>v.toFixed(2), fDur:v=>v.toFixed(1)+'s',
+  fBeat:v=>v.toFixed(2)+'s', fMove:v=>Math.round(v*100)+'%',
+  fPStag:v=>Math.round(v)+'ms', fInFrac:v=>Math.round(v*100)+'%', fSurface:v=>v.toFixed(2), fAmb:v=>v.toFixed(2),
+  fAmbR:v=>v.toFixed(2)+'×', fCam:v=>v.toFixed(2), fOX:v=>v.toFixed(1)+'%',
+  fOY:v=>v.toFixed(1)+'%', fFill:v=>Math.round(v*100)+'%', fDim:v=>Math.round(v*100)+'%',
+  fLvl:v=>v.toFixed(1)+'dB'
+};
+const RANGE_KEY = { fWeight:'weight', fType:'ts', fGap:'gap', fFocus:'focus', fGhost:'ghost',
+  fSzP:'szP', fSzT:'szT', fSzN:'szN', fSzU:'szU',
+  fBarLen:'barLen', fBarW:'barW', fMagMin:'magMin', fMagGamma:'magGamma',
+  fDur:'dur', fBeat:'beat', fMove:'moveFrac', fInFrac:'inFrac', fSurface:'surface', fPStag:'pstag', fAmb:'amb', fAmbR:'ambR', fCam:'cam',
+  fOX:'ox', fOY:'oy', fFill:'fill', fDim:'dim', fLvl:'lvl' };
+
+function wire(){
+  fillSelect($('#fStyle'), STYLES, S.style);
+  fillPalettes();
+  fillSelect($('#fIn'),   ENTER, S.ein);
+  fillSelect($('#fOut'),  EXIT,  S.eout);
+  fillSelect($('#fEase'), EASE,  S.ease, 'name');
+  fillSelect($('#fCamEase'), EASE, S.camEase, 'name');
+  fillSelect($('#fFlow'), FLOWS, S.flow, 'name');
+  $('#fFlow').addEventListener('change', () => {
+    S.flow = $('#fFlow').value;
+    const f = FLOWS[S.flow]; if (!f) return;
+    ['ease','camEase','ein','eout','pstag','moveFrac','inFrac','camMode','surface'].forEach(k => S[k] = f[k]);
+    ['fEase','fCamEase','fIn','fOut','fCamMode'].forEach((id,ix) =>
+      $('#'+id).value = S[['ease','camEase','ein','eout','camMode'][ix]]);
+    [['fPStag','pstag'],['fMove','moveFrac'],['fInFrac','inFrac'],['fSurface','surface']].forEach(([id,key]) => {
+      const el = $('#'+id); el.value = S[key];
+      const out = $('#v'+id.slice(1)); if (out) out.textContent = FMT[id](S[key]);
+    });
+    build();
+  });
+  $('#fEvents').value = S.raw;
+
+  const pr = $('#presetRow');
+  Object.keys(PRESETS).forEach(k => {
+    const b = document.createElement('span'); b.className = 'pill'; b.textContent = k;
+    b.onclick = () => { S.raw = PRESETS[k]; $('#fEvents').value = S.raw; build(); };
+    pr.appendChild(b);
+  });
+
+  Object.keys(RANGE_KEY).forEach(id => {
+    const el = $('#'+id), key = RANGE_KEY[id], out = $('#v'+id.slice(1));
+    el.value = S[key];
+    const show = () => { if (out) out.textContent = FMT[id](parseFloat(el.value)); };
+    show();
+    el.addEventListener('input', () => { S[key] = parseFloat(el.value); show();
+      if (id === 'fDim'){ const d = art.querySelector('#dimR'); if (d) d.setAttribute('opacity', S.dim); refreshSummaries(); }
+      else if (id === 'fOX' || id === 'fOY' || id === 'fFill'){ build(); }
+      else build(); });
+  });
+
+  const sel = (id, key, after) => {
+    const el = $('#'+id); el.value = S[key];
+    el.addEventListener('change', () => { S[key] = el.value; if (after) after(); build(); });
+  };
+  sel('fStyle','style'); sel('fPal','pal'); sel('fFont','font');
+  sel('fMode','mode'); sel('fUnit','unit'); sel('fUnitPos','unitPos');
+  sel('fIn','ein'); sel('fOut','eout'); sel('fEase','ease'); sel('fCamEase','camEase'); sel('fCamMode','camMode');
+  sel('fAspect','aspect'); sel('fOrient','orient'); sel('fAnchor','anchor');
+  sel('fBgStyle','bgStyle'); sel('fBgIn','bgIn'); sel('fCue','cue');
+  $('#fTheme').value = S.theme;
+  $('#fTheme').addEventListener('change', () => { S.theme = $('#fTheme').value; fillPalettes(); S.pal = $('#fPal').value; build(); });
+  $('#fFps').value = S.fps;
+  $('#fFps').addEventListener('change', () => { S.fps = parseInt($('#fFps').value,10); refreshSummaries(); updateHud(timing()); });
+  $('#fRScale').value = S.rscale;
+  $('#fRScale').addEventListener('change', () => { S.rscale = parseFloat($('#fRScale').value); });
+
+  const chk = (id, key, rebuildIt) => {
+    const el = $('#'+id); el.checked = !!S[key];
+    el.addEventListener('change', () => { S[key] = el.checked; rebuildIt ? build() : refreshSummaries(); });
+  };
+  chk('fTicks','ticks',1); chk('fNotes','notes',1); chk('fIndex','index',1);
+  chk('fShowUnit','showUnit',1); chk('fMagValue','magValue',1);
+  chk('fSpan','span',1); chk('fExit','exit',1); chk('fBg','bg',1); chk('fAutoBeat','autoBeat',1);
+  chk('fSfx','sfx',0); chk('fTick','tickSfx',0);
+  chk('fXbg','xbg',0); chk('fXaudio','xaudio',0);
+
+  $('#fEvents').addEventListener('input', () => {
+    S.raw = $('#fEvents').value;
+    clearTimeout(wire._t); wire._t = setTimeout(build, 260);
+  });
+  $('#fRef').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { refImg.setAttribute('src', r.result); refImg.style.display = 'block'; };
+    r.readAsDataURL(f);
+  });
+
+  /* only Play / Restart / Space / Enter start a run — never a control change */
+  $('#bPlay').onclick    = () => { unlockAudio(); startRun(); };
+  $('#bRestart').onclick = () => { unlockAudio(); build(); setTimeout(startRun, 30); };
+  $('#bSafe').onclick    = () => { const on = safeBox.style.display !== 'block';
+    safeBox.style.display = on ? 'block' : 'none'; $('#bSafe').classList.toggle('pri', on); };
+  $('#bMov').onclick = exportMov;
+  $('#bMp4').onclick = exportMp4;
+  $('#bPng').onclick = exportPng;
+  $('#bSvg').onclick = exportSvg;
+  $('#bAudition').onclick = () => { unlockAudio(); const [L,R] = buildTrack(Math.min(4000, S.dur*1000), []); playCue(L,R); };
+  $('#bWav').onclick = () => { const [L,R] = buildTrack(S.dur*1000, []); download(wavBlob(L,R), fileStem()+'.wav'); };
+
+  addEventListener('keydown', e => {
+    if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    const keys = Object.keys(STYLES);
+    if (e.code === 'Space' || e.code === 'Enter'){ e.preventDefault(); unlockAudio(); startRun(); }
+    else if (e.key === 'r' || e.key === 'R'){ build(); setTimeout(startRun, 30); }
+    else if (e.key === 'ArrowRight'){ S.style = keys[(keys.indexOf(S.style)+1) % keys.length]; $('#fStyle').value = S.style; build(); }
+    else if (e.key === 'ArrowLeft'){ S.style = keys[(keys.indexOf(S.style)-1+keys.length) % keys.length]; $('#fStyle').value = S.style; build(); }
+    else if (e.key === '1'){ S.aspect='16x9'; $('#fAspect').value=S.aspect; build(); }
+    else if (e.key === '2'){ S.aspect='9x16'; $('#fAspect').value=S.aspect; build(); }
+    else if (e.key === '3'){ S.aspect='1x1';  $('#fAspect').value=S.aspect; build(); }
+    else if (e.key === 't' || e.key === 'T'){ S.theme = S.theme==='light'?'dark':'light';
+      $('#fTheme').value = S.theme; fillPalettes(); S.pal = $('#fPal').value; build(); }
+  });
+}
+
+/* page opens PARKED — nothing plays until asked */
+wire();
+build();
+fitStage();
+
+window.__CHRONO__ = { S, STYLES, ENTER, EXIT, EASE, FLOWS, PALETTES, build, play, timing,
+  serializeFrame, qtrleEncode, buildMov, fitStage, finishRun, rebuild, parseEvents,
+  buildTrack, topTail, busBalance, get ANIMS(){ return ANIMS; }, get C(){ return C; } };
+</script>
+</body>
+</html>

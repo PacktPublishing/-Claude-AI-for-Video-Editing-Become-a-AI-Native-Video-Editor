@@ -1,0 +1,2135 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:mso="urn:schemas-microsoft-com:office:office" xmlns:msdt="uuid:C2F41010-65B3-11d1-A29F-00AA00C14882">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caption Motion Studio</title>
+<style>
+:root{
+  --ui-bg:#0e0f13;
+  --ui-panel:#16181f;
+  --ui-line:#262a35;
+  --ui-text:#e6e8ef;
+  --ui-dim:#8b91a4;
+  --ui-accent:#ff3d3d;
+  --ui-radius:10px;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--ui-bg);
+  color:var(--ui-text);
+  font:13px/1.45 ui-sans-serif,-apple-system,"Segoe UI",Inter,system-ui,sans-serif;
+  display:grid;
+  grid-template-columns:1fr 320px;   /* stage left, controls right */
+  height:100vh;
+  overflow:hidden;
+}
+
+/* ---------- control panel ---------- */
+#panel{
+  order:2;
+  background:var(--ui-panel);
+  border-left:1px solid var(--ui-line);
+  overflow-y:auto;
+  padding:18px 16px 60px;
+}
+#panel h1{
+  font-size:12px;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--ui-text);font-weight:700;margin-bottom:2px;
+}
+#panel .sub{font-size:11px;color:var(--ui-dim);margin-bottom:18px}
+#brand{margin-bottom:12px}
+#summary{font-size:10px;color:var(--ui-dim);font-variant-numeric:tabular-nums;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.transport{display:grid;grid-template-columns:1fr 40px 40px;gap:6px;margin-bottom:14px}
+.transport button{padding:10px 8px}
+
+details{border-top:1px solid var(--ui-line)}
+details:last-of-type{border-bottom:1px solid var(--ui-line)}
+summary{
+  list-style:none;cursor:pointer;user-select:none;display:flex;align-items:center;
+  font-size:10px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;
+  color:var(--ui-dim);padding:13px 2px;transition:color .15s;
+}
+summary::-webkit-details-marker{display:none}
+summary:hover{color:var(--ui-text)}
+details[open]>summary{color:var(--ui-text)}
+summary i{
+  margin-left:auto;width:7px;height:7px;border-right:1.5px solid currentColor;
+  border-bottom:1.5px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);
+  transition:transform .18s;
+}
+details[open]>summary i{transform:rotate(225deg) translate(-1px,-1px)}
+summary .tag{
+  margin-left:8px;font-size:9px;letter-spacing:.06em;text-transform:none;
+  color:var(--ui-accent);font-weight:600;max-width:110px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+details .body{padding:0 0 16px}
+details .body>label:first-child{margin-top:0}
+.seg.wrap{flex-wrap:wrap}
+.seg.wrap button{flex:1 0 28%}
+button.wide{width:100%;margin-top:10px}
+label{display:block;font-size:11px;color:var(--ui-dim);margin:10px 0 4px}
+input[type=text],input[type=number],select{
+  width:100%;background:#0b0c10;border:1px solid var(--ui-line);
+  color:var(--ui-text);border-radius:7px;padding:8px 9px;font:inherit;
+}
+input[type=text]:focus,select:focus{outline:none;border-color:var(--ui-accent)}
+input[type=range]{width:100%;accent-color:var(--ui-accent);margin-top:4px}
+input[type=file]{width:100%;font-size:11px;color:var(--ui-dim)}
+.row{display:flex;gap:8px}
+.row>*{flex:1;min-width:0}
+.val{float:right;color:var(--ui-text);font-variant-numeric:tabular-nums}
+button{
+  font:inherit;font-weight:600;cursor:pointer;border:1px solid var(--ui-line);
+  background:#1e2129;color:var(--ui-text);border-radius:7px;padding:9px 10px;
+  transition:.15s;
+}
+button:hover{border-color:#3a4050;background:#252934}
+button.primary{background:var(--ui-accent);border-color:var(--ui-accent);color:#fff}
+button.primary:hover{filter:brightness(1.12)}
+button.primary.paused{background:#2c3040;border-color:#3a4050;color:var(--ui-text)}
+button.on{border-color:var(--ui-accent);color:var(--ui-accent)}
+.btns{display:flex;gap:8px;margin-top:14px}
+.seg{display:flex;gap:6px;margin-top:6px}
+.seg button{flex:1;font-size:11px;padding:7px 4px}
+.swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.sw{
+  border:2px solid transparent;border-radius:9px;padding:6px;cursor:pointer;
+  background:#0b0c10;text-align:center;
+}
+.sw.on{border-color:var(--ui-accent)}
+.sw .chips{display:flex;height:22px;border-radius:5px;overflow:hidden}
+.sw .chips i{flex:1}
+.sw span{display:block;font-size:9px;color:var(--ui-dim);margin-top:5px;letter-spacing:.04em}
+.grid9{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:6px}
+.grid9 button{padding:0;height:24px;font-size:0;position:relative}
+.grid9 button::after{content:"";position:absolute;inset:38% 40%;background:#4a5164;border-radius:2px}
+.grid9 button.on::after{background:var(--ui-accent)}
+.hint{font-size:10px;color:#5f6577;margin-top:8px;line-height:1.5}
+.hint b{color:#8b91a4;font-weight:600}
+
+/* ---------- export ---------- */
+#overlay{
+  position:absolute;inset:0;display:none;place-items:center;
+  background:rgba(8,9,12,.9);backdrop-filter:blur(6px);z-index:20;
+}
+#overlay.on{display:grid}
+.ovcard{width:340px;text-align:center}
+.ovcard h3{font-size:12px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:14px;font-weight:700}
+.bar{height:5px;background:#23262f;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ui-accent);transition:width .1s linear}
+.ovcard p{font:11px/1.6 ui-monospace,monospace;color:var(--ui-dim);margin-top:10px}
+.ovcard button{margin-top:16px;padding:7px 18px;font-size:11px}
+
+/* ---------- stage ---------- */
+#viewport{
+  order:1;
+  position:relative;display:grid;place-items:center;overflow:hidden;
+  min-width:0;min-height:0;
+  background:
+    linear-gradient(45deg,#1a1c22 25%,transparent 25%,transparent 75%,#1a1c22 75%),
+    linear-gradient(45deg,#1a1c22 25%,#131519 25%,#131519 75%,#1a1c22 75%);
+  background-size:28px 28px;background-position:0 0,14px 14px;
+}
+#stageWrap{position:relative}
+#stage{
+  position:absolute;top:0;left:0;
+  transform-origin:top left;
+  overflow:hidden;
+  box-shadow:0 24px 80px rgba(0,0,0,.6);
+  /* the composition is transparent by design, so without an edge there is
+     nothing on screen telling you where the frame actually is */
+  outline:1px solid rgba(255,255,255,.22);
+  outline-offset:0;
+}
+#stage.transparent{background:none!important}
+#bgLayer{position:absolute;inset:0;will-change:transform,opacity,clip-path}
+#frameImg{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;display:none;
+}
+#frameDim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+#stageCards{position:absolute;inset:0;pointer-events:none}
+#block{
+  position:absolute;display:flex;
+  will-change:transform;
+}
+#block.stack{flex-direction:column;align-items:center}
+#block.stack-up{flex-direction:column-reverse;align-items:center}
+#block.inline{flex-direction:row;align-items:flex-end}
+#numrow{display:flex;align-items:center}
+#labelbox{display:flex;align-items:center}
+#labelbox:empty{display:none}
+.lbl{will-change:transform,opacity,clip-path}
+.lbl svg text{
+  transform-box:fill-box; transform-origin:center bottom;
+  will-change:transform,opacity,filter;
+}
+
+/* glyph wrapper — target for whole-glyph (wipe/flip/zoom) effects */
+.glyph{
+  display:block;
+  will-change:transform,opacity,clip-path,filter;
+  backface-visibility:hidden;
+}
+.glyph svg{display:block;overflow:visible}
+.card{position:absolute;will-change:transform,opacity,clip-path,filter}
+.card svg text{transform-box:fill-box;transform-origin:center bottom;
+  will-change:transform,opacity,filter}
+.card svg polygon,.card svg rect{transform-box:fill-box;transform-origin:center;
+  will-change:transform,opacity}
+#tlbar{position:absolute;left:14px;right:14px;bottom:12px;height:4px;
+  background:rgba(255,255,255,.16);border-radius:99px;overflow:hidden;pointer-events:none}
+#tlbar i{display:block;height:100%;width:0;background:var(--ui-accent)}
+#cueList{max-height:230px;overflow:auto;border:1px solid var(--ui-line);border-radius:8px;
+  background:#0b0c10;margin-top:8px}
+.cueRow{display:flex;gap:6px;align-items:center;padding:5px 7px;border-bottom:1px solid #1b1e26}
+.cueRow:last-child{border-bottom:0}
+.cueRow b{font:10px/1 ui-monospace,monospace;color:#5f6577;min-width:74px}
+.cueRow input{flex:1;background:transparent;border:0;color:var(--ui-text);font:11px/1.3 inherit;padding:2px}
+.cueRow input:focus{outline:1px solid var(--ui-accent);border-radius:4px}
+.cueRow.live{background:#1a1420}
+#drop{border:1px dashed var(--ui-line);border-radius:9px;padding:14px 10px;text-align:center;
+  font-size:11px;color:var(--ui-dim);cursor:pointer}
+#drop.over{border-color:var(--ui-accent);color:var(--ui-text)}
+.glyph svg *{
+  transform-box:fill-box;
+  transform-origin:center center;
+  will-change:transform,opacity,stroke-dashoffset;
+}
+#badge{
+  position:absolute;right:14px;bottom:12px;
+  font:600 10px/1 ui-sans-serif,sans-serif;letter-spacing:.2em;
+  color:#fff;opacity:.5;text-transform:uppercase;pointer-events:none;
+}
+#readout{
+  position:absolute;left:14px;top:12px;font:11px/1 ui-monospace,monospace;
+  color:var(--ui-dim);background:rgba(0,0,0,.5);padding:6px 9px;border-radius:6px;
+  pointer-events:none;
+}
+
+
+textarea{width:100%;background:#0b0c10;border:1px solid var(--ui-line);color:var(--ui-text);
+  border-radius:7px;padding:8px 9px;font:11px/1.4 ui-monospace,monospace;resize:vertical}
+textarea:focus{outline:none;border-color:var(--ui-accent)}
+.transport{grid-template-columns:1fr 44px}
+
+</style>
+
+<!--[if gte mso 9]><xml>
+<mso:CustomDocumentProperties>
+<mso:xd_Signature msdt:dt="string"></mso:xd_Signature>
+<mso:display_urn_x003a_schemas-microsoft-com_x003a_office_x003a_office_x0023_Editor msdt:dt="string">Shivam Kumar</mso:display_urn_x003a_schemas-microsoft-com_x003a_office_x003a_office_x0023_Editor>
+<mso:Order msdt:dt="string">2616200.00000000</mso:Order>
+<mso:xd_ProgID msdt:dt="string"></mso:xd_ProgID>
+<mso:_ExtendedDescription msdt:dt="string"></mso:_ExtendedDescription>
+<mso:display_urn_x003a_schemas-microsoft-com_x003a_office_x003a_office_x0023_Author msdt:dt="string">Shivam Kumar</mso:display_urn_x003a_schemas-microsoft-com_x003a_office_x003a_office_x0023_Author>
+<mso:ComplianceAssetId msdt:dt="string"></mso:ComplianceAssetId>
+<mso:TemplateUrl msdt:dt="string"></mso:TemplateUrl>
+<mso:ContentTypeId msdt:dt="string">0x0101004EDF40AC4D31EA4E960EFED807ECEC09</mso:ContentTypeId>
+<mso:TriggerFlowInfo msdt:dt="string"></mso:TriggerFlowInfo>
+<mso:_SourceUrl msdt:dt="string"></mso:_SourceUrl>
+<mso:_SharedFileIndex msdt:dt="string"></mso:_SharedFileIndex>
+<mso:TaxCatchAll msdt:dt="string"></mso:TaxCatchAll>
+<mso:MediaServiceImageTags msdt:dt="string"></mso:MediaServiceImageTags>
+<mso:lcf76f155ced4ddcb4097134ff3c332f msdt:dt="string"></mso:lcf76f155ced4ddcb4097134ff3c332f>
+</mso:CustomDocumentProperties>
+</xml><![endif]-->
+</head>
+<body>
+
+<div id="panel">
+  <div id="brand">
+    <h1>Caption Motion Studio</h1>
+    <div class="sub" id="summary"></div>
+  </div>
+
+  <div class="transport">
+    <button class="primary" id="play" title="Space = play / pause">Play &#9205;</button>
+    <button id="restart" title="Enter = play from the start">&#8635;</button>
+  </div>
+
+  <details id="g-src" open>
+    <summary>Transcript <span class="tag" id="cueCount"></span><i></i></summary>
+    <div class="body">
+      <div id="drop">Drop an SRT / VTT / Premiere transcript, or click to choose</div>
+      <input type="file" id="tfile" accept=".srt,.vtt,.txt" style="display:none">
+      <label>Timecode frame rate</label>
+      <select id="fpsIn">
+        <option>24</option><option>25</option><option selected>30</option><option>60</option>
+      </select>
+      <label>Or paste it here</label>
+      <textarea id="paste" rows="3" placeholder="00:00:00:05 - 00:00:02:17&#10;your caption"></textarea>
+      <label>Min words per card <span class="val" id="minWordsV">2</span></label>
+      <input type="range" id="minWords" min="1" max="6" value="2">
+      <label>Max words per card <span class="val" id="maxWordsV">6</span></label>
+      <input type="range" id="maxWords" min="2" max="12" value="6">
+      <label>Cards <span class="val">click a line to edit &#183; / splits the line</span></label>
+      <div id="cueList"></div>
+    </div>
+  </details>
+
+  <details id="g-look">
+    <summary>Caption look<i></i></summary>
+    <div class="body">
+      <label>Style</label>
+      <select id="capStyle"></select>
+      <label>Typeface</label>
+      <select id="capFont"></select>
+      <label>Text colour</label>
+      <select id="capColor">
+        <option value="c1" selected>Primary</option>
+        <option value="c2">Accent</option>
+        <option value="ink">Ink</option>
+        <option value="c3">Alt</option>
+      </select>
+      <label>Size <span class="val" id="capSizeV">150</span> px</label>
+      <input type="range" id="capSize" min="40" max="420" value="150">
+      <label>Line height <span class="val" id="capLeadV">1.08</span></label>
+      <input type="range" id="capLead" min="80" max="200" value="108">
+      <label>Tracking <span class="val" id="capTrackV">0</span></label>
+      <input type="range" id="capTrack" min="-8" max="20" value="0">
+      <label>Card tilt <span class="val" id="capTiltV">2.5</span>&#176;</label>
+      <input type="range" id="capTilt" min="0" max="90" value="25">
+      <label>Word tilt <span class="val" id="wordTiltV">3</span>&#176;</label>
+      <input type="range" id="wordTilt" min="0" max="14" value="3">
+      <label>Glow <span class="val" id="glowV">50</span>%</label>
+      <input type="range" id="glow" min="0" max="100" value="50">
+      <label>Emphasis word</label>
+      <select id="emphasis">
+        <option value="number" selected>Number, else longest</option>
+        <option value="longest">Longest</option>
+        <option value="first">First</option>
+        <option value="last">Last</option>
+        <option value="none">None</option>
+      </select>
+      <div class="seg"><button id="upperBtn" class="on">UPPERCASE</button></div>
+    </div>
+  </details>
+
+  <details id="g-motion">
+    <summary>Motion<i></i></summary>
+    <div class="body">
+      <label>Enter</label>
+      <select id="fx"></select>
+      <label>Exit</label>
+      <select id="fxOut"></select>
+    </div>
+  </details>
+
+  <details id="g-colour">
+    <summary>Colour<i></i></summary>
+    <div class="body">
+      <div class="swatches" id="palettes"></div>
+      <div class="seg"><button id="transBtn" class="on">Transparent composition</button></div>
+    </div>
+  </details>
+
+  <details id="g-frame">
+    <summary>Frame &amp; position<i></i></summary>
+    <div class="body">
+      <label>Aspect</label>
+      <div class="seg" id="aspectSeg">
+        <button data-w="1080" data-h="1920" class="on">9:16</button>
+        <button data-w="1920" data-h="1080">16:9</button>
+        <button data-w="1080" data-h="1080">1:1</button>
+      </div>
+      <label>Anchor</label>
+      <div class="grid9" id="anchor">
+        <button data-a="tl"></button><button data-a="tc"></button><button data-a="tr"></button>
+        <button data-a="ml"></button><button data-a="mc" class="on"></button><button data-a="mr"></button>
+        <button data-a="bl"></button><button data-a="bc"></button><button data-a="br"></button>
+      </div>
+      <div class="row">
+        <div><label>Offset X <span class="val" id="oxV">0</span></label>
+          <input type="range" id="ox" min="-600" max="600" value="0"></div>
+        <div><label>Offset Y <span class="val" id="oyV">0</span></label>
+          <input type="range" id="oy" min="-600" max="600" value="0"></div>
+      </div>
+      <label>Scrim <span class="val" id="dimV">0</span>%</label>
+      <input type="range" id="dim" min="0" max="90" value="0">
+    </div>
+  </details>
+
+  <details id="g-sound">
+    <summary>Sound <span class="tag">off</span><i></i></summary>
+    <div class="body">
+      <div class="seg"><button id="sfxBtn">Sound off</button></div>
+      <label>Level <span class="val" id="volV">80</span>%</label>
+      <input type="range" id="vol" min="0" max="100" value="80">
+      <label>Cue</label>
+      <select id="cue"></select>
+    </div>
+  </details>
+
+  <details id="g-export">
+    <summary>Export<i></i></summary>
+    <div class="body">
+      <div class="row">
+        <div><label>Frame rate</label>
+          <select id="fps2">
+            <option>24</option><option selected>30</option><option>25</option><option>60</option>
+          </select></div>
+        <div><label>Scale</label>
+          <select id="escale">
+            <option value="1" selected>100%</option>
+            <option value="0.5">50%</option>
+            <option value="2">200%</option>
+          </select></div>
+      </div>
+      <div class="seg"><button id="expBgBtn">Include background</button></div>
+      <button class="primary wide" id="expMov" title="QuickTime Animation &#8212; lossless, real alpha">Download .mov</button>
+      <div class="row" style="margin-top:8px">
+        <button id="expMp4" title="H.264 &#8212; no alpha">.mp4</button>
+        <button id="expZip" title="PNG sequence with alpha">PNG seq</button>
+      </div>
+    </div>
+  </details>
+</div>
+
+<div id="viewport">
+  <div id="stageWrap">
+    <div id="stage">
+      <div id="bgLayer"></div>
+      <img id="frameImg" alt="" style="display:none">
+      <div id="frameDim"></div>
+      <div id="stageCards"></div>
+      <div id="block" style="display:none"></div>
+      <div id="readout"></div>
+      <div id="tlbar"><i></i></div>
+    </div>
+  </div>
+  <div id="overlay">
+    <div class="ovcard">
+      <h3 id="ovTitle">Rendering</h3>
+      <div class="bar"><i id="ovBar"></i></div>
+      <p id="ovMsg">frame 0 / 0</p>
+      <button id="ovCancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==========================================================================
+   CAPTION MOTION STUDIO
+   Large on-screen caption cards driven by a transcript's own timings.
+   Each card carries its OWN background; the composition around it is
+   transparent, so the export keys straight over footage.
+   ========================================================================== */
+const SAMPLE_TRANSCRIPT = "00:00:00:05 - 00:00:02:17\n273 transactions\nIs all that\n\n00:00:02:18 - 00:00:03:09\nupdated\n\n00:00:03:09 - 00:00:04:05\non the\nfirst month\n\n00:00:04:05 - 00:00:04:20\nof his\nlaunch\n\n00:00:04:20 - 00:00:05:14\nin 2016\n\n00:00:05:14 - 00:00:06:04\nCompare\nthat to\n\n00:00:06:04 - 00:00:06:22\nlast year\n\n00:00:06:22 - 00:00:09:19\n241\nbillion transactions\n\n00:00:09:20 - 00:00:11:16\nBillions\nnot millions\n\n00:00:11:16 - 00:00:13:25\nAnd that's\n60 crore transactions\n\n00:00:13:25 - 00:00:15:11\nevery\nsingle day\n\n00:00:15:11 - 00:00:15:19\nand put\n\n00:00:15:19 - 00:00:16:20\nthat into perspective\n\n00:00:16:20 - 00:00:17:27\nIndia now\ncontrols\n\n00:00:17:27 - 00:00:20:24\n49% of\nglobal\n\n00:00:20:24 - 00:00:22:00\ninstant\npayments\n\n00:00:22:05 - 00:00:23:12\nthat's\nthree times\n\n00:00:23:12 - 00:00:24:17\nlarger than\nBrazil\n\n00:00:24:17 - 00:00:25:22\nAnd Brazil\nis on\n\n00:00:25:22 - 00:00:26:28\nthe second\nin the\n\n00:00:27:00 - 00:00:27:10\nyou see\n\n00:00:27:10 - 00:00:27:29\nwe created\n\n00:00:27:29 - 00:00:28:24\nUPI and we\n\n00:00:28:24 - 00:00:29:03\ngave it\n\n00:00:29:03 - 00:00:30:09\naway for\nfree for\n\n00:00:30:09 - 00:00:31:08\nten years\n\n00:00:31:08 - 00:00:32:08\nNo fees\n\n00:00:32:08 - 00:00:33:20\nno charges\nno card\n\n00:00:33:21 - 00:00:34:27\nnetworks\nnothing\n\n00:00:34:27 - 00:00:35:21\nand we just\ndidn't\n\n00:00:35:21 - 00:00:36:02\nkeep it\n\n00:00:36:02 - 00:00:37:11\nto ourselves\nWe exported\n\n00:00:37:11 - 00:00:37:19\nAnd you\n\n00:00:37:19 - 00:00:38:01\nwalk into\n\n00:00:38:01 - 00:00:38:17\nEiffel\nTower\n\n00:00:38:17 - 00:00:39:00\ntomorrow\n\n00:00:39:00 - 00:00:39:09\nyou'll be\n\n00:00:39:09 - 00:00:39:20\nable to\n\n00:00:39:20 - 00:00:40:01\npay for\n\n00:00:40:01 - 00:00:40:14\nchai with\n\n00:00:40:14 - 00:00:40:25\nthe same\n\n00:00:40:25 - 00:00:41:09\napp that\nyou're\n\n00:00:41:09 - 00:00:41:23\nusing\ntoday\n\n00:00:41:23 - 00:00:42:03\nso yeah\n\n00:00:42:03 - 00:00:42:17\nthey're\nmaking\n\n00:00:42:17 - 00:00:43:14\nthe charges\nlegal\n\n00:00:43:14 - 00:00:44:03\nNot for you\n\n00:00:44:03 - 00:00:45:17\nand not for\nme and not for\n\n00:00:45:17 - 00:00:46:15\nour family\nmembers\n\n00:00:46:15 - 00:00:47:02\nOnly for\n\n00:00:47:02 - 00:00:48:12\nmerchants\nthat to\n\n00:00:48:13 - 00:00:49:14\nnot smaller\nones\n\n00:00:49:14 - 00:00:50:11\nLarger\nones\n\n00:00:50:11 - 00:00:51:16\nSo let me\nknow what you\n\n00:00:51:16 - 00:00:51:27\nthink of\n\n00:00:51:27 - 00:00:52:12\nthe MDR\n\n00:00:52:12 - 00:00:52:24\ncharges\n\n00:00:52:24 - 00:00:54:08\non UPI\nin the comments\n\n00:00:54:08 - 00:00:54:20\nand I'll\nsee you\n\n00:00:54:20 - 00:00:55:00\nin the next\n\n";
+
+/* ==========================================================================
+   0. PALETTES + EASING
+   ========================================================================== */
+const PALETTES = [
+  /* tuned to the $30,000 Business reference: bright coral face, hotter halo,
+     deeper red at the foot of the gradient */
+  {n:'Glow Red',      bg:'#0e0e10', ink:'#0e0e10', c1:'#ff4b3e', c2:'#ff2d1f', c3:'#c9241a'},
+  {n:'Glow Amber',    bg:'#0d0c0a', ink:'#0d0c0a', c1:'#ffc247', c2:'#ff8a00', c3:'#c96f10'},
+  {n:'Glow Cyan',     bg:'#080d12', ink:'#080d12', c1:'#5ee7ff', c2:'#00a8cc', c3:'#0b7c99'},
+  {n:'Coral / Navy',  bg:'#f9503c', ink:'#152a5c', c1:'#ffffff', c2:'#ffd23f', c3:'#152a5c'},
+  {n:'Yellow / Black',bg:'#f5cf00', ink:'#1c1c1c', c1:'#fdf6e3', c2:'#f5cf00', c3:'#1c1c1c'},
+  {n:'Red / White',   bg:'#e03127', ink:'#ffffff', c1:'#e03127', c2:'#ffffff', c3:'#ffffff'},
+  {n:'Black / Amber', bg:'#111111', ink:'#f5b21a', c1:'#ffffff', c2:'#f5b21a', c3:'#ffffff'},
+  {n:'Post Yellow',   bg:'#f2f2f2', ink:'#1a1a1a', c1:'#f7ff00', c2:'#ffffff', c3:'#1a1a1a'},
+  {n:'Mono',          bg:'#ffffff', ink:'#111111', c1:'#ffffff', c2:'#111111', c3:'#111111'},
+  {n:'Mint',          bg:'#0f1f18', ink:'#0f1f18', c1:'#ffffff', c2:'#4ade80', c3:'#ffffff'},
+  {n:'Hot Pink',      bg:'#111111', ink:'#111111', c1:'#ffffff', c2:'#ff3d8b', c3:'#ffffff'},
+  {n:'Electric Blue', bg:'#0b1020', ink:'#1338cf', c1:'#ffffff', c2:'#00c2ff', c3:'#ffffff'}
+];
+const EASE = {
+  out:'cubic-bezier(.16,1,.3,1)',
+  back:'cubic-bezier(.34,1.56,.64,1)',
+  in:'cubic-bezier(.7,0,.84,0)',
+  smooth:'cubic-bezier(.65,0,.35,1)'
+};
+const $ = s => document.querySelector(s);
+const svgEl = (t, attrs) => {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', t);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+};
+let uid = 0, anims = [], endTimer = null, previewOnly = false;
+
+/* Explicit refs. Browsers do expose an element as window.<id>, which is why
+   this worked at all — but an implicit global is invisible to a reader and
+   breaks the moment an id is renamed. */
+const stage      = $('#stage'),
+      stageWrap  = $('#stageWrap'),
+      viewport   = $('#viewport'),
+      bgLayer    = $('#bgLayer'),
+      stageCards = $('#stageCards'),
+      block      = $('#block'),
+      frameImg   = $('#frameImg'),
+      frameDim   = $('#frameDim');
+
+/* ==========================================================================
+   5. STATE
+   ========================================================================== */
+const S = {
+  W:1080, H:1920, anchor:'mc', ox:0, oy:0,
+  pal:0, capStyle:'slab', capFont:'impact', capColor:'c1',
+  capSize:150, capLead:1.08, capTrack:0, capUpper:true, capTilt:2.5,
+  wordTilt:3, emphasis:'number', glow:50,
+  fx:'Word pop', fxOut:'Pop out',
+  fps:30, minWords:2, maxWords:6, maxGap:0.7, hold:0.06,
+  cues:[], cards:[], total:0,
+  sfx:false, vol:0.8, cue:'auto', _cues:[],
+  exportBg:false, transparent:true, dim:0, dur:0,
+  /* the shared export engine looks for a generic `style` label; this studio's
+     real one is capStyle, so declare the generic slot rather than letting the
+     engine read a property that was never defined */
+  style:null,
+  playing:false, paused:false, _total:0
+};
+
+/* ==========================================================================
+   6. LAYOUT
+   ========================================================================== */
+function layout(){
+  stage.style.width = S.W+'px';
+  stage.style.height = S.H+'px';
+  /* the composition is transparent by design — only the cards and their own
+     backgrounds carry pixels, so the export keys straight over footage */
+  stage.style.background = 'none';
+  bgLayer.style.display = S.transparent ? 'none' : 'block';
+  bgLayer.style.background = PALETTES[S.pal].bg;
+
+  const pad = Math.round(Math.min(S.W,S.H)*0.07);
+  const v = S.anchor[0], h = S.anchor[1];
+  for (const card of S.cards){
+    const cw = card.offsetWidth || 0, ch = card.offsetHeight || 0;
+    let L = h==='l' ? pad : h==='r' ? S.W-pad-cw : (S.W-cw)/2;
+    let T = v==='t' ? pad : v==='b' ? S.H-pad-ch : (S.H-ch)/2;
+    card.style.left = (L + S.ox) + 'px';
+    card.style.top  = (T + S.oy) + 'px';
+  }
+  fitStage();
+  stampTotal();
+}
+/* The script runs at parse time, before the browser has laid anything out, so
+   viewport.clientWidth is 0 on the very first call. Clamping that to a minimum
+   yields a ~4% scale and the stage renders as a speck from the centre point —
+   which reads as "the composition is in the wrong place". Refuse to fit until
+   there is a real box, and let the ResizeObserver do it the moment there is. */
+function fitStage(){
+  const vw = viewport.clientWidth, vh = viewport.clientHeight;
+  if (!vw || !vh) return false;
+  const k = Math.min((vw-64)/S.W, (vh-64)/S.H, 1);
+  stage.style.transform  = `scale(${k})`;
+  stageWrap.style.width  = (S.W*k)+'px';
+  stageWrap.style.height = (S.H*k)+'px';
+  return true;
+}
+function stampTotal(){
+  const sum = $('#summary');
+  if (sum) sum.textContent =
+    `${S.W}×${S.H} · ${S.cues.length} cards · ${(S._total/1000).toFixed(2)}s · `+
+    `${(CAP_STYLES[S.capStyle]||{label:''}).label}`;
+  const ro = $('#readout');
+  if (ro) ro.textContent =
+    `${S.W}×${S.H} · ${S.capStyle} · ${S.fx} → ${S.fxOut} · ${(S._total/1000).toFixed(2)}s`;
+}
+
+/* ==========================================================================
+   7. BUILD + TIMELINE
+   ---------------------------------------------------------------------------
+   Cards are laid out from the TRANSCRIPT's own timings. A card is invisible
+   until its cue, animates in, holds, and leaves before the next one arrives.
+   ========================================================================== */
+function cancelAll(){ anims.forEach(a=>{try{a.cancel();}catch(e){}}); anims=[]; clearTimeout(endTimer); }
+function run(el,kf,dur,delay,ease,fill){
+  const a = el.animate(kf, {duration:Math.max(1,dur), delay:Math.max(0,delay),
+                            easing:ease, fill:fill||'both'});
+  anims.push(a); return a;
+}
+
+function build(){
+  stageCards.innerHTML = '';
+  S.cards = [];
+  const tilt = S.capTilt;
+  S.cues.forEach((cue,i)=>{
+    const card = buildCard(cue, i);
+    /* the reference lock-ups are never perfectly level — a small alternating
+       tilt is most of what makes them feel hand-set rather than typed */
+    card.style.rotate = ((i%2? -1:1) * tilt).toFixed(2)+'deg';
+    S.cards.push(card);
+  });
+  layout();
+  return S.cards;
+}
+
+/* A word's per-word tilt lives in its inline transform. Every keyframe that
+   sets `transform` REPLACES that, so the word would snap upright the moment it
+   animates and stay upright afterwards. Fold the rotation into each frame. */
+function withRot(kf, rot){
+  if (!rot) return kf;
+  const r = ` rotate(${rot.toFixed(2)}deg)`;
+  return kf.map(f=>{
+    if (!('transform' in f)) return f;
+    const t = f.transform;
+    return Object.assign({}, f, {
+      transform: (!t || t==='none') ? r.trim() : t + r
+    });
+  });
+}
+
+function playInner(){
+  cancelAll();
+  S._startedAt = performance.now();
+  const cards = build();
+  if (!cards.length){ S._total = 0; stampTotal(); armEnd(); return; }
+
+  const fxIn  = CAP_FX[S.fx]      || CAP_FX['Word pop'];
+  const fxOut = CAP_OUT[S.fxOut]  || CAP_OUT['Pop out'];
+  let last = 0;
+  S._cues = [];
+
+  cards.forEach((card,i)=>{
+    const cue = card._cue;
+    const t0 = cue.t0*1000, t1 = cue.t1*1000;
+    const words = card._words;
+    const life = Math.max(120, t1-t0);
+
+    /* an entrance longer than the cue itself would still be arriving as the
+       card leaves — scale it to fit, never overrun the next card */
+    let dIn = capSpan(fxIn, words.length);
+    let k = 1;
+    if (dIn > life*0.75){ k = (life*0.75)/dIn; dIn = life*0.75; }
+    const dOut = Math.min(fxOut.dur, Math.max(60, life*0.28));
+
+    card.style.opacity = '';
+    /* the card itself is only present for its own cue */
+    run(card, [{opacity:0},{opacity:1}], 1, t0, 'steps(1,end)', 'both');
+
+    if (fxIn.scope === 'card'){
+      const [kf,ease] = fxIn.kf();
+      run(card, kf, fxIn.dur*k, t0, ease, 'both');
+    } else {
+      words.forEach((wd,j)=>{
+        const [kf,ease] = fxIn.kf();
+        run(wd, withRot(kf, wd._rot), fxIn.dur*k, t0 + j*fxIn.stag*k, ease, 'both');
+      });
+    }
+    /* backgrounds arrive with the card, a hair ahead of the words */
+    card._bg.forEach((b,j)=>
+      run(b, withRot([{transform:'scale(0.86)',opacity:0},{transform:'none',opacity:1}], b._rot),
+          Math.min(260, fxIn.dur*k), t0, EASE.back, 'both'));
+
+    const outAt = t1 - dOut;
+    if (fxOut.scope === 'card'){
+      const [kf,ease] = fxOut.kf();
+      run(card, kf, dOut, outAt, ease, 'forwards');
+    } else {
+      words.forEach((wd,j)=>{
+        const [kf,ease] = fxOut.kf();
+        run(wd, withRot(kf, wd._rot), dOut, outAt + j*Math.min(fxOut.stag, dOut/6), ease, 'forwards');
+      });
+      card._bg.forEach(b=>
+        run(b, [{opacity:1},{opacity:0}], dOut, outAt, EASE.in, 'forwards'));
+    }
+    /* and it is gone afterwards */
+    run(card, [{opacity:1},{opacity:0}], 1, t1, 'steps(1,end)', 'forwards');
+
+    if (S.sfx) S._cues.push({t:t0, id:(S.cue==='auto'?'tick_soft':S.cue), seed:i*7+3, gain:0.9});
+    last = Math.max(last, t1);
+  });
+
+  S._total = last + S.hold*1000;
+  stampTotal();
+  if (typeof scheduleCues === 'function') scheduleCues();
+  armEnd();
+}
+function play(){
+  try { playInner(); }
+  catch(err){
+    const el = $('#readout');
+    if (el) el.textContent = 'animation error: '+err.message;
+    console.error('[captions] play() failed:', err);
+  }
+}
+function rebuild(){
+  previewOnly = true;
+  try { play(); } finally { previewOnly = false; }
+  clearTimeout(endTimer);
+  finishRun();
+}
+
+/* ==========================================================================
+   8. TRANSPORT — plays once, parks; a control change never performs
+   ========================================================================== */
+function armEnd(){
+  if (previewOnly){ S.playing=false; S.paused=false; setTransport(); tick(); return; }
+  S.playing = true; S.paused = false;
+  clearTimeout(endTimer);
+  const ms = (Number.isFinite(S._total) && S._total>0) ? S._total : 2000;
+  endTimer = setTimeout(finishRun, ms+80);
+  setTransport(); tick();
+}
+function finishRun(){
+  S.playing=false; S.paused=false;
+  anims.forEach(a=>{try{a.cancel();}catch(e){}}); anims=[];
+  /* park on nothing — captions are transient by nature, so the resting state
+     of a caption track is an empty frame, not a held card */
+  S.cards.forEach(c=>{ c.style.opacity='0'; });
+  setTransport(); tick(0);
+}
+function pausePlayback(){
+  if (!S.playing || S.paused) return;
+  /* remember WHERE we were, not just when — resume has to put every animation
+     back on the same clock */
+  S._pauseT = Math.max(0, performance.now() - (S._startedAt||performance.now()));
+  anims.forEach(a=>{try{a.pause();}catch(e){}});
+  clearTimeout(endTimer);
+  S._pausedAt = performance.now();
+  try { if (actx && actx.state==='running') actx.suspend(); } catch(e){}
+  S.paused = true; setTransport();
+}
+function resumePlayback(){
+  if (!S.paused) return;
+  const t = S._pauseT || 0;
+  /* Animation.play() AUTO-REWINDS anything already finished — the spec resets
+     currentTime to 0 when the animation is in its finished state. On a track
+     where most cards are already over, resuming therefore replays every past
+     card at once: they pile up on screen and nothing is in sync again for the
+     rest of the run. Restore each animation's position straight after play(). */
+  anims.forEach(a=>{ try{ a.play(); a.currentTime = t; }catch(e){} });
+  try { if (actx && actx.state==='suspended') actx.resume(); } catch(e){}
+  S._startedAt = performance.now() - t;      // keep the wall clock consistent
+  const left = Math.max(0, S._total - t);
+  S.paused = false;
+  clearTimeout(endTimer);
+  endTimer = setTimeout(finishRun, left+80);
+  setTransport(); tick();
+}
+function togglePlay(){
+  if (S.paused) resumePlayback();
+  else if (S.playing) pausePlayback();
+  else play();
+}
+function setTransport(){
+  const b = $('#play'); if (!b) return;
+  b.textContent = S.paused ? 'Resume ⏵' : (S.playing ? 'Pause ⏸' : 'Play ⏵');
+  b.classList.toggle('paused', S.paused);
+}
+/* playhead + which cue is live in the list */
+let tickRaf = null;
+function tick(force){
+  cancelAnimationFrame(tickRaf);
+  const bar = $('#tlbar>i');
+  const step = () => {
+    const t = force!=null ? force
+            : S.playing && !S.paused ? (performance.now()-S._startedAt) : (force||0);
+    const p = S._total ? Math.max(0,Math.min(1,t/S._total)) : 0;
+    if (bar) bar.style.width = (p*100)+'%';
+    const rows = document.querySelectorAll('.cueRow');
+    const sec = t/1000;
+    S.cues.forEach((c,i)=>{
+      const on = sec>=c.t0 && sec<c.t1;
+      if (rows[i]) rows[i].classList.toggle('live', on);
+    });
+    if (S.playing && !S.paused && force==null) tickRaf = requestAnimationFrame(step);
+  };
+  step();
+}
+
+
+/* ==========================================================================
+   1. TRANSCRIPT
+   ---------------------------------------------------------------------------
+   Three formats, one parser. The awkward one is Premiere's, which writes
+   HH:MM:SS:FF where the last field is FRAMES, not milliseconds — so it cannot
+   be read without knowing the frame rate. A bare \r inside a caption is
+   Premiere's intra-caption LINE BREAK, not corruption: it is already telling
+   you where the designer would break the line, which is exactly what a
+   two-line caption card needs.
+   ========================================================================== */
+const TC = {
+  /* 00:00:02:17  — frames in the last field */
+  frames: /^(\d{1,2}):(\d{2}):(\d{2})[:;](\d{1,3})$/,
+  /* 00:00:02,170 or 00:00:02.170 — milliseconds */
+  ms:     /^(\d{1,2}):(\d{2}):(\d{2})[.,](\d{1,3})$/
+};
+function parseStamp(str, fps){
+  str = str.trim();
+  let m = TC.ms.exec(str);
+  if (m) return (+m[1])*3600 + (+m[2])*60 + (+m[3]) + (+m[4].padEnd(3,'0'))/1000;
+  m = TC.frames.exec(str);
+  if (m) return (+m[1])*3600 + (+m[2])*60 + (+m[3]) + (+m[4])/(fps||30);
+  return null;
+}
+
+function parseTranscript(text, fps){
+  const src = text.replace(/\r\n/g,'\n');          // real CRLF, not the \r we want
+  const out = [];
+  const blocks = src.split(/\n\s*\n/);
+  for (const raw of blocks){
+    const lines = raw.split('\n').filter(l=>l.trim()!=='');
+    if (!lines.length) continue;
+    let i = 0;
+    if (/^\d+$/.test(lines[0].trim())) i = 1;      // SRT index line
+    if (i >= lines.length) continue;
+    const range = lines[i].split(/\s*(?:-->|—>|–>|-)\s*/);
+    if (range.length < 2) continue;
+    const a = parseStamp(range[0], fps), b = parseStamp(range[1], fps);
+    if (a==null || b==null) continue;
+    /* every remaining line is caption text; a bare \r inside one is a break */
+    const body = lines.slice(i+1).join('\n').replace(/\r/g,'\n');
+    const rows = body.split('\n').map(s=>s.trim()).filter(Boolean);
+    if (!rows.length) continue;
+    out.push({t0:a, t1:Math.max(b,a+0.08), rows});
+  }
+  return out.sort((x,y)=>x.t0-y.t0);
+}
+
+/* Captions that are one word long read as a stutter on screen. Merge forward
+   until the card carries enough, without ever running past maxWords or
+   swallowing a long pause. */
+/* minDur: a card that lives a quarter of a second reads as a glitch, however
+   many words it has. Duration is as much a grouping criterion as word count. */
+function groupCues(cues, minWords, maxWords, maxGap, minDur){
+  minDur = minDur || 0.45;
+  const words = c => c.rows.join(' ').split(/\s+/).filter(Boolean).length;
+  const out = [];
+  for (const c of cues){
+    const prev = out[out.length-1];
+    const tooShort = prev && (prev.t1-prev.t0) < minDur;
+    if (prev && (words(prev) < minWords || tooShort)
+             && words(prev)+words(c) <= maxWords
+             && c.t0 - prev.t1 <= maxGap){
+      prev.t1 = c.t1;
+      prev.rows = prev.rows.concat(c.rows);
+      continue;
+    }
+    out.push({t0:c.t0, t1:c.t1, rows:c.rows.slice()});
+  }
+  /* a short card at the very end has nothing to merge forward into, so fold it
+     backwards instead */
+  for (let i=out.length-1; i>0; i--){
+    if (out[i].t1-out[i].t0 < minDur &&
+        out[i-1].rows.join(' ').split(/\s+/).length + out[i].rows.join(' ').split(/\s+/).length <= maxWords){
+      out[i-1].t1 = out[i].t1;
+      out[i-1].rows = out[i-1].rows.concat(out[i].rows);
+      out.splice(i,1);
+    }
+  }
+
+  /* rebalance rows so a card never becomes one very long line */
+  for (const c of out){
+    const all = c.rows.join(' ').split(/\s+/).filter(Boolean);
+    if (c.rows.length === 1 && all.length > 3){
+      const half = Math.ceil(all.length/2);
+      c.rows = [all.slice(0,half).join(' '), all.slice(half).join(' ')];
+    }
+    c.words = all;
+  }
+  return out;
+}
+
+/* ==========================================================================
+   2. CAPTION STYLES
+   ---------------------------------------------------------------------------
+   Every style draws its OWN background sized to the measured text. The stage
+   itself stays transparent, so what exports is a caption card with alpha
+   around it — drop it straight over footage.
+
+   Layer order inside each card: background shape -> shadow -> words. The words
+   are one <text> per word so they can animate individually, and because the
+   whole card is a single <svg> in a .glyph wrapper it rides the existing
+   export serializer with no second code path.
+   ========================================================================== */
+const CAP_STYLES = {
+
+  /* SANS DEGRÉS — angled solid slab, text knocked out */
+  slab:{label:'Angled slab', pad:[0.42,0.30], bg(c){
+    const {x,y,w,h,P} = c, sk = 0.055*h;
+    return [poly(`${x},${y+sk} ${x+w},${y-sk} ${x+w},${y+h-sk} ${x},${y+h+sk}`, P.ink)];
+  }},
+
+  /* YOU GOT THIS — irregular burst behind the words */
+  burst:{label:'Burst', pad:[0.55,0.44], bg(c){
+    const {x,y,w,h,P} = c, cx=x+w/2, cy=y+h/2, pts=[];
+    const n=11, rx=w*0.62, ry=h*0.72;
+    for(let i=0;i<n*2;i++){
+      const a=(i/(n*2))*Math.PI*2 - Math.PI/2;
+      const r=(i%2? 0.74:1.0)*(1+((i*37)%13-6)/58);
+      pts.push(`${(cx+Math.cos(a)*rx*r).toFixed(1)},${(cy+Math.sin(a)*ry*r).toFixed(1)}`);
+    }
+    return [poly(pts.join(' '), P.ink)];
+  }},
+
+  /* THE SMOKE MEDIA — a torn marker strip under the last line only */
+  tape:{label:'Marker tape', pad:[0.36,0.26], accentLast:true, bg(c){
+    const {x,y,w,h,P,rows} = c;
+    if(!rows.length) return [];
+    const last = rows[rows.length-1];
+    const ty = last.y - last.size*0.78, th = last.size*1.06;
+    const tx = last.x - last.size*0.22, tw = last.w + last.size*0.44;
+    const j = s => (((s*97)%11)-5)/2.2;
+    return [poly(
+      `${tx+j(1)},${ty+j(2)} ${tx+tw+j(3)},${ty+j(4)} `+
+      `${tx+tw+j(5)},${ty+th+j(6)} ${tx+j(7)},${ty+th+j(8)}`, P.c2)];
+  }},
+
+  /* TECH NEWS — a rounded panel per line */
+  panels:{label:'Line panels', pad:[0.34,0.22], bg(c){
+    return c.rows.map(r=>{
+      const px=r.size*0.34, py=r.size*0.20;
+      return rect(r.x-px, r.y-r.size*0.82-py, r.w+px*2, r.size*1.04+py*2,
+                  r.size*0.22, c.P.ink);
+    });
+  }},
+
+  /* GET OUT — alternate lines knocked out of a solid block */
+  invert:{label:'Knockout', pad:[0.34,0.22], knockout:true, bg(c){
+    return c.rows.map((r,i)=>{
+      if(i%2===0) return null;
+      const px=r.size*0.30, py=r.size*0.16;
+      return rect(r.x-px, r.y-r.size*0.82-py, r.w+px*2, r.size*1.04+py*2, 0, c.P.c1);
+    }).filter(Boolean);
+  }},
+
+  /* SO GLAD YOU'RE HERE — sticker: heavy outline plus an offset shadow */
+  sticker:{label:'Sticker', pad:[0.40,0.30], outline:true, bg(){ return []; }},
+
+  /* NEW YORK POST — solid offset shadow, no panel */
+  hardshadow:{label:'Hard shadow', pad:[0.30,0.22], shadow:true, bg(){ return []; }},
+
+  /* heavy stroke, no fill behind */
+  outline:{label:'Outline only', pad:[0.30,0.22], strokeOnly:true, bg(){ return []; }},
+
+  plain:{label:'Plain', pad:[0.24,0.16], bg(){ return []; }},
+
+  /* ---- faithful to the reference lock-ups ---------------------------- */
+
+  /* YOU GOT THIS — one word per line, big, each rotated, on a dark burst */
+  poster:{label:'Poster burst', pad:[0.50,0.40], oneWordPerLine:true, tilt:6,
+    bg(c){
+      const {x,y,w,h,P} = c, cx=x+w/2, cy=y+h/2, pts=[];
+      const n=9, rx=w*0.66, ry=h*0.60;
+      for(let i=0;i<n*2;i++){
+        const a=(i/(n*2))*Math.PI*2 - Math.PI/2;
+        const r=(i%2? 0.66:1.0)*(1+((i*29)%17-8)/44);
+        pts.push(`${(cx+Math.cos(a)*rx*r).toFixed(1)},${(cy+Math.sin(a)*ry*r).toFixed(1)}`);
+      }
+      return [poly(pts.join(' '), P.ink)];
+    }},
+
+  /* NEW YORK POST — alternating word colours over a hard offset shadow */
+  newsprint:{label:'Newsprint', pad:[0.34,0.26], shadow:true, tilt:3.5,
+    word(c,w,gi){ return {fill: gi%2===0 ? c.P.c2 : c.P.c1}; },
+    bg(){ return []; }},
+
+  /* GET OUT — the emphasis word knocked out of a solid block */
+  blockout:{label:'Block out', pad:[0.34,0.24],
+    word(c,w,gi){ return gi===c.emph ? {fill:c.P.bg, block:true} : {fill:c.P.c1}; },
+    bg(){ return []; }},
+
+  /* TECH NEWS — rounded panels per line, offset, text reversed out */
+  stacked:{label:'Stacked panels', pad:[0.36,0.24], rowShift:0.10,
+    word(c){ return {fill:c.P.bg}; },
+    bg(c){
+      return c.rows.map((r,i)=>{
+        const px=r.size*0.36, py=r.size*0.22;
+        return rect(r.x-px, r.y-r.size*0.82-py, r.w+px*2, r.size*1.04+py*2,
+                    r.size*0.20, c.P.c1);
+      });
+    }},
+
+  /* FIRST THINGS FIRST — a warped baseline across the line */
+  arch:{label:'Arch', pad:[0.34,0.30],
+    word(c,w,gi,n){ const t = n>1 ? gi/(n-1) : 0.5;
+      return {rot:(t-0.5)*16, dy:-Math.sin(t*Math.PI)*c.size*0.10}; },
+    bg(){ return []; }},
+
+  /* $30,000 Business — the emphasis word big, coloured and glowing, with the
+     rest dropped to a smaller script face underneath. Two type sizes and two
+     faces in one card is what makes this read as designed rather than typed. */
+  glowline:{label:'Glow headline', pad:[0.30,0.34], mixedCase:true, tilt:0.6,
+    word(c,w,gi){
+      if (gi===c.emph) return {
+        scale:1, glow:true, glowColor:c.P.c2,
+        grad:true, gradTop:c.P.c1, gradBot:c.P.c3 || c.P.c1,
+        fill:c.P.c1, upper:true
+      };
+      return {
+        scale:0.42, face:CAP_FONTS.script.css, weight:400,
+        fill:'#ffffff', glow:true, glowColor:'rgba(255,255,255,.55)'
+      };
+    },
+    bg(){ return []; }},
+
+  /* THE SMOKE MEDIA — a marker strip behind the emphasis word only */
+  highlight:{label:'Marker word', pad:[0.36,0.28],
+    word(c,w,gi){ return gi===c.emph ? {fill:c.P.ink, marker:true} : {fill:c.P.c1}; },
+    bg(){ return []; }}
+};
+const poly = (points, fill) => ({t:'polygon', a:{points, fill}});
+const rect = (x,y,w,h,r,fill) => ({t:'rect', a:{x,y,width:Math.max(0,w),height:Math.max(0,h),rx:r,ry:r,fill}});
+
+/* ==========================================================================
+   3. CAPTION MOTION
+   The card and its words move on a kinetic vocabulary — these are captions,
+   not numerals: they land hard, hold, and leave.
+   ========================================================================== */
+const CAP_FX = {
+  'Word pop'  :{scope:'word', stag:52, dur:340,
+    kf:()=>[[{transform:'scale(0.3)',opacity:0},{transform:'scale(1.08)',opacity:1,offset:.7},
+             {transform:'scale(1)',opacity:1}], EASE.back]},
+  'Slam in'   :{scope:'card', stag:0, dur:300,
+    kf:()=>[[{transform:'scale(1.9)',opacity:0,filter:'blur(9px)'},
+             {transform:'scale(0.97)',opacity:1,filter:'blur(0)',offset:.78},
+             {transform:'scale(1)',opacity:1}], EASE.in]},
+  'Whip'      :{scope:'card', stag:0, dur:330,
+    kf:()=>[[{transform:'translateX(-14%) skewX(16deg)',opacity:0},
+             {transform:'translateX(0) skewX(0)',opacity:1}], EASE.out]},
+  'Rise'      :{scope:'word', stag:44, dur:400,
+    kf:()=>[[{transform:'translateY(0.7em)',opacity:0},{transform:'none',opacity:1}], EASE.out]},
+  'Type on'   :{scope:'word', stag:70, dur:1,
+    kf:()=>[[{opacity:0},{opacity:1}], 'steps(1,end)']},
+  'Mask wipe' :{scope:'card', stag:0, dur:420,
+    kf:()=>[[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}], EASE.out]},
+  'Flip'      :{scope:'word', stag:48, dur:420,
+    kf:()=>[[{transform:'perspective(420px) rotateX(-88deg)',opacity:0},
+             {transform:'perspective(420px) rotateX(0)',opacity:1}], EASE.out]},
+  'Punch'     :{scope:'card', stag:0, dur:260,
+    kf:()=>[[{transform:'scale(0.62)',opacity:0},{transform:'scale(1.05)',opacity:1,offset:.6},
+             {transform:'scale(1)',opacity:1}], EASE.back]}
+};
+const CAP_OUT = {
+  'Pop out'  :{scope:'word', stag:26, dur:200,
+    kf:()=>[[{transform:'scale(1)',opacity:1},{transform:'scale(0.55)',opacity:0}], EASE.in]},
+  'Fall'     :{scope:'word', stag:24, dur:230,
+    kf:()=>[[{transform:'none',opacity:1},{transform:'translateY(-0.5em)',opacity:0}], EASE.in]},
+  'Blur out' :{scope:'card', stag:0, dur:220,
+    kf:()=>[[{opacity:1,filter:'blur(0)',transform:'scale(1)'},
+             {opacity:0,filter:'blur(7px)',transform:'scale(1.12)'}], EASE.in]},
+  'Wipe off' :{scope:'card', stag:0, dur:240,
+    kf:()=>[[{clipPath:'inset(0 0% 0 0)'},{clipPath:'inset(0 0 0 100%)'}], EASE.in]},
+  'Cut'      :{scope:'card', stag:0, dur:1,
+    kf:()=>[[{opacity:1},{opacity:0}], 'steps(1,end)']}
+};
+
+
+/* ==========================================================================
+   4. BUILDING A CAPTION CARD
+   ---------------------------------------------------------------------------
+   Measure first, then draw. The background cannot be authored blind — every
+   style sizes itself to the real ink box of the real words, which is why the
+   measure pass runs with the element already in the document.
+
+   One <text> per WORD so words can animate individually. One <svg> per card,
+   wrapped in .glyph, so the export serializer treats it exactly like any other
+   element and no second code path exists.
+   ========================================================================== */
+/* Every one of the reference lock-ups leans on ONE word: a highlight, a
+   knocked-out block, a second colour. Without that the card is just set text.
+   Pick that word deterministically so it never flickers between rebuilds. */
+function emphasisIndex(words){
+  if (!words.length) return -1;
+  switch (S.emphasis){
+    case 'none':  return -1;
+    case 'first': return 0;
+    case 'last':  return words.length-1;
+    case 'number': {
+      const i = words.findIndex(w=>/\d/.test(w.text));
+      return i>=0 ? i : words.reduce((b,w,i,a)=>w.text.length>a[b].text.length?i:b,0);
+    }
+    default: {   // longest — the word the eye lands on anyway
+      let b=0;
+      words.forEach((w,i)=>{ if(w.text.length > words[b].text.length) b=i; });
+      return b;
+    }
+  }
+}
+/* a stable pseudo-random tilt per word: hand-set, not jittery on every replay */
+function wordTilt(cardIdx, wordIdx){
+  const n = Math.sin((cardIdx*17.3 + wordIdx*7.9)) * 43758.5453;
+  return ((n - Math.floor(n)) * 2 - 1) * S.wordTilt;
+}
+
+const CAP_FONTS = {
+  impact  :{label:'Impact (condensed)', css:'Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Bold", sans-serif', weight:400, tracking:0.00},
+  black   :{label:'Arial Black',        css:'"Arial Black", "Helvetica Neue", Helvetica, Arial, sans-serif', weight:900, tracking:-0.01},
+  grotesk :{label:'Grotesk bold',       css:'"Helvetica Neue", Helvetica, Arial, sans-serif', weight:800, tracking:-0.02},
+  script  :{label:'Script (secondary)', css:'"Brush Script MT","Segoe Script","Bradley Hand","Snell Roundhand",cursive', weight:400, tracking:0.01},
+  system  :{label:'System UI',          css:'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif', weight:800, tracking:-0.01}
+};
+
+function measureText(svg, str, css){
+  const t = svgEl('text', {x:0, y:0});
+  t.setAttribute('style', css + 'visibility:hidden;');
+  t.textContent = str;
+  svg.appendChild(t);
+  let w = 0;
+  try { w = t.getComputedTextLength() || t.getBBox().width; }
+  catch(e){ w = str.length * 0.55 * S.capSize; }
+  svg.removeChild(t);
+  return w;
+}
+
+function buildCard(cue, idx){
+  const P    = PALETTES[S.pal];
+  const def  = CAP_STYLES[S.capStyle] || CAP_STYLES.slab;
+  const font = CAP_FONTS[S.capFont]   || CAP_FONTS.impact;
+  let size   = S.capSize;
+  let lead   = size * S.capLead;
+
+  const wrap = document.createElement('div');
+  wrap.className = 'glyph card';
+  const svg  = svgEl('svg', {});
+  wrap.appendChild(svg);
+  stageCards.appendChild(wrap);
+
+  /* ---- 1. words ---------------------------------------------------- */
+  let rowsTxt = (S.capUpper && !def.mixedCase
+                  ? cue.rows.map(r=>r.toUpperCase()) : cue.rows.slice())
+                .map(r=>r.trim()).filter(Boolean);
+  if (def.oneWordPerLine) rowsTxt = rowsTxt.join(' ').split(/\s+/).filter(Boolean);
+  const rowWords = rowsTxt.map(r=>r.split(/\s+/).filter(Boolean));
+
+  /* flat list first, because the emphasis word is chosen across the whole card
+     and every later decision — size, face, colour, glow — depends on it */
+  const flat = [];
+  rowWords.forEach((ws,ri)=> ws.forEach(t=> flat.push({text:t, ri})));
+  if (!flat.length){ wrap._svg=svg; wrap._parts=[]; wrap._words=[]; wrap._bg=[];
+                     wrap._cue=cue; wrap.style.opacity='0'; return wrap; }
+  const emph = emphasisIndex(flat);
+  const wctx = {P, size, emph, n:flat.length};
+
+  /* ---- 2. per-word treatment, THEN measure -------------------------- */
+  const cssFor = w => `font-family:${w.face};font-weight:${w.weight};`
+                    + `font-size:${w.size}px;letter-spacing:${w.track}px;`;
+  flat.forEach((w,gi)=>{
+    const ws = def.word ? (def.word(wctx, w, gi, flat.length) || {}) : {};
+    w.ws     = ws;
+    w.scale  = ws.scale || 1;
+    w.size   = size * w.scale;
+    w.face   = ws.face   || font.css;
+    w.weight = ws.weight || font.weight;
+    w.track  = w.size * (font.tracking + S.capTrack/100);
+    if (ws.face) w.track = w.size * 0.01;      // a script face needs its own fit
+    w.rot    = (ws.rot!=null ? ws.rot : 0) + (S.wordTilt ? wordTilt(idx, gi) * (def.tilt||1)/Math.max(1,S.wordTilt) * S.wordTilt/Math.max(1,S.wordTilt) : 0);
+    if (S.wordTilt && ws.rot==null) w.rot = wordTilt(idx, gi) * ((def.tilt||1)/1);
+    w.dy     = ws.dy || 0;
+    w.w      = measureText(svg, w.text, cssFor(w));
+  });
+  const spaceOf = w => measureText(svg, ' ', cssFor(w)) || w.size*0.28;
+
+  /* ---- 3. rows: widths, and a lead that follows the tallest word ----- */
+  const rows = rowWords.map((ws,ri)=>{
+    const mine = flat.filter(f=>f.ri===ri);
+    const sp   = mine.length ? spaceOf(mine[0]) : size*0.28;
+    return {words:mine, sp,
+            w: mine.reduce((a,b)=>a+b.w,0) + sp*(mine.length-1),
+            size: Math.max(...mine.map(m=>m.size))};
+  });
+  let maxW = Math.max(1, ...rows.map(r=>r.w));
+  let boxH = rows.reduce((a,r)=>a + r.size*S.capLead, 0);
+
+  /* ---- 4. auto-fit: arbitrary text will not respect the frame -------- */
+  const padX0 = size*def.pad[0], padY0 = size*def.pad[1];
+  const safeW = S.W*0.90 - padX0*2;
+  if (maxW > safeW && safeW > 0){
+    const fit = safeW/maxW;
+    size *= fit; lead *= fit;
+    flat.forEach(w=>{ w.size*=fit; w.track*=fit; w.w*=fit; });
+    rows.forEach(r=>{ r.w*=fit; r.sp*=fit; r.size*=fit; });
+    maxW *= fit; boxH *= fit;
+  }
+
+  /* ---- 5. lay out ---------------------------------------------------- */
+  const padX = size*def.pad[0], padY = size*def.pad[1];
+  let y = padY;
+  rows.forEach((r,i)=>{
+    r.x = padX + (maxW - r.w)/2
+        + (def.rowShift ? (i%2? 1:-1)*maxW*def.rowShift : 0);
+    y  += r.size*S.capLead;
+    r.y = y - r.size*(S.capLead-0.78);
+  });
+  const W = maxW + padX*2, H = boxH + padY*2;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('width', W); svg.setAttribute('height', H);
+
+  const defs = svgEl('defs'); svg.appendChild(defs);
+  const gid  = 'cap'+(uid++);
+
+  /* ---- 6. the style's own background --------------------------------- */
+  const bgParts = [];
+  (def.bg({x:padX, y:padY, w:maxW, h:boxH, P, rows, size}) || []).forEach(sh=>{
+    const el = svgEl(sh.t, sh.a); svg.appendChild(el); bgParts.push(el);
+  });
+
+  /* ---- 7. words ------------------------------------------------------ */
+  const wordEls = [];
+  let gi = -1;
+  rows.forEach((r,ri)=>{
+    let x = r.x;
+    r.words.forEach(w=>{
+      gi++;
+      const ws = w.ws, css = cssFor(w), rot = w.rot;
+      const spin = rot ? `transform:rotate(${rot.toFixed(2)}deg);` : '';
+
+      /* a block or marker sits behind its own word, sized to it */
+      if (ws.block || ws.marker){
+        const px = w.size*(ws.marker?0.16:0.20), py = w.size*(ws.marker?0.06:0.14);
+        const bx = x-px, by = r.y - w.size*0.80 - py;
+        const bw = w.w + px*2, bh = w.size*1.02 + py*2;
+        const shape = ws.marker
+          ? poly(`${bx},${by+w.size*0.04} ${bx+bw},${by} ${bx+bw},${by+bh} ${bx},${by+bh-w.size*0.03}`, P.c2)
+          : rect(bx, by, bw, bh, 0, P.c1);
+        const el = svgEl(shape.t, shape.a);
+        if (rot) el.setAttribute('style', `transform:rotate(${rot.toFixed(2)}deg);`);
+        el._rot = rot;
+        svg.appendChild(el); bgParts.push(el);
+      }
+
+      /* a coloured halo, built once per card and reused by every glowing word */
+      let filt = '';
+      if (ws.glow){
+        const fid = gid+'g';
+        if (!svg.querySelector('#'+fid)){
+          const f = svgEl('filter', {id:fid, x:'-70%', y:'-70%', width:'240%', height:'240%'});
+          f.appendChild(svgEl('feGaussianBlur', {stdDeviation:(w.size*0.13*(S.glow/50)).toFixed(2), result:'b'}));
+          f.appendChild(svgEl('feFlood', {'flood-color':ws.glowColor||P.c2, 'flood-opacity':'0.95', result:'c'}));
+          f.appendChild(svgEl('feComposite', {in:'c', in2:'b', operator:'in', result:'g'}));
+          const mg = svgEl('feMerge');
+          mg.appendChild(svgEl('feMergeNode',{in:'g'}));
+          mg.appendChild(svgEl('feMergeNode',{in:'g'}));
+          mg.appendChild(svgEl('feMergeNode',{in:'SourceGraphic'}));
+          f.appendChild(mg);
+          defs.appendChild(f);
+        }
+        filt = `filter:url(#${fid});`;
+      }
+      /* the vertical falloff that stops a flat fill looking like a sticker */
+      let fill = ws.fill ? ws.fill
+               : def.knockout && ri%2===1 ? P.bg
+               : def.strokeOnly ? 'none'
+               : (S.capColor==='ink' ? P.ink : (P[S.capColor]||'#ffffff'));
+      if (ws.grad){
+        const lid = gid+'l'+gi;
+        const lg = svgEl('linearGradient', {id:lid, x1:'0', y1:'0', x2:'0', y2:'1'});
+        lg.appendChild(svgEl('stop',{offset:'0','stop-color':ws.gradTop||fill}));
+        lg.appendChild(svgEl('stop',{offset:'1','stop-color':ws.gradBot||fill}));
+        defs.appendChild(lg);
+        fill = `url(#${lid})`;
+      }
+
+      if (def.shadow){
+        const sh = svgEl('text', {x:x+w.size*0.07, y:r.y+w.dy+w.size*0.07});
+        sh.setAttribute('style', css + spin + `fill:${P.ink};`);
+        sh.textContent = w.text; sh._rot = rot; svg.appendChild(sh); bgParts.push(sh);
+      }
+      if (def.outline || ws.outline){
+        const o = svgEl('text', {x, y:r.y+w.dy});
+        o.setAttribute('style', css + spin +
+          `fill:none;stroke:${P.ink};stroke-width:${w.size*0.22}px;stroke-linejoin:round;`);
+        o.textContent = w.text; o._rot = rot; svg.appendChild(o); bgParts.push(o);
+      }
+      const t = svgEl('text', {x, y:r.y + w.dy});
+      t.setAttribute('style', css + spin + filt +
+        (def.strokeOnly ? `fill:none;stroke:${P.c1};stroke-width:${w.size*0.055}px;stroke-linejoin:round;`
+                        : `fill:${fill};`));
+      t.textContent = w.text;
+      t._rot = rot;
+      svg.appendChild(t);
+      wordEls.push(t);
+      x += w.w + r.sp;
+    });
+  });
+
+  wrap._svg   = svg;
+  wrap._parts = [...bgParts, ...wordEls];
+  wrap._words = wordEls;
+  wrap._bg    = bgParts;
+  wrap._cue   = cue;
+  wrap._idx   = idx;
+  wrap.style.opacity = '0';
+  return wrap;
+}
+
+/* how long a caption's entrance occupies, so a cue that is shorter than its
+   own animation can be scaled down instead of overrunning the next card */
+function capSpan(fx, nWords){
+  return fx.scope==='word' ? fx.dur + fx.stag*Math.max(0,nWords-1) : fx.dur;
+}
+
+
+/* ==========================================================================
+   8. EXPORT
+   ---------------------------------------------------------------------------
+   No browser can mux QuickTime, so we do not pretend to. Instead the timeline
+   is rendered DETERMINISTICALLY — every WAAPI animation is paused and its
+   currentTime is stepped by exactly 1/fps — and each frame is rasterised to a
+   PNG with a real alpha channel. The ZIP plus one ffmpeg command yields a
+   ProRes 4444 .mov. Frame timing is therefore exact regardless of how fast
+   the machine renders, which realtime screen capture can never guarantee.
+   ========================================================================== */
+const EXP={fps:30, scale:1};
+let cancelExport=false;
+
+const overlay=$('#overlay'), ovBar=$('#ovBar'), ovMsg=$('#ovMsg'), ovTitle=$('#ovTitle');
+const showOv=(t)=>{ovTitle.textContent=t;overlay.classList.add('on');cancelExport=false;};
+const hideOv=()=>overlay.classList.remove('on');
+const prog=(i,n,label)=>{ovBar.style.width=(i/n*100)+'%';ovMsg.textContent=`${label} ${i} / ${n}`;};
+$('#ovCancel').onclick=()=>{cancelExport=true;};
+
+const raf=()=>new Promise(r=>requestAnimationFrame(()=>r()));
+const mat=s=>{ try{ return new DOMMatrix(s&&s!=='none'?s:undefined); }catch(e){ return new DOMMatrix(); } };
+
+/* --- timeline control ------------------------------------------------ */
+function timelineEnd(){
+  let end=0;
+  anims.forEach(a=>{ const t=a.effect.getComputedTiming(); end=Math.max(end, t.endTime||0); });
+  return end;
+}
+function seekAll(t){ anims.forEach(a=>{ try{ a.currentTime=t; }catch(e){} }); }
+
+function armExport(){
+  play();                        // rebuild so the timeline starts at zero
+  clearTimeout(endTimer);
+  anims.forEach(a=>a.pause());
+  /* Export the CUE length, not the length of the last moving thing. With a
+     fixed duration the trailing hold is part of the deliverable, so a 5s
+     preset must yield exactly 5s of file even if nothing animates at the end. */
+  return S.dur || timelineEnd();
+}
+function disarmExport(){
+  hideOv();
+  /* park, do not perform. Auto-playing after an export — especially a FAILED
+     one — restarts the whole track unasked and looks like the graphic has gone
+     haywire on its own. */
+  if(typeof rebuild==='function') rebuild(); else play();
+}
+
+/* --- one frame -> a static SVG document ------------------------------
+   WAAPI state lives in computed style, not in the DOM, so we bake the
+   computed transform / opacity / dash / filter / blend of every element
+   into inline styles on a clone. Glyph-wrapper effects (which live on an
+   HTML div) are converted into SVG equivalents: matrix(), <clipPath> for
+   clip-path:inset(), <filter> for filter:blur(). ------------------------ */
+function buildFrameSVG(){
+  /* Caption cards are positioned individually inside #stageCards, which is
+     inset:0 on the stage — so stage coordinates ARE card offsets and there is
+     no translated container to compensate for. */
+  const host = stageCards || block;
+  const bx=0, by=0;
+  let defs='', body='', n=0;
+  const ser=new XMLSerializer();
+
+  /* The background rides through the SAME serializer as everything else, so its
+     wipe / iris / push is baked by the existing machinery instead of being
+     re-implemented against the canvas. Only emitted when asked for. */
+  if(S.exportBg && !S.transparent){
+    const bs=getComputedStyle(bgLayer);
+    let ba='', bid='xbg';
+    if(+bs.opacity<1) ba+=` opacity="${bs.opacity}"`;
+    const bm=mat(bs.transform);
+    if(bs.transform&&bs.transform!=='none'){
+      const cx=S.W/2, cy=S.H/2;
+      const M=new DOMMatrix().translate(cx,cy)
+        .multiply(new DOMMatrix([bm.a,bm.b,bm.c,bm.d,bm.e,bm.f])).translate(-cx,-cy);
+      ba+=` transform="matrix(${M.a} ${M.b} ${M.c} ${M.d} ${M.e} ${M.f})"`;
+    }
+    const cp=bs.clipPath||'';
+    const bi=/inset\(([^)]+)\)/.exec(cp), bc=/circle\(([^)]+)\)/.exec(cp);
+    if(bi){
+      const q=bi[1].trim().split(/\s+/);
+      const u=(v,base)=> v==null?0:(v.endsWith('%')?parseFloat(v)/100*base:parseFloat(v));
+      const t=u(q[0],S.H), r=u(q[1]??q[0],S.W), b=u(q[2]??q[0],S.H), l=u(q[3]??q[1]??q[0],S.W);
+      defs+=`<clipPath id="${bid}"><rect x="${l}" y="${t}" `+
+            `width="${Math.max(0,S.W-l-r)}" height="${Math.max(0,S.H-t-b)}"/></clipPath>`;
+      ba+=` clip-path="url(#${bid})"`;
+    }else if(bc){
+      /* circle() is a percentage of the diagonal, per the CSS shapes spec */
+      const q=bc[1].trim().split(/\s+/);
+      const rad=q[0].endsWith('%')
+        ? parseFloat(q[0])/100*Math.hypot(S.W,S.H)/Math.SQRT2
+        : parseFloat(q[0]);
+      defs+=`<clipPath id="${bid}"><circle cx="${S.W/2}" cy="${S.H/2}" r="${Math.max(0,rad)}"/></clipPath>`;
+      ba+=` clip-path="url(#${bid})"`;
+    }
+    body+=`<g${ba}><rect x="0" y="0" width="${S.W}" height="${S.H}" fill="${PALETTES[S.pal].bg}"/></g>`;
+  }
+
+  [...host.querySelectorAll('.glyph')].forEach(g=>{
+    if(!g._svg) return;
+    const cs=getComputedStyle(g);
+    const m=mat(cs.transform);                     // matrix3d flattens to its 2D part
+    const w=g.offsetWidth, h=g.offsetHeight, cx=w/2, cy=h/2;
+    const X=bx+g.offsetLeft, Y=by+g.offsetTop;
+    // transform-origin is the element centre, so: T(pos+c) · M · T(-c)
+    const M=new DOMMatrix().translate(X+cx,Y+cy)
+              .multiply(new DOMMatrix([m.a,m.b,m.c,m.d,m.e,m.f]))
+              .translate(-cx,-cy);
+    let attrs=`transform="matrix(${M.a} ${M.b} ${M.c} ${M.d} ${M.e} ${M.f})"`;
+    if(+cs.opacity<1) attrs+=` opacity="${cs.opacity}"`;
+
+    const fb=/blur\(([\d.]+)px\)/.exec(cs.filter||'');
+    if(fb){
+      const id='xf'+n;
+      defs+=`<filter id="${id}" x="-60%" y="-60%" width="220%" height="220%">`+
+            `<feGaussianBlur stdDeviation="${fb[1]}"/></filter>`;
+      attrs+=` filter="url(#${id})"`;
+    }
+    const ci=/inset\(([^)]+)\)/.exec(cs.clipPath||'');
+    if(ci){
+      const p=ci[1].trim().split(/\s+/);
+      const u=(v,base)=> v==null?0 : (v.endsWith('%')? parseFloat(v)/100*base : parseFloat(v));
+      const t=u(p[0],h), r=u(p[1]??p[0],w), b=u(p[2]??p[0],h), l=u(p[3]??p[1]??p[0],w);
+      const id='xc'+n;
+      defs+=`<clipPath id="${id}"><rect x="${l}" y="${t}" `+
+            `width="${Math.max(0,w-l-r)}" height="${Math.max(0,h-t-b)}"/></clipPath>`;
+      attrs+=` clip-path="url(#${id})"`;
+    }
+    n++;
+
+    const orig=g._svg, clone=orig.cloneNode(true);
+    const os=orig.querySelectorAll('*'), cl=clone.querySelectorAll('*');
+    for(let i=0;i<os.length;i++){
+      const o=os[i], c=cl[i];
+      if(!o.getBBox) continue;                     // skip <defs>/<stop>/gradients
+      const s=getComputedStyle(o);
+      let st='transform-box:fill-box;transform-origin:center;';
+      if(s.transform&&s.transform!=='none') st+=`transform:${s.transform};`;
+      if(+s.opacity<1) st+=`opacity:${s.opacity};`;
+      if(s.strokeDasharray&&s.strokeDasharray!=='none')
+        st+=`stroke-dasharray:${s.strokeDasharray};stroke-dashoffset:${s.strokeDashoffset};`;
+      if(s.filter&&s.filter!=='none') st+=`filter:${s.filter};`;
+      if(s.mixBlendMode&&s.mixBlendMode!=='normal') st+=`mix-blend-mode:${s.mixBlendMode};`;
+      /* Text carries its typography in the STYLE attribute, not in presentation
+         attributes the way the numeral paths do. Baking must therefore be
+         additive — overwriting style here strips font-family, size, weight and
+         fill, and the metric label exports as invisible default-size black. */
+      if(o.tagName==='text'){
+        st+=`font-family:${s.fontFamily};font-size:${s.fontSize};`+
+            `font-weight:${s.fontWeight};letter-spacing:${s.letterSpacing};`+
+            `fill:${s.fill};`;
+      }
+      const base=o.getAttribute('style')||'';
+      c.setAttribute('style', base ? base.replace(/;?\s*$/,';')+st : st);
+    }
+    body+=`<g ${attrs}>${ser.serializeToString(clone)}</g>`;
+  });
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${S.W}" height="${S.H}" `+
+         `viewBox="0 0 ${S.W} ${S.H}">${defs?`<defs>${defs}</defs>`:''}${body}</svg>`;
+}
+
+/* What lands in the exported file, and what never does.
+   ----------------------------------------------------
+   NEVER exported: the palette background (it exists so you can see the design
+   while working) and the uploaded video still (that is your own footage, used
+   as a positioning reference — re-exporting it would double it up in the edit).
+
+   ALWAYS exported: the Frame dim, as a full-frame black layer at its set
+   opacity, painted UNDER the graphic. That makes it a true adjustment layer —
+   drop the .mov over your footage and the dim darkens the shot exactly as
+   previewed, with the numbers riding on top.
+
+   `solidBG` is only ever set for H.264, which has no alpha channel and so
+   must be filled with something; it gets the palette colour, never the still. */
+async function paintFrame(ctx,solidBG){
+  const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(buildFrameSVG());
+  const img=new Image();
+  await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(new Error('frame decode failed'));img.src=url;});
+  ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
+  ctx.save();
+  ctx.scale(EXP.scale,EXP.scale);
+  if(solidBG){
+    /* H.264 has no alpha, so something must fill it. When the animated
+       background is being exported it paints itself into the frame SVG, and a
+       flat fill underneath would hide its reveal — so use black as the base. */
+    ctx.fillStyle = (S.exportBg&&!S.transparent) ? '#000000' : PALETTES[S.pal].bg;
+    ctx.fillRect(0,0,S.W,S.H);
+  }
+  const d=(S.dim||0)/100;
+  if(d>0){ ctx.fillStyle=`rgba(0,0,0,${d})`; ctx.fillRect(0,0,S.W,S.H); }
+  ctx.drawImage(img,0,0,S.W,S.H);
+  ctx.restore();
+}
+
+function makeCanvas(){
+  const c=document.createElement('canvas');
+  c.width=Math.round(S.W*EXP.scale); c.height=Math.round(S.H*EXP.scale);
+  return c;
+}
+
+function download(blob,name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);
+}
+
+/* --- minimal STORE-method ZIP (PNGs are already compressed) ----------- */
+const CRC=(()=>{const t=new Uint32Array(256);
+  for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}
+  return t;})();
+function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRC[(c^u8[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+
+function makeZip(files){
+  const enc=new TextEncoder(), chunks=[], central=[];
+  let off=0;
+  const u16=v=>[v&255,(v>>8)&255];
+  const u32=v=>[v&255,(v>>8)&255,(v>>16)&255,(v>>24)&255];
+  files.forEach(f=>{
+    const name=enc.encode(f.name), crc=crc32(f.data), sz=f.data.length;
+    const local=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0),...u16(0),
+      ...u16(0),...u16(0),...u32(crc),...u32(sz),...u32(sz),
+      ...u16(name.length),...u16(0),...name]);
+    chunks.push(local,f.data);
+    central.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0),...u16(0),
+      ...u16(0),...u16(0),...u32(crc),...u32(sz),...u32(sz),
+      ...u16(name.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off),...name]));
+    off+=local.length+sz;
+  });
+  const cd=central.reduce((a,c)=>a+c.length,0);
+  const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),
+    ...u16(files.length),...u16(files.length),...u32(cd),...u32(off),...u16(0)]);
+  return new Blob([...chunks,...central,end],{type:'application/zip'});
+}
+
+/* ==========================================================================
+   8b. CONTAINER MUXERS  (this is why no ffmpeg step is needed)
+   ---------------------------------------------------------------------------
+   MOV and MP4 are both ISO base-media files: a tree of length-prefixed boxes.
+   Writing them by hand is a few hundred lines, which is far cheaper than
+   shipping a 25 MB WASM ffmpeg and breaking the single-file promise.
+
+     .mov  -> QuickTime Animation (qtrle), 32-bit, LOSSLESS WITH ALPHA.
+              We encode the RLE bitstream ourselves. Flat-colour graphics on a
+              transparent field are exactly the content RLE was designed for,
+              so the files stay small.
+     .mp4  -> H.264 via WebCodecs VideoEncoder, muxed into a plain
+              ftyp/mdat/moov file. No alpha (the format has none) but
+              universal.
+   ========================================================================== */
+const TE=new TextEncoder();
+const b1=(...v)=>new Uint8Array(v);
+const b2=v=>new Uint8Array([v>>8&255,v&255]);
+const b4=v=>new Uint8Array([v>>>24&255,v>>>16&255,v>>>8&255,v&255]);
+const bs=s=>TE.encode(s);
+function cat(list){
+  let n=0; for(const a of list) n+=a.length;
+  const o=new Uint8Array(n); let p=0;
+  for(const a of list){ o.set(a,p); p+=a.length; }
+  return o;
+}
+const box=(type,...kids)=>{ const b=cat(kids); return cat([b4(b.length+8),bs(type),b]); };
+const fbox=(type,ver,flags,...kids)=>box(type,b1(ver,flags>>16&255,flags>>8&255,flags&255),...kids);
+const MATRIX=cat([b4(0x10000),b4(0),b4(0),b4(0),b4(0x10000),b4(0),b4(0),b4(0),b4(0x40000000)]);
+
+/* VisualSampleEntry — shared by avc1 and 'rle ' */
+function visualEntry(fourcc,w,h,depth,name,extra){
+  const cn=new Uint8Array(32); cn[0]=Math.min(31,name.length);
+  cn.set(bs(name).slice(0,31),1);
+  return box(fourcc,
+    b1(0,0,0,0,0,0), b2(1),                 // reserved, data_reference_index
+    b2(0), b2(0), b4(0),b4(0),b4(0),        // pre_defined, reserved
+    b2(w), b2(h),
+    b4(0x00480000), b4(0x00480000),         // 72 dpi
+    b4(0), b2(1),                           // reserved, frame_count
+    cn, b2(depth), b2(0xFFFF),              // compressorname, depth, pre_defined -1
+    ...(extra?[extra]:[]));
+}
+
+/* AudioSampleEntry — shared by 'sowt' (PCM) and 'mp4a' (AAC) */
+function audioEntry(fourcc,ch,bits,sr,extra){
+  return box(fourcc,
+    b1(0,0,0,0,0,0), b2(1),                 // reserved, data_reference_index
+    b2(0), b2(0), b4(0),                    // version, revision, vendor
+    b2(ch), b2(bits),
+    b2(0), b2(0),                           // compression_id, packet_size
+    b4(sr<<16),                             // 16.16 fixed sample rate
+    ...(extra?[extra]:[]));
+}
+/* MPEG-4 descriptor length: the 4-byte expandable form, which every demuxer
+   accepts. The single-byte form is legal but trips some older parsers. */
+const dlen=v=>new Uint8Array([0x80,0x80,0x80,v&0x7F]);
+const desc=(tag,body)=>cat([b1(tag),dlen(body.length),body]);
+function esds(asc,avgBitrate){
+  const dsi=desc(0x05,asc);
+  const dcd=desc(0x04,cat([b1(0x40,0x15),b1(0,0x18,0),b4(avgBitrate),b4(avgBitrate),dsi]));
+  const sl =desc(0x06,b1(0x02));
+  return fbox('esds',0,0,desc(0x03,cat([b2(1),b1(0),dcd,sl])));
+}
+
+/* One track. `kind` picks the media header and handler; everything else is the
+   same sample-table machinery for video and audio alike. */
+function buildTrak(t){
+  const n=t.sizes.length;
+  const mediaDur=t.durations!=null ? t.durations : n*t.delta;
+  const stbl=box('stbl',
+    fbox('stsd',0,0,b4(1),t.entry),
+    fbox('stts',0,0,b4(1),b4(n),b4(t.delta)),
+    ...(t.syncs?[fbox('stss',0,0,b4(t.syncs.length),...t.syncs.map(b4))]:[]),
+    ...(t.ctts?[fbox('ctts',0,0,b4(t.ctts.length),...t.ctts.flatMap(e=>[b4(e[0]),b4(e[1])]))]:[]),
+    fbox('stsc',0,0,b4(1),b4(1),b4(n),b4(1)),
+    t.fixedSize
+      ? fbox('stsz',0,0,b4(t.fixedSize),b4(n))
+      : fbox('stsz',0,0,b4(0),b4(n),...t.sizes.map(b4)),
+    fbox('stco',0,0,b4(1),b4(t.dataOffset)));
+  const minf=box('minf',
+    t.kind==='soun' ? fbox('smhd',0,0,b2(0),b2(0))
+                    : fbox('vmhd',0,1,b2(0),b2(0),b2(0),b2(0)),
+    box('dinf',fbox('dref',0,0,b4(1),fbox('url ',0,1))),
+    stbl);
+  const mdia=box('mdia',
+    fbox('mdhd',0,0,b4(0),b4(0),b4(t.timescale),b4(mediaDur),b2(0x55c4),b2(0)),
+    fbox('hdlr',0,0,b4(0),bs(t.kind),b4(0),b4(0),b4(0),
+         bs(t.kind==='soun'?'SoundHandler\0':'VideoHandler\0')),
+    minf);
+  /* tkhd duration is in MOVIE timescale; mdhd is in MEDIA timescale. Audio at
+     48 kHz alongside a 30 fps video means the two differ by 1600x — writing
+     the media duration into tkhd makes the track run absurdly long. */
+  const movieDur=Math.round(mediaDur*t.movieTimescale/t.timescale);
+  const trak=box('trak',
+    fbox('tkhd',0,3,b4(0),b4(0),b4(t.id),b4(0),b4(movieDur),
+      b4(0),b4(0),b2(0),b2(0),b2(t.kind==='soun'?0x0100:0),b2(0),MATRIX,
+      b4((t.w||0)<<16),b4((t.h||0)<<16)),
+    ...(t.editMedia?[box('edts',fbox('elst',0,0,b4(1),
+        b4(movieDur),b4(t.editMedia),b4(0x10000)))]:[]),
+    mdia);
+  return {trak,movieDur};
+}
+
+function buildMoovMulti(tracks,movieTimescale){
+  const built=tracks.map(t=>buildTrak({...t,movieTimescale}));
+  const dur=Math.max(...built.map(b=>b.movieDur),1);
+  return box('moov',
+    fbox('mvhd',0,0,b4(0),b4(0),b4(movieTimescale),b4(dur),
+      b4(0x10000),b2(0x100),b2(0),b4(0),b4(0),MATRIX,
+      b4(0),b4(0),b4(0),b4(0),b4(0),b4(0),b4(tracks.length+1)),
+    ...built.map(b=>b.trak));
+}
+
+/* chunks: one Uint8Array per track, laid out back to back inside a single mdat.
+   moovFn receives the absolute file offset of each track's chunk. */
+function isoFile(brand,compat,chunks,moovFn,mime){
+  const ftyp=box('ftyp',bs(brand),b4(512),...compat.map(bs));
+  const offsets=[]; let cur=ftyp.length+8;
+  for(const c of chunks){ offsets.push(cur); cur+=c.length; }
+  const payload=cat(chunks);
+  const mdat=cat([b4(payload.length+8),bs('mdat'),payload]);
+  return new Blob([ftyp,mdat,moovFn(offsets)],{type:mime||'video/quicktime'});
+}
+
+/* 16-bit little-endian interleaved stereo — the payload for a 'sowt' track */
+function pcm16(L,R){
+  const n=L.length, o=new Uint8Array(n*4), dv=new DataView(o.buffer);
+  for(let i=0;i<n;i++){
+    dv.setInt16(i*4,   Math.max(-32768,Math.min(32767,Math.round(L[i]*32767))), true);
+    dv.setInt16(i*4+2, Math.max(-32768,Math.min(32767,Math.round(R[i]*32767))), true);
+  }
+  return o;
+}
+
+/* --- QuickTime Animation (qtrle) encoder, 32-bit ARGB ----------------- */
+/* Per line: a skip byte, then codes until 0xFF.
+     code < 0  -> repeat the next single pixel (-code) times
+     code > 0  -> copy (code) literal pixels
+   Pixels are A,R,G,B big-endian. Every frame is a keyframe (header 0x0000),
+   which keeps the encoder simple and the file seekable. */
+function qtrleFrame(px,w,h){
+  const out=[]; // per-line byte arrays
+  const same=(i,j)=>px[i]===px[j]&&px[i+1]===px[j+1]&&px[i+2]===px[j+2]&&px[i+3]===px[j+3];
+  for(let y=0;y<h;y++){
+    const row=y*w, line=[1];                    // skip byte: 1 == skip 0 pixels
+    let x=0;
+    while(x<w){
+      const i=(row+x)*4;
+      let run=1;
+      while(x+run<w && run<128 && same(i,(row+x+run)*4)) run++;
+      if(run>=3){
+        line.push(256-run, px[i+3],px[i],px[i+1],px[i+2]);
+        x+=run;
+      }else{
+        const lit=[]; let count=0;
+        while(x<w && count<127){
+          const j=(row+x)*4;
+          let r=1;
+          while(x+r<w && r<3 && same(j,(row+x+r)*4)) r++;
+          if(r>=3 && count>0) break;            // a run starts here — stop the literal
+          lit.push(px[j+3],px[j],px[j+1],px[j+2]);
+          count++; x++;
+        }
+        if(!count){ const j=(row+x)*4; lit.push(px[j+3],px[j],px[j+1],px[j+2]); count=1; x++; }
+        line.push(count,...lit);
+      }
+    }
+    line.push(0xFF);                            // -1: end of line
+    out.push(Uint8Array.from(line));
+  }
+  const body=cat(out);
+  return cat([b4(body.length+6), b2(0x0000), body]);   // size includes these 6
+}
+
+function buildMOV(frames,w,h,fps,audio){
+  const vChunk=cat(frames);
+  const chunks=[vChunk];
+  const aBytes = audio ? pcm16(audio.L,audio.R) : null;
+  if(aBytes) chunks.push(aBytes);
+  return isoFile('qt  ',['qt  '],chunks,offs=>{
+    const tracks=[{
+      id:1, kind:'vide', w, h,
+      entry:visualEntry('rle ',w,h,32,'Animation',null),
+      timescale:fps, sizes:frames.map(f=>f.length), delta:1,
+      syncs:frames.map((_,i)=>i+1), dataOffset:offs[0]
+    }];
+    if(aBytes) tracks.push({
+      id:2, kind:'soun',
+      entry:audioEntry('sowt',2,16,SR,null),
+      timescale:SR,
+      sizes:new Array(audio.L.length),        // count only; size is fixed
+      fixedSize:4, delta:1, dataOffset:offs[1]
+    });
+    return buildMoovMulti(tracks,1000);
+  });
+}
+/* Samples arrive in DECODE order. If the encoder emitted B-frames their
+   presentation order differs, and without a ctts box the player shows them
+   scrambled. Build composition offsets, normalised to be non-negative so the
+   version-0 (unsigned) box is legal. */
+function buildCtts(samples){
+  const raw=samples.map((s,i)=>(s.cts===undefined?i:s.cts)-i);
+  if(!raw.some(o=>o!==0)) return null;
+  const min=Math.min(...raw), offs=raw.map(o=>o-min);
+  if(!offs.some(o=>o!==0)) return null;
+  const runs=[]; let run=1;
+  for(let i=1;i<=offs.length;i++){
+    if(i<offs.length && offs[i]===offs[i-1]) run++;
+    else { runs.push([run,offs[i-1]]); run=1; }
+  }
+  return runs;
+}
+
+function buildMP4(samples,w,h,fps,avcC,aac){
+  const syncs=[]; samples.forEach((s,i)=>{ if(s.key) syncs.push(i+1); });
+  const chunks=[cat(samples.map(s=>s.data))];
+  if(aac) chunks.push(cat(aac.samples.map(s=>s.data)));
+  return isoFile('isom',['isom','iso2','avc1','mp41'],chunks,offs=>{
+    const tracks=[{
+      id:1, kind:'vide', w, h,
+      entry:visualEntry('avc1',w,h,24,'AVC Coding',box('avcC',avcC)),
+      timescale:fps, sizes:samples.map(s=>s.data.length), delta:1,
+      syncs:syncs.length?syncs:null, ctts:buildCtts(samples), dataOffset:offs[0]
+    }];
+    if(aac) tracks.push({
+      id:2, kind:'soun',
+      entry:audioEntry('mp4a',2,16,aac.rate,esds(aac.asc,aac.bitrate||128000)),
+      timescale:aac.rate,
+      sizes:aac.samples.map(s=>s.data.length),
+      delta:1024,                                  // one AAC frame
+      /* AAC decoders emit ~1024 priming samples before real audio. Without an
+         edit list trimming them the whole track sits ~21 ms late against the
+         picture, which is audible on a sharp transient. */
+      editMedia:aac.priming==null?1024:aac.priming,
+      dataOffset:offs[1]
+    });
+    return buildMoovMulti(tracks,1000);
+  },'video/mp4');
+}
+
+/* --- lane 1: .mov with alpha ----------------------------------------- */
+async function exportMov(){
+  const end=armExport();
+  if(!end){ hideOv(); return; }
+  const fps=EXP.fps, total=Math.max(1,Math.ceil(end/1000*fps));
+  showOv('Encoding .mov');
+  const cv=makeCanvas(), ctx=cv.getContext('2d',{willReadFrequently:true});
+  const W=cv.width, H=cv.height, frames=[];
+  try{
+    for(let i=0;i<total;i++){
+      if(cancelExport) break;
+      seekAll(i*1000/fps);
+      await raf();
+      await paintFrame(ctx);
+      frames.push(qtrleFrame(ctx.getImageData(0,0,W,H).data,W,H));
+      prog(i+1,total,'frame');
+    }
+    if(!cancelExport&&frames.length){
+      ovMsg.textContent='mixing audio…'; await raf();
+      const audio=S.sfx?renderAudio(frames.length/fps*1000):null;
+      ovMsg.textContent='writing container…'; await raf();
+      download(buildMOV(frames,W,H,fps,audio),`${safeName()}.mov`);
+    }
+  }catch(e){
+    ovMsg.textContent='export failed: '+e.message;
+    await new Promise(r=>setTimeout(r,2600));
+  }
+  disarmExport();
+}
+
+/* AAC for the mp4 lane. WebCodecs hands back the AudioSpecificConfig as
+   decoderConfig.description, which is exactly the esds payload we need. */
+async function encodeAAC(mix){
+  if(typeof AudioEncoder==='undefined') return null;
+  const cfg={codec:'mp4a.40.2',sampleRate:SR,numberOfChannels:2,bitrate:160000};
+  const sup=await AudioEncoder.isConfigSupported(cfg).catch(()=>null);
+  if(!sup||!sup.supported) return null;
+  const out=[]; let asc=null, err=null;
+  const enc=new AudioEncoder({
+    output:(chunk,meta)=>{
+      if(meta?.decoderConfig?.description&&!asc) asc=new Uint8Array(meta.decoderConfig.description);
+      const d=new Uint8Array(chunk.byteLength); chunk.copyTo(d);
+      out.push({data:d});
+    },
+    error:e=>{ err=e; }
+  });
+  enc.configure(cfg);
+  const BLK=4096;
+  for(let off=0; off<mix.n; off+=BLK){
+    const len=Math.min(BLK,mix.n-off);
+    const inter=new Float32Array(len*2);        // AAC wants interleaved f32
+    for(let i=0;i<len;i++){ inter[i*2]=mix.L[off+i]; inter[i*2+1]=mix.R[off+i]; }
+    enc.encode(new AudioData({
+      format:'f32', sampleRate:SR, numberOfFrames:len, numberOfChannels:2,
+      timestamp:Math.round(off/SR*1e6), data:inter
+    }));
+    if(enc.encodeQueueSize>16) await new Promise(r=>setTimeout(r,0));
+  }
+  await enc.flush(); enc.close();
+  if(err||!out.length||!asc) return null;
+  return {samples:out, asc, rate:SR, bitrate:160000};
+}
+
+/* --- lane 2: .mp4 (H.264, no alpha) ---------------------------------- */
+async function pickCodec(w,h,fps){
+  if(typeof VideoEncoder==='undefined') return null;
+  for(const codec of ['avc1.640034','avc1.640028','avc1.4d0034','avc1.4d0028','avc1.42E01F']){
+    try{
+      const s=await VideoEncoder.isConfigSupported({codec,width:w,height:h,
+        framerate:fps,bitrate:12e6,avc:{format:'avc'}});
+      if(s.supported) return codec;
+    }catch(e){}
+  }
+  return null;
+}
+
+async function exportMp4(){
+  const end=armExport();
+  if(!end){ hideOv(); return; }
+  const fps=EXP.fps, total=Math.max(1,Math.ceil(end/1000*fps));
+  const cv=makeCanvas();
+  cv.width&=~1; cv.height&=~1;                 // H.264 needs even dimensions
+  const W=cv.width, H=cv.height;
+  const codec=await pickCodec(W,H,fps);
+  if(!codec){ hideOv(); return exportWebm(); } // Safari/Firefox fallback
+  showOv('Encoding .mp4');
+  const ctx=cv.getContext('2d');
+  const samples=[]; let avcC=null, failed=null;
+  const enc=new VideoEncoder({
+    output:(chunk,meta)=>{
+      if(meta?.decoderConfig?.description&&!avcC) avcC=new Uint8Array(meta.decoderConfig.description);
+      const d=new Uint8Array(chunk.byteLength); chunk.copyTo(d);
+      samples.push({data:d,key:chunk.type==='key',
+                    cts:Math.round(chunk.timestamp*fps/1e6)});
+    },
+    error:e=>{ failed=e; }
+  });
+  enc.configure({codec,width:W,height:H,framerate:fps,bitrate:14e6,avc:{format:'avc'}});
+  try{
+    for(let i=0;i<total;i++){
+      if(cancelExport||failed) break;
+      seekAll(i*1000/fps);
+      await raf();
+      await paintFrame(ctx,true);              // H.264 has no alpha — fill with palette colour
+      const vf=new VideoFrame(cv,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});
+      enc.encode(vf,{keyFrame:i%(fps*2)===0});
+      vf.close();
+      if(enc.encodeQueueSize>8) await new Promise(r=>setTimeout(r,0));
+      prog(i+1,total,'frame');
+    }
+    ovMsg.textContent='writing container…';
+    await enc.flush(); enc.close();
+    if(failed) throw failed;
+    let aac=null;
+    if(S.sfx && !cancelExport){
+      ovMsg.textContent='encoding audio…'; await raf();
+      try{ aac=await encodeAAC(renderAudio(total/fps*1000)); }
+      catch(e){ aac=null; }                       // silent mp4 beats no mp4
+    }
+    if(!cancelExport&&samples.length&&avcC)
+      download(buildMP4(samples,W,H,fps,avcC,aac),`${safeName()}.mp4`);
+  }catch(e){
+    ovMsg.textContent='export failed: '+e.message;
+    await new Promise(r=>setTimeout(r,2600));
+  }
+  disarmExport();
+}
+
+/* --- lane 3: PNG sequence (true alpha, exact timing) ------------------ */
+async function exportZip(){
+  const end=armExport();
+  if(!end){ hideOv(); return; }
+  const fps=EXP.fps, total=Math.max(1,Math.ceil(end/1000*fps));
+  showOv('Rendering frames');
+  const cv=makeCanvas(), ctx=cv.getContext('2d');
+  const files=[];
+  try{
+    for(let i=0;i<total;i++){
+      if(cancelExport) break;
+      seekAll(i*1000/fps);
+      await raf();                                  // force style recalc
+      await paintFrame(ctx);
+      const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+      files.push({name:`frame_${String(i+1).padStart(4,'0')}.png`,
+                  data:new Uint8Array(await blob.arrayBuffer())});
+      prog(i+1,total,'frame');
+    }
+    if(!cancelExport&&files.length){
+      ovMsg.textContent='packing zip…';
+      download(makeZip(files),`${safeName()}_${fps}fps_png.zip`);
+    }
+  }catch(e){
+    ovMsg.textContent='render failed: '+e.message;
+    await new Promise(r=>setTimeout(r,2500));
+  }
+  disarmExport();
+}
+
+/* --- lane B: WebM (quick look, no alpha, paced to real time) ---------- */
+async function exportWebm(){
+  if(typeof MediaRecorder==='undefined'){ alert('MediaRecorder is not available in this browser.'); return; }
+  const end=armExport();
+  if(!end){ hideOv(); return; }
+  const fps=EXP.fps, total=Math.max(1,Math.ceil(end/1000*fps));
+  showOv('Recording WebM');
+  const cv=makeCanvas(), ctx=cv.getContext('2d');
+  const stream=cv.captureStream(0), track=stream.getVideoTracks()[0];
+  const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm']
+    .find(m=>MediaRecorder.isTypeSupported(m))||'video/webm';
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:16e6});
+  const parts=[];
+  rec.ondataavailable=e=>{ if(e.data.size) parts.push(e.data); };
+  const done=new Promise(r=>rec.onstop=r);
+  rec.start();
+  const t0=performance.now();
+  try{
+    for(let i=0;i<total;i++){
+      if(cancelExport) break;
+      seekAll(i*1000/fps);
+      await raf();
+      await paintFrame(ctx);
+      track.requestFrame();
+      prog(i+1,total,'frame');
+      const due=t0+(i+1)*1000/fps;                  // pace so playback speed is right
+      const wait=due-performance.now();
+      if(wait>0) await new Promise(r=>setTimeout(r,wait));
+    }
+  }catch(e){ ovMsg.textContent='record failed: '+e.message; }
+  rec.stop(); await done;
+  if(parts.length) download(new Blob(parts,{type:mime}),`${safeName()}.webm`);
+  disarmExport();
+}
+
+/* The engine is shared between studios, so it must not assume one studio's
+   state shape. Reading S.text/S.style blind is what made a fully rendered
+   export die at the naming step with "cannot read properties of undefined". */
+function safeName(){
+  const src = (typeof S.text === 'string' && S.text) ? S.text
+            : (S.cues && S.cues.length ? S.cues[0].rows.join(' ') : '')
+            || 'motion';
+  const style = S.style || S.capStyle || 'graphic';
+  const base = String(src).replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'') || 'motion';
+  return base.slice(0,40) + '_' + style;
+}
+
+function refreshFf(){
+  const d=(S.dim||0);
+  const mov=$('#expMov');
+  if(mov) mov.title='QuickTime Animation — lossless, real alpha. '+
+    'Background and reference still are never exported'+
+    (d?`; frame dim exports as a ${d}% adjustment layer`:'');
+}
+
+
+
+/* ==========================================================================
+   10. UI WIRING
+   ========================================================================== */
+let rawCues = [];                      // as parsed, before grouping
+
+function applyTranscript(text){
+  rawCues = parseTranscript(text, S.fps);
+  regroup();
+}
+function regroup(){
+  S.cues = groupCues(rawCues, S.minWords, S.maxWords, S.maxGap);
+  renderCueList();
+  rebuild();
+}
+function renderCueList(){
+  const box = $('#cueList');
+  box.innerHTML = '';
+  const fmt = t => {
+    const m = Math.floor(t/60), s = t%60;
+    return `${String(m).padStart(2,'0')}:${s.toFixed(2).padStart(5,'0')}`;
+  };
+  S.cues.forEach((c,i)=>{
+    const row = document.createElement('div');
+    row.className = 'cueRow';
+    const b = document.createElement('b');
+    b.textContent = fmt(c.t0);
+    const inp = document.createElement('input');
+    inp.value = c.rows.join(' / ');
+    /* editable, because an auto-split will occasionally break a line in the
+       wrong place and the fastest fix is the person who can see it */
+    inp.oninput = () => {
+      c.rows = inp.value.split('/').map(s=>s.trim()).filter(Boolean);
+      c.words = c.rows.join(' ').split(/\s+/).filter(Boolean);
+      rebuild();
+    };
+    row.appendChild(b); row.appendChild(inp);
+    box.appendChild(row);
+  });
+  $('#cueCount').textContent = S.cues.length + ' cards';
+}
+
+/* ---- transcript input: file picker, drag-drop, or paste ---- */
+(function(){
+  const drop = $('#drop'), file = $('#tfile');
+  const read = f => { const r = new FileReader();
+    r.onload = e => applyTranscript(String(e.target.result)); r.readAsText(f); };
+  drop.onclick = () => file.click();
+  file.onchange = e => { if (e.target.files[0]) read(e.target.files[0]); };
+  ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{
+    e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{
+    e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => {
+    const f = e.dataTransfer.files[0]; if (f) read(f); });
+  $('#paste').oninput = e => { if (e.target.value.trim()) applyTranscript(e.target.value); };
+})();
+
+/* ---- selects and sliders ---- */
+(function(){
+  const fill = (sel, obj, key) => {
+    for (const k in obj) sel.add(new Option(obj[k].label || k, k));
+    sel.value = S[key];
+    sel.onchange = e => { S[key] = e.target.value; rebuild(); };
+  };
+  fill($('#capStyle'), CAP_STYLES, 'capStyle');
+  fill($('#capFont'),  CAP_FONTS,  'capFont');
+  const fx = $('#fx'); for (const k in CAP_FX) fx.add(new Option(k,k));
+  fx.value = S.fx; fx.onchange = e => { S.fx = e.target.value; rebuild(); };
+  const fo = $('#fxOut'); for (const k in CAP_OUT) fo.add(new Option(k,k));
+  fo.value = S.fxOut; fo.onchange = e => { S.fxOut = e.target.value; rebuild(); };
+  $('#capColor').onchange = e => { S.capColor = e.target.value; rebuild(); };
+
+  const bind = (id,key,out,scale,dec) => {
+    const el = $('#'+id), o = $('#'+out);
+    el.oninput = () => {
+      S[key] = (+el.value)/(scale||1);
+      o.textContent = dec!=null ? S[key].toFixed(dec) : el.value;
+      rebuild();
+    };
+  };
+  bind('capSize','capSize','capSizeV');
+  bind('capLead','capLead','capLeadV',100,2);
+  bind('capTrack','capTrack','capTrackV');
+  bind('capTilt','capTilt','capTiltV',10,1);
+  bind('wordTilt','wordTilt','wordTiltV');
+  bind('glow','glow','glowV');
+  $('#emphasis').onchange = e => { S.emphasis=e.target.value; rebuild(); };
+  bind('ox','ox','oxV'); bind('oy','oy','oyV');
+  bind('minWords','minWords','minWordsV');
+  bind('maxWords','maxWords','maxWordsV');
+  $('#minWords').oninput = e => { S.minWords=+e.target.value; $('#minWordsV').textContent=e.target.value; regroup(); };
+  $('#maxWords').oninput = e => { S.maxWords=+e.target.value; $('#maxWordsV').textContent=e.target.value; regroup(); };
+  $('#fpsIn').onchange = e => { S.fps=+e.target.value;
+    if (rawCues.length && $('#paste').value.trim()) applyTranscript($('#paste').value); };
+
+  $('#dim').oninput = e => { S.dim=+e.target.value; $('#dimV').textContent=e.target.value; };
+  $('#aspectSeg').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    [...e.currentTarget.children].forEach(c=>c.classList.remove('on'));
+    b.classList.add('on'); S.W=+b.dataset.w; S.H=+b.dataset.h; rebuild();
+  };
+  $('#anchor').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    [...e.currentTarget.children].forEach(c=>c.classList.remove('on'));
+    b.classList.add('on'); S.anchor=b.dataset.a; layout();
+  };
+})();
+
+/* ---- palettes ---- */
+(function(){
+  const box = $('#palettes');
+  PALETTES.forEach((p,i)=>{
+    const d = document.createElement('div');
+    d.className = 'sw' + (i===0?' on':'');
+    d.innerHTML = `<div class="chips"><i style="background:${p.bg}"></i>`+
+                  `<i style="background:${p.ink}"></i><i style="background:${p.c2}"></i></div>`+
+                  `<span>${p.n}</span>`;
+    d.onclick = () => { S.pal=i;
+      [...box.children].forEach(c=>c.classList.remove('on')); d.classList.add('on'); rebuild(); };
+    box.appendChild(d);
+  });
+})();
+
+const toggle = (id,fn) => { const b=$('#'+id);
+  b.onclick = () => { b.classList.toggle('on'); fn(b.classList.contains('on')); }; };
+toggle('upperBtn', v => { S.capUpper=v; rebuild(); });
+toggle('transBtn', v => { S.transparent=v; rebuild(); });
+toggle('expBgBtn', v => { S.exportBg=v; });
+
+/* ---- sound: OFF by default for a caption track ---- */
+(function(){
+  const sel = $('#cue');
+  if (typeof CUES !== 'undefined'){
+    sel.add(new Option('Auto — a soft tick','auto'));
+    for (const id in CUES) sel.add(new Option(CUES[id].label, id));
+    sel.value = S.cue;
+    sel.onchange = e => { S.cue = e.target.value; rebuild(); };
+  }
+  $('#vol').oninput = e => { S.vol=+e.target.value/100; $('#volV').textContent=e.target.value;
+    if (typeof masterGain!=='undefined' && masterGain) masterGain.gain.value = S.sfx?S.vol:0; };
+  toggle('sfxBtn', v => { S.sfx=v;
+    $('#sfxBtn').textContent = v?'Sound on':'Sound off';
+    if (!v && typeof stopCues==='function') stopCues();
+    rebuild(); });
+  const unlock = () => {
+    const c = (typeof audioCtx==='function') ? audioCtx() : null;
+    if (c && c.state==='suspended') c.resume().then(()=>{
+      if (S.sfx && S.playing && typeof scheduleCues==='function') scheduleCues(); });
+    removeEventListener('pointerdown',unlock); removeEventListener('keydown',unlock);
+  };
+  addEventListener('pointerdown',unlock); addEventListener('keydown',unlock);
+})();
+
+/* ---- export ---- */
+$('#fps2').onchange = e => { EXP.fps=+e.target.value; };
+$('#escale').onchange = e => { EXP.scale=+e.target.value; };
+$('#expMov').onclick = exportMov;
+$('#expMp4').onclick = exportMp4;
+$('#expZip').onclick = exportZip;
+
+/* ---- transport ---- */
+$('#play').onclick = togglePlay;
+$('#restart').onclick = play;
+addEventListener('keydown', e => {
+  if (e.target.tagName==='INPUT' || e.target.tagName==='TEXTAREA') return;
+  if (e.code==='Space'){ e.preventDefault(); togglePlay(); }
+  if (e.key==='Enter'){ e.preventDefault(); play(); }
+});
+addEventListener('resize', fitStage);
+/* fires once as soon as the viewport is laid out, which is what rescues the
+   very first fit, and again on every later size change */
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fitStage).observe(viewport);
+else requestAnimationFrame(fitStage);
+
+/* ---- boot: the attached transcript is loaded so the file opens usable ---- */
+applyTranscript(SAMPLE_TRANSCRIPT);
+setTransport();
+
+</script>
+</body>
+</html>

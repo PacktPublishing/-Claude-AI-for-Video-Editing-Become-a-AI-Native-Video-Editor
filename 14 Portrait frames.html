@@ -1,0 +1,2313 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:mso="urn:schemas-microsoft-com:office:office" xmlns:msdt="uuid:C2F41010-65B3-11d1-A29F-00AA00C14882">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Portrait Frames — mogfx</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#0C1013;--paper:#F3F1EC;--line:#DBD7CF;--dim:#6E6A63;--hot:#1D9E75;--r:6px}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:var(--paper);color:var(--ink);font-family:'Archivo',system-ui,sans-serif;font-size:14px;display:flex;min-height:100vh}
+  .main{flex:1;display:flex;flex-direction:column;background:var(--ink);min-width:0;padding:22px;gap:14px}
+  .viewport{position:relative;width:100%;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+  .stageBox{position:relative;aspect-ratio:16/9;width:100%;max-height:100%;border-radius:var(--r);overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.1)}
+  .plate{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+  #checker{position:absolute;inset:0;z-index:0;background-color:#3A4045;
+    background-image:linear-gradient(45deg,#2A2F33 25%,transparent 25%,transparent 75%,#2A2F33 75%),linear-gradient(45deg,#2A2F33 25%,transparent 25%,transparent 75%,#2A2F33 75%);
+    background-size:32px 32px;background-position:0 0,16px 16px}
+  #cv{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+  #hud{position:absolute;inset:0;width:100%;height:100%;z-index:2;cursor:grab;touch-action:none}
+  #hud.dragging{cursor:grabbing}
+  #hud.off{display:none}
+  .gchip{display:inline-block;border:1px solid var(--line);border-radius:20px;background:#fff;padding:6px 12px;margin:0 6px 6px 0;font-size:12.5px;cursor:pointer}
+  .gchip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .transport{display:flex;align-items:center;gap:12px}
+  .transport input[type=range]{flex:1;accent-color:var(--hot)}
+  .tc{font-family:'JetBrains Mono',monospace;font-size:11px;color:#8E9295;min-width:104px;text-align:right}
+  #wave{width:100%;height:54px;display:block;border-radius:var(--r);background:#151A1D;cursor:crosshair}
+  .rail{width:352px;flex:none;background:#fff;border-left:1px solid var(--line);overflow-y:auto;padding:24px 22px 48px}
+  h1{font-size:16px;font-weight:700;margin:0 0 2px}
+  .sub{color:var(--dim);font-size:12.5px;line-height:1.55;margin:0 0 22px}
+  fieldset{border:0;border-top:1px solid var(--line);margin:0 0 20px;padding:15px 0 0}
+  legend{font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.13em;color:var(--dim);padding-right:8px}
+  .scene{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:var(--r);background:#fff;padding:9px 11px;margin-bottom:7px;cursor:pointer}
+  .scene:hover{border-color:#ADA89F}
+  .scene[aria-current=true]{border-color:var(--ink);background:#FAF9F6}
+  .scene b{display:block;font-weight:600;font-size:13px}
+  .scene span{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--dim)}
+  .note{font-size:11.5px;color:var(--dim);line-height:1.6;margin:9px 0 0}
+  .note b{color:var(--ink);font-weight:600}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .row label{color:var(--dim);font-size:12.5px}
+  button{font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;border-radius:var(--r);border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 12px}
+  button:hover:not(:disabled){border-color:#ADA89F}
+  button:disabled{opacity:.45;cursor:default}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+  .primary{background:var(--ink);color:#fff;border-color:var(--ink);width:100%;padding:11px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  input[type=file]{font-size:11.5px;width:100%;color:var(--dim)}
+  input[type=number]{width:82px;padding:6px 8px;border:1px solid var(--line);border-radius:var(--r);font-family:'JetBrains Mono',monospace;font-size:12px}
+  .status{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim);margin-top:11px;min-height:16px}
+  @media (max-width:900px){body{flex-direction:column}.rail{width:100%;border-left:0;border-top:1px solid var(--line)}}
+</style>
+
+<!--[if gte mso 9]><xml>
+<mso:CustomDocumentProperties>
+<mso:xd_Signature msdt:dt="string"></mso:xd_Signature>
+<mso:display_urn_x003a_schemas-microsoft-com_x003a_office_x003a_office_x0023_Editor msdt:dt="string">Shivam Kumar</mso:display_urn_x003a_schemas-microsoft-com_x003a_office_x003a_office_x0023_Editor>
+<mso:Order msdt:dt="string">2616000.00000000</mso:Order>
+<mso:xd_ProgID msdt:dt="string"></mso:xd_ProgID>
+<mso:_ExtendedDescription msdt:dt="string"></mso:_ExtendedDescription>
+<mso:display_urn_x003a_schemas-microsoft-com_x003a_office_x003a_office_x0023_Author msdt:dt="string">Shivam Kumar</mso:display_urn_x003a_schemas-microsoft-com_x003a_office_x003a_office_x0023_Author>
+<mso:ComplianceAssetId msdt:dt="string"></mso:ComplianceAssetId>
+<mso:TemplateUrl msdt:dt="string"></mso:TemplateUrl>
+<mso:ContentTypeId msdt:dt="string">0x0101004EDF40AC4D31EA4E960EFED807ECEC09</mso:ContentTypeId>
+<mso:TriggerFlowInfo msdt:dt="string"></mso:TriggerFlowInfo>
+<mso:_SourceUrl msdt:dt="string"></mso:_SourceUrl>
+<mso:_SharedFileIndex msdt:dt="string"></mso:_SharedFileIndex>
+<mso:TaxCatchAll msdt:dt="string"></mso:TaxCatchAll>
+<mso:MediaServiceImageTags msdt:dt="string"></mso:MediaServiceImageTags>
+<mso:lcf76f155ced4ddcb4097134ff3c332f msdt:dt="string"></mso:lcf76f155ced4ddcb4097134ff3c332f>
+</mso:CustomDocumentProperties>
+</xml><![endif]-->
+</head>
+<body>
+
+<div class="main">
+  <div class="viewport">
+    <div class="stageBox">
+      <div id="checker"></div>
+      <img class="plate" id="plateImg" hidden alt="">
+      <video class="plate" id="plateVid" hidden muted playsinline></video>
+      <canvas id="cv" width="1920" height="1080"></canvas>
+      <canvas id="hud" width="1920" height="1080"></canvas>
+    </div>
+  </div>
+  <canvas id="wave" width="1600" height="54"></canvas>
+  <div class="transport">
+    <button id="play" style="padding:8px 16px">Play scene</button>
+    <input type="range" id="scrub" min="0" max="1000" value="0" step="1" aria-label="Scrub scene">
+    <span class="tc" id="tc">000 / 000 ms</span>
+  </div>
+</div>
+
+<div class="rail">
+  <h1 id="projTitle">Portrait Frames — mogfx</h1>
+  <p class="sub" id="projSub">Eight frame archetypes for a real person. Load a photo, pick a frame, drag to place, export .mov with alpha.</p>
+
+  <fieldset>
+    <legend>Footage</legend>
+    <div class="row"><label for="plate">Still or clip</label><input type="file" id="plate" accept="image/*,video/*"></div>
+    <div class="row"><label for="vo">Voiceover</label><input type="file" id="vo" accept="audio/*"></div>
+    <p class="note">Scenes: <b>[</b> and <b>]</b>. Load a frame from your edit and design against it. The backdrop is preview only — exports are always transparent.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Subject</legend>
+    <div class="row"><label for="subj">Photo</label><input type="file" id="subj" accept="image/*"></div>
+    <div class="row"><label for="sname">Name</label><input type="text" id="sname" style="width:152px"></div>
+    <div class="row"><label for="srole">Role</label><input type="text" id="srole" style="width:152px"></div>
+    <div class="row"><label for="sfx">Focal X</label><input type="range" id="sfx" min="0" max="100" value="50" style="width:150px"></div>
+    <div class="row"><label for="sfy">Focal Y</label><input type="range" id="sfy" min="0" max="100" value="38" style="width:150px"></div>
+    <div class="row"><label for="szoom">Zoom</label><input type="range" id="szoom" min="100" max="240" value="100" style="width:150px"><span id="szV" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim);min-width:38px;text-align:right">1.00</span></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Duration</legend>
+    <div class="row" style="gap:6px">
+      <button id="dur1">1s</button><button id="dur2">2s</button><button id="dur3">3s</button>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Frame &amp; backdrop</legend>
+    <div class="row"><label for="fBg">Surface</label>
+      <select id="fBg">
+        <option value="off">None</option>
+        <option value="flat" selected>Matte</option>
+        <option value="full">Full bleed</option>
+      </select>
+    </div>
+    <div class="row"><label for="mixS">Depth</label><input type="range" id="mixS" min="0" max="200" value="100" style="width:150px"><span id="mixSV" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim);min-width:38px;text-align:right">100%</span></div>
+    <div class="row"><label for="mixC">Backdrop</label><input type="range" id="mixC" min="0" max="100" value="72" style="width:150px"><span id="mixCV" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim);min-width:38px;text-align:right">72%</span></div>
+    <div class="row"><label for="mixD">Float</label><input type="range" id="mixD" min="0" max="220" value="100" style="width:150px"><span id="mixDV" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim);min-width:38px;text-align:right">100%</span></div>
+    <div class="row"><label for="fVig">Vignette</label><input type="range" id="fVig" min="0" max="80" value="34" style="width:150px"><span id="fVigV" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim);min-width:38px;text-align:right">34%</span></div>
+    <div class="row"><label for="fVigD">Vignette reach</label><input type="range" id="fVigD" min="10" max="50" value="46" style="width:150px"><span id="fVigDV" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim);min-width:38px;text-align:right">46%</span></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Palette</legend>
+    <div class="row"><label for="fPal">Theme</label>
+      <select id="fPal"></select>
+    </div>
+    <div id="fSwatch" style="display:flex;gap:3px;margin:6px 0 4px"></div>
+    <p class="note" id="fPalNote" style="font-size:11px"></p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Colour</legend>
+    <div class="row"><label for="cInk">Ink</label><input type="color" id="cInk"></div>
+    <div class="row"><label for="cPaper">Paper</label><input type="color" id="cPaper"></div>
+    <div class="row"><label for="cAccent">Accent</label><input type="color" id="cAccent"></div>
+    <div class="row"><label for="cBack">Backdrop</label><input type="color" id="cBack"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Sound</legend>
+    <div class="row"><label for="mixW">Entry boom</label><input type="range" id="mixW" min="0" max="200" value="100" style="width:150px"><span id="mixWV" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim);min-width:38px;text-align:right">100%</span></div>
+    <div class="row"><label for="mixB">Exit whoosh</label><input type="range" id="mixB" min="0" max="200" value="100" style="width:150px"><span id="mixBV" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim);min-width:38px;text-align:right">100%</span></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Scenes</legend>
+    <div id="sceneList"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Frame</legend>
+    <div class="row"><label for="fOrient">Dimensions</label>
+      <select id="fOrient">
+        <option value="0">1920 &times; 1080 &mdash; horizontal</option>
+        <option value="1">1080 &times; 1920 &mdash; vertical</option>
+      </select>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Selected scene</legend>
+    <div class="row"><label for="startMs">Starts at</label><input type="number" id="startMs" step="10" min="0"></div>
+    <div class="row"><label for="durMs">Duration</label><input type="number" id="durMs" step="10" min="100"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Composition</legend>
+    <div id="groupChips"></div>
+    <div class="row" style="margin-top:10px">
+      <label for="gx">Offset X / Y</label>
+      <span><input type="number" id="gx" step="1" style="width:74px"> <input type="number" id="gy" step="1" style="width:74px"></span>
+    </div>
+    <div class="row"><label for="gs">Scale</label><input type="range" id="gs" min="40" max="220" value="100" style="width:150px"><span id="gsV" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim);min-width:38px;text-align:right">100%</span></div>
+    <div class="grid2">
+      <button id="gReset">Reset group</button>
+      <button id="gGuides">Hide guides</button>
+    </div>
+    <button id="gCopy" style="width:100%;margin-top:8px">Copy offsets</button>
+    <p class="note">Drag on the preview to move the selected group. Arrow keys nudge by 1px, with Shift by 10. Groups move as units — the handset and its rings travel together. Offsets apply to the export, and <b>Copy offsets</b> gives you the values to paste back into the file so they stick.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Export</legend>
+    <button class="primary" id="dlOne">Export this scene (.mov)</button>
+    <div class="grid2" style="margin-top:8px">
+      <button id="dlAll">Export all</button>
+      <button id="muteSfx">Mute preview</button>
+    </div>
+    <div class="status" id="status"></div>
+    <p class="note">Each file is QuickTime Animation with straight alpha and its sound effect on an embedded audio track. Drag onto a track above your footage. If Premiere shows a dark fringe, set Interpret Footage &rarr; Alpha Channel &rarr; <b>Straight — Unmatted</b>.</p>
+  </fieldset>
+</div>
+
+<script>
+/* mogfx engine — qtrle video + PCM audio muxed into one QuickTime .mov with straight alpha. */
+
+/* ---------- qtrle (QuickTime Animation, 32-bit ARGB) ---------- */
+
+/* Every frame is encoded in full, all rows, every time.
+
+   Do not "optimise" this by encoding only the rows that changed. qtrle supports
+   partial frames, but a partial frame is a DELTA frame, and this muxer writes no
+   stss atom — the absence of stss declares every sample a sync sample. An NLE
+   that seeks to an arbitrary frame will decode that one sample expecting a whole
+   picture, get a fragment, and throw a retrieval error. Premiere does exactly
+   this. Row-range encoding cut a 1080p second from 5.7MB to 1.7MB and produced
+   a file that failed on import; the compression is not worth the correctness. */
+
+function encodeQtrleFrame(rgba, w, h) {
+  const u32 = new Uint32Array(rgba.buffer, rgba.byteOffset, w * h);
+  let cap = 1 << 18, buf = new Uint8Array(cap), n = 14;
+  const need = k => { if (n + k > cap) { cap = Math.max(cap * 2, n + k); const b = new Uint8Array(cap); b.set(buf.subarray(0, n)); buf = b; } };
+  const u8 = v => { need(1); buf[n++] = v & 255; };
+  const px = v => { need(4); buf[n++] = (v >>> 24) & 255; buf[n++] = v & 255; buf[n++] = (v >>> 8) & 255; buf[n++] = (v >>> 16) & 255; };
+
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    u8(1);
+    let x = 0;
+    while (x < w) {
+      const v = u32[row + x];
+      let run = 1;
+      while (x + run < w && u32[row + x + run] === v && run < 127) run++;
+      if (run >= 3) { u8(256 - run); px(v); x += run; }
+      else {
+        const start = x;
+        let lit = 0;
+        while (x < w && lit < 127) {
+          const a = u32[row + x];
+          if (x + 2 < w && u32[row + x + 1] === a && u32[row + x + 2] === a) break;
+          x++; lit++;
+        }
+        u8(lit);
+        for (let i = 0; i < lit; i++) px(u32[row + start + i]);
+      }
+    }
+    u8(255);
+  }
+
+  const dv = new DataView(buf.buffer, 0, n);
+  dv.setUint32(0, n);
+  dv.setUint16(4, 0x0008);
+  dv.setUint16(6, 0);
+  dv.setUint16(8, 0);
+  dv.setUint16(10, h);
+  dv.setUint16(12, 0);
+  return buf.slice(0, n);
+}
+
+/* ---------- atom helpers ---------- */
+
+function atom(type, ...parts) {
+  let len = 8;
+  for (const p of parts) len += p.length;
+  const out = new Uint8Array(len);
+  const dv = new DataView(out.buffer);
+  dv.setUint32(0, len);
+  for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
+  let o = 8;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
+const bytes = (...v) => new Uint8Array(v);
+function u32b(...vals) { const a = new Uint8Array(vals.length * 4); const d = new DataView(a.buffer); vals.forEach((v, i) => d.setUint32(i * 4, v >>> 0)); return a; }
+function u16b(...vals) { const a = new Uint8Array(vals.length * 2); const d = new DataView(a.buffer); vals.forEach((v, i) => d.setUint16(i * 2, v & 0xffff)); return a; }
+const fourcc = s => new Uint8Array([s.charCodeAt(0), s.charCodeAt(1), s.charCodeAt(2), s.charCodeAt(3)]);
+const zeros = k => new Uint8Array(k);
+const MATRIX = u32b(0x00010000, 0, 0, 0, 0x00010000, 0, 0, 0, 0x40000000);
+const MVTS = 1000;
+
+function pascal(s, size) {
+  const a = new Uint8Array(size);
+  a[0] = s.length;
+  for (let i = 0; i < s.length; i++) a[1 + i] = s.charCodeAt(i);
+  return a;
+}
+function hdlrAtom(sub) {
+  const n = 'mogfx';
+  const nm = new Uint8Array(1 + n.length);
+  nm[0] = n.length;
+  for (let i = 0; i < n.length; i++) nm[1 + i] = n.charCodeAt(i);
+  return atom('hdlr', u32b(0), fourcc('mhlr'), fourcc(sub), u32b(0, 0, 0), nm);
+}
+const drefAtom = () => atom('dinf', atom('dref', u32b(0, 1), atom('url ', u32b(0x00000001))));
+
+function stblAtom(stsd, nSamples, sampleDelta, sizesAtom, offset) {
+  return atom('stbl', stsd,
+    atom('stts', u32b(0, 1, nSamples, sampleDelta)),
+    atom('stsc', u32b(0, 1, 1, nSamples, 1)),
+    sizesAtom,
+    atom('stco', u32b(0, 1, offset)));
+}
+
+function videoTrak(chunks, w, h, fps, offset, trackId) {
+  const N = chunks.length;
+  const movDur = Math.round(N / fps * MVTS);
+  const tkhd = atom('tkhd', bytes(0, 0, 0, 0x0f), u32b(0, 0, trackId, 0, movDur), zeros(8),
+    u16b(0, 0, 0, 0), MATRIX, u32b(w * 65536, h * 65536));
+  const mdhd = atom('mdhd', u32b(0, 0, 0, fps, N), u16b(0x55c4, 0));
+  const entry = atom('rle ', zeros(6), u16b(1), u16b(0, 0), u32b(0), u32b(512), u32b(512),
+    u16b(w, h), u32b(0x00480000, 0x00480000), u32b(0), u16b(1),
+    pascal('Animation', 32), u16b(32, 0xffff));
+  const sizes = new Uint8Array(4 * N);
+  const sd = new DataView(sizes.buffer);
+  chunks.forEach((c, i) => sd.setUint32(i * 4, c.length));
+  const stbl = stblAtom(atom('stsd', u32b(0, 1), entry), N, 1, atom('stsz', u32b(0, 0, N), sizes), offset);
+  const minf = atom('minf', atom('vmhd', u32b(0x00000001), u16b(0, 0, 0, 0)), drefAtom(), stbl);
+  return atom('trak', tkhd, atom('mdia', mdhd, hdlrAtom('vide'), minf));
+}
+
+function audioTrak(nSamples, rate, ch, offset, trackId) {
+  const movDur = Math.round(nSamples / rate * MVTS);
+  const tkhd = atom('tkhd', bytes(0, 0, 0, 0x0f), u32b(0, 0, trackId, 0, movDur), zeros(8),
+    u16b(0, 0, 0x0100, 0), MATRIX, u32b(0, 0));
+  const mdhd = atom('mdhd', u32b(0, 0, 0, rate, nSamples), u16b(0x55c4, 0));
+  const entry = atom('sowt', zeros(6), u16b(1), u16b(0, 0), u32b(0),
+    u16b(ch, 16), u16b(0, 0), u32b(rate * 65536));
+  const stbl = stblAtom(atom('stsd', u32b(0, 1), entry), nSamples, 1,
+    atom('stsz', u32b(0, ch * 2, nSamples)), offset);
+  const minf = atom('minf', atom('smhd', u32b(0), u16b(0, 0)), drefAtom(), stbl);
+  return atom('trak', tkhd, atom('mdia', mdhd, hdlrAtom('soun'), minf));
+}
+
+/* pcm: Int16Array interleaved, or null for a silent (video-only) file */
+function muxMov(chunks, w, h, fps, pcm, rate, ch) {
+  const ftyp = atom('ftyp', fourcc('qt  '), u32b(0x00000200), fourcc('qt  '));
+  let vBytes = 0;
+  for (const c of chunks) vBytes += c.length;
+  const aBytes = pcm ? pcm.length * 2 : 0;
+  const mdatSize = 8 + vBytes + aBytes;
+  const mdatHeader = new Uint8Array(8);
+  new DataView(mdatHeader.buffer).setUint32(0, mdatSize);
+  mdatHeader.set(fourcc('mdat'), 4);
+
+  const vOffset = ftyp.length + 8;
+  const aOffset = vOffset + vBytes;
+
+  const traks = [videoTrak(chunks, w, h, fps, vOffset, 1)];
+  let dur = Math.round(chunks.length / fps * MVTS);
+  let audioBytes = null;
+  if (pcm) {
+    const nSamples = pcm.length / ch;
+    traks.push(audioTrak(nSamples, rate, ch, aOffset, 2));
+    dur = Math.max(dur, Math.round(nSamples / rate * MVTS));
+    audioBytes = new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.length * 2);
+  }
+
+  const mvhd = atom('mvhd', u32b(0, 0, 0, MVTS, dur, 0x00010000), u16b(0x0100), zeros(10),
+    MATRIX, zeros(24), u32b(traks.length + 1));
+  const moov = atom('moov', mvhd, ...traks);
+
+  const parts = [ftyp, mdatHeader, ...chunks];
+  if (audioBytes) parts.push(audioBytes);
+  parts.push(moov);
+  return parts;
+}
+
+function floatToPcm16(chans) {
+  const ch = chans.length, len = chans[0].length;
+  const out = new Int16Array(len * ch);
+  for (let i = 0; i < len; i++) {
+    for (let c = 0; c < ch; c++) {
+      let v = chans[c][i];
+      v = v < -1 ? -1 : v > 1 ? 1 : v;
+      out[i * ch + c] = v < 0 ? v * 32768 : v * 32767;
+    }
+  }
+  return out;
+}
+
+if (typeof module !== 'undefined') module.exports = { encodeQtrleFrame, muxMov, floatToPcm16 };
+
+/* mogfx helpers — easing, anchors, drawing, sound. Inline verbatim alongside _core.js. */
+
+const E = {
+  linear: x => x,
+  outCubic: x => 1 - Math.pow(1 - x, 3),
+  outQuint: x => 1 - Math.pow(1 - x, 5),
+  outExpo: x => x >= 1 ? 1 : 1 - Math.pow(2, -10 * x),
+  inCubic: x => x * x * x,
+  inOutCubic: x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2,
+  outBack: (x, k) => { const c1 = k === undefined ? 1.62 : k, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); },
+  outElastic: x => { if (x === 0 || x === 1) return x; const p = 2 * Math.PI / 3; return Math.pow(2, -10 * x) * Math.sin((x * 10 - 0.75) * p) + 1; },
+  settle: (ms, from, amp, decay) => ms <= from ? 0 : Math.sin((ms - from) / 190) * Math.exp(-(ms - from) / (decay || 340)) * (amp || 0.016)
+};
+
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+/* normalised progress through an ms window */
+const win = (ms, a, b) => clamp((ms - a) / (b - a), 0, 1);
+/* eased window in one call */
+const ew = (ms, a, b, fn) => (fn || E.outCubic)(win(ms, a, b));
+/* frames to ms at a given fps */
+const fr = (n, fps) => n * 1000 / (fps || 60);
+
+/* Anchor boxes in 1920x1080 space. Adjust per scene — these are starting positions,
+   not slots. Each is {x, y, w, h} describing a region the graphic should live inside. */
+const ANCHORS = {
+  leftUpper:   { x: 110, y: 150, w: 560, h: 330 },
+  leftMid:     { x: 110, y: 390, w: 560, h: 330 },
+  leftLower:   { x: 110, y: 620, w: 560, h: 300 },
+  leftFull:    { x: 110, y: 150, w: 560, h: 780 },
+  rightGap:    { x: 1300, y: 130, w: 300, h: 420 },
+  lowerThird:  { x: 140, y: 790, w: 900, h: 190 },
+  topBanner:   { x: 360, y: 90,  w: 1200, h: 150 },
+  centre:      { x: 560, y: 340, w: 800, h: 400 }
+};
+const centreOf = a => ({ x: a.x + a.w / 2, y: a.y + a.h / 2 });
+/* 5% title-safe margin. Not a constant — the frame is switchable, and a box
+   measured against 1920x1080 is a lie in a 1080x1920 one. */
+let SAFE = { x: 96, y: 54, w: 1728, h: 972 };
+
+/* ---------- drawing ---------- */
+
+/* Wraps a block of drawing in a group's live offset and scale. Scenes keep
+   using absolute scene coordinates inside — the transform is applied around
+   the group's declared anchor, so scaling does not drag it across the frame. */
+function useGroup(g, G, id, fn) {
+  const q = (G && G[id]) || { anchor: { x: 0, y: 0 }, dx: 0, dy: 0, scale: 1 };
+  g.save();
+  g.translate(q.anchor.x + q.dx, q.anchor.y + q.dy);
+  g.scale(q.scale, q.scale);
+  g.translate(-q.anchor.x, -q.anchor.y);
+  fn();
+  g.restore();
+}
+
+function roundRect(g, x, y, w, h, r) {
+  const k = Math.min(r, w / 2, h / 2);
+  g.beginPath();
+  g.moveTo(x + k, y);
+  g.arcTo(x + w, y, x + w, y + h, k);
+  g.arcTo(x + w, y + h, x, y + h, k);
+  g.arcTo(x, y + h, x, y, k);
+  g.arcTo(x, y, x + w, y, k);
+  g.closePath();
+}
+
+/* Draws text centred on (x,y) using real glyph metrics rather than the baseline guess. */
+function centreText(g, txt, x, y, font, fill) {
+  g.save();
+  g.font = font;
+  g.fillStyle = fill;
+  g.textAlign = 'center';
+  g.textBaseline = 'alphabetic';
+  const m = g.measureText(txt);
+  const asc = m.actualBoundingBoxAscent || 0, desc = m.actualBoundingBoxDescent || 0;
+  g.fillText(txt, x, y + (asc - desc) / 2);
+  g.restore();
+}
+
+/* Shrinks font size until the string fits maxW. Returns the size used. */
+function fitText(g, txt, maxW, size, family, weight) {
+  let s = size;
+  for (;;) {
+    g.font = (weight || 700) + ' ' + s + 'px ' + family;
+    if (g.measureText(txt).width <= maxW || s <= 12) return s;
+    s -= 2;
+  }
+}
+
+/* Reveals a rect left-to-right (or any edge) by clipping. dir: 'l','r','t','b' */
+function wipeClip(g, x, y, w, h, p, dir) {
+  g.beginPath();
+  if (dir === 'r') g.rect(x + w * (1 - p), y, w * p, h);
+  else if (dir === 't') g.rect(x, y, w, h * p);
+  else if (dir === 'b') g.rect(x, y + h * (1 - p), w, h * p);
+  else g.rect(x, y, w * p, h);
+  g.clip();
+}
+
+/* Leader line from a graphic to a point in the footage. */
+function leader(g, x1, y1, x2, y2, p, colour, width) {
+  g.save();
+  g.strokeStyle = colour;
+  g.lineWidth = width || 3;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(x1, y1);
+  g.lineTo(x1 + (x2 - x1) * p, y1 + (y2 - y1) * p);
+  g.stroke();
+  g.restore();
+}
+
+/* Radial spark burst. angles/lens are fixed arrays so frames stay deterministic. */
+function sparks(g, cx, cy, r0, p, colour, width, angles, lens) {
+  if (p <= 0 || p >= 1) return;
+  const e = E.outCubic(p);
+  g.save();
+  g.strokeStyle = colour;
+  g.lineWidth = width;
+  g.lineCap = 'round';
+  g.globalAlpha = Math.pow(1 - p, 1.6);
+  for (let i = 0; i < angles.length; i++) {
+    const a = angles[i], L = lens[i];
+    const s = r0 + r0 * 0.26 * e * L;
+    const t = s + r0 * 0.12 * L * (1 - p);
+    g.beginPath();
+    g.moveTo(cx + Math.cos(a) * s, cy + Math.sin(a) * s);
+    g.lineTo(cx + Math.cos(a) * t, cy + Math.sin(a) * t);
+    g.stroke();
+  }
+  g.restore();
+}
+
+/* ---------- sound ----------
+   Every helper takes (A, t) where A = {ctx, dest} and t is an absolute
+   context time in seconds. Works with both AudioContext and OfflineAudioContext. */
+
+function noiseBuf(ctx, secs) {
+  const n = Math.floor(ctx.sampleRate * secs);
+  const b = ctx.createBuffer(1, n, ctx.sampleRate);
+  const d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  return b;
+}
+function env(g, t, a, peak, d) {
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + a);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+}
+
+/* Air moving. For entrances that travel. */
+function whoosh(A, t, o) {
+  o = o || {};
+  const dur = o.dur || 0.34, f0 = o.from || 300, f1 = o.to || 3400;
+  const s = A.ctx.createBufferSource(); s.buffer = noiseBuf(A.ctx, dur + 0.02);
+  const bp = A.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = o.q || 1.05;
+  bp.frequency.setValueAtTime(f0, t);
+  bp.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.85);
+  const g = A.ctx.createGain(); env(g, t, 0.07, o.gain || 0.3, dur);
+  s.connect(bp); bp.connect(g); g.connect(A.dest);
+  s.start(t); s.stop(t + dur + 0.02);
+}
+/* Weight. For things that land. */
+function impact(A, t, o) {
+  o = o || {};
+  const osc = A.ctx.createOscillator(); osc.type = 'sine';
+  osc.frequency.setValueAtTime(o.from || 190, t);
+  osc.frequency.exponentialRampToValueAtTime(o.to || 48, t + (o.dur || 0.21));
+  const g = A.ctx.createGain(); env(g, t, 0.035, o.gain || 0.55, o.dur || 0.4);
+  osc.connect(g); g.connect(A.dest);
+  osc.start(t); osc.stop(t + (o.dur || 0.4) + 0.02);
+}
+/* Precision. For a snap, a lock, a count. */
+function tick(A, t, o) {
+  o = o || {};
+  const osc = A.ctx.createOscillator(); osc.type = o.type || 'triangle';
+  osc.frequency.setValueAtTime(o.from || 2600, t);
+  osc.frequency.exponentialRampToValueAtTime(o.to || 1300, t + 0.07);
+  const g = A.ctx.createGain(); env(g, t, 0.015, o.gain || 0.14, 0.11);
+  osc.connect(g); g.connect(A.dest);
+  osc.start(t); osc.stop(t + 0.13);
+}
+/* Anticipation. For builds into a reveal. */
+function riser(A, t, o) {
+  o = o || {};
+  const dur = o.dur || 0.6;
+  const s = A.ctx.createBufferSource(); s.buffer = noiseBuf(A.ctx, dur + 0.02);
+  const hp = A.ctx.createBiquadFilter(); hp.type = 'highpass';
+  hp.frequency.setValueAtTime(400, t);
+  hp.frequency.exponentialRampToValueAtTime(6000, t + dur);
+  const g = A.ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(o.gain || 0.18, t + dur * 0.9);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.05);
+  s.connect(hp); hp.connect(g); g.connect(A.dest);
+  s.start(t); s.stop(t + dur + 0.06);
+}
+/* Section change. Use sparingly. */
+function subDrop(A, t, o) {
+  o = o || {};
+  const osc = A.ctx.createOscillator(); osc.type = 'sine';
+  osc.frequency.setValueAtTime(o.from || 90, t);
+  osc.frequency.exponentialRampToValueAtTime(o.to || 28, t + (o.dur || 0.8));
+  const g = A.ctx.createGain(); env(g, t, 0.06, o.gain || 0.4, o.dur || 0.9);
+  osc.connect(g); g.connect(A.dest);
+  osc.start(t); osc.stop(t + (o.dur || 0.9) + 0.02);
+}
+/* A soft foot contact. Schedule one per stance contact in a walk cycle —
+   the rhythm must come from the same phase the legs are drawn from. */
+function footstep(A, t, o) {
+  o = o || {};
+  const n = A.ctx.createBufferSource(); n.buffer = noiseBuf(A.ctx, 0.07);
+  const lp = A.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = o.tone || 900;
+  const ng = A.ctx.createGain(); env(ng, t, 0.005, o.gain || 0.14, 0.08);
+  n.connect(lp); lp.connect(ng); ng.connect(A.dest);
+  n.start(t); n.stop(t + 0.09);
+  const s = A.ctx.createOscillator(); s.type = 'sine';
+  s.frequency.setValueAtTime(o.low || 160, t);
+  s.frequency.exponentialRampToValueAtTime(70, t + 0.06);
+  const sg = A.ctx.createGain(); env(sg, t, 0.006, (o.gain || 0.14) * 0.9, 0.09);
+  s.connect(sg); sg.connect(A.dest);
+  s.start(t); s.stop(t + 0.11);
+}
+
+/* Shop door chime. Two partials, long-ish decay, no tremolo. */
+function bell(A, t, o) {
+  o = o || {};
+  const f = o.freq || 2350;
+  [[f, 1], [f * 1.48, 0.5], [f * 2.7, 0.18]].forEach(pr => {
+    const osc = A.ctx.createOscillator(); osc.type = 'sine';
+    osc.frequency.value = pr[0];
+    const g = A.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime((o.gain || 0.16) * pr[1], t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + (o.dur || 0.55));
+    osc.connect(g); g.connect(A.dest);
+    osc.start(t); osc.stop(t + (o.dur || 0.55) + 0.02);
+  });
+}
+
+/* Draws a line partially, for skeleton structures being built up. */
+function seg(g, x1, y1, x2, y2, p) {
+  if (p <= 0) return;
+  g.beginPath();
+  g.moveTo(x1, y1);
+  g.lineTo(x1 + (x2 - x1) * p, y1 + (y2 - y1) * p);
+  g.stroke();
+}
+
+/* Staggered clicks for type or list reveals. */
+function clicks(A, t, n, spacing, o) {
+  for (let i = 0; i < n; i++) tick(A, t + i * (spacing || 0.05), Object.assign({ gain: 0.09 }, o || {}));
+}
+
+/* ---------- diegetic ----------
+   Sound that IS the content rather than support for motion. Exempt from the
+   one-sound-per-graphic rule, but must still sit under the narration. */
+
+/* One burst of a landline bell. Indian and UK exchanges ring in pairs:
+   0.4s on, 0.2s gap, 0.4s on, then roughly 2s of silence. US is a single 2s burst. */
+function ringBurst(A, t, o) {
+  o = o || {};
+  const dur = o.dur || 0.4;
+  const trem = A.ctx.createGain(); trem.gain.value = 1;
+  const lfo = A.ctx.createOscillator(); lfo.type = 'sine';
+  lfo.frequency.value = o.trem || 22;
+  const lfoG = A.ctx.createGain(); lfoG.gain.value = 0.42;
+  lfo.connect(lfoG); lfoG.connect(trem.gain);
+  lfo.start(t); lfo.stop(t + dur + 0.03);
+
+  const partials = o.partials || [[400, 1], [450, 1], [900, 0.12]];
+  partials.forEach(pr => {
+    const osc = A.ctx.createOscillator(); osc.type = 'sine';
+    osc.frequency.value = pr[0];
+    const pg = A.ctx.createGain(); pg.gain.value = pr[1];
+    osc.connect(pg); pg.connect(trem);
+    osc.start(t); osc.stop(t + dur + 0.03);
+  });
+
+  const hp = A.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 300;
+  const g = A.ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(o.gain || 0.2, t + 0.025);
+  g.gain.setValueAtTime(o.gain || 0.2, t + dur - 0.04);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  trem.connect(hp); hp.connect(g); g.connect(A.dest);
+}
+
+/* A pair of bursts. Returns the time the pair finishes. */
+function ringPair(A, t, o) {
+  ringBurst(A, t, o);
+  ringBurst(A, t + 0.6, o);
+  return t + 1.0;
+}
+
+/* Handset lifted: mechanical transient plus the line opening. The comfort noise
+   is what reads as "someone is there" — do not try to synthesise a voice. */
+function pickup(A, t, o) {
+  o = o || {};
+  const n = A.ctx.createBufferSource(); n.buffer = noiseBuf(A.ctx, 0.05);
+  const bp = A.ctx.createBiquadFilter(); bp.type = 'bandpass';
+  bp.frequency.value = 1800; bp.Q.value = 0.8;
+  const ng = A.ctx.createGain(); env(ng, t, 0.004, o.gain || 0.3, 0.05);
+  n.connect(bp); bp.connect(ng); ng.connect(A.dest);
+  n.start(t); n.stop(t + 0.06);
+
+  const thunk = A.ctx.createOscillator(); thunk.type = 'sine';
+  thunk.frequency.setValueAtTime(130, t);
+  thunk.frequency.exponentialRampToValueAtTime(62, t + 0.07);
+  const tg = A.ctx.createGain(); env(tg, t, 0.006, 0.22, 0.1);
+  thunk.connect(tg); tg.connect(A.dest);
+  thunk.start(t); thunk.stop(t + 0.12);
+
+  const room = o.room === undefined ? 0.9 : o.room;
+  if (room > 0) {
+    const c = A.ctx.createBufferSource(); c.buffer = noiseBuf(A.ctx, room + 0.05);
+    const hp = A.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 420;
+    const lp = A.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
+    const cg = A.ctx.createGain();
+    cg.gain.setValueAtTime(0.0001, t + 0.03);
+    cg.gain.exponentialRampToValueAtTime(0.022, t + 0.09);
+    cg.gain.setValueAtTime(0.022, t + room - 0.15);
+    cg.gain.exponentialRampToValueAtTime(0.0001, t + room);
+    c.connect(hp); hp.connect(lp); lp.connect(cg); cg.connect(A.dest);
+    c.start(t + 0.03); c.stop(t + room + 0.05);
+  }
+}
+
+/* =====================================================================
+   PORTRAIT FRAMES — eight archetypes, one grammar.
+
+   Trend basis (researched Aug 2026): "photography escapes the rectangle" —
+   custom crops and ornamental frames as active design elements; the squircle
+   as 2026's corner shape; glass/translucency for depth; Director's-Cut
+   cinematic crops with grain; cutout-craft collage and visible imperfection;
+   bento modularity; analog film reference.
+
+   GRAMMAR (locked on scene 1, inherited by all eight):
+     palette  PAL below — ink, paper, one accent. Nothing else.
+     type     two faces. Fraunces (serif) carries the name in every frame.
+              Archivo (sans, 600/800, tracked) carries the role and any label.
+     entry    E.outBack(420ms, k=1.2), travelling in from the frame edge the
+              card is nearest, plus a settle wobble.
+     hold     continuous float — two sine pairs on incommensurate periods so
+              the motion never repeats, plus a sub-degree rotation. The photo
+              inside counter-drifts at 35% amplitude: that parallax is what
+              reads as depth. No drop shadows anywhere.
+     exit     accelerates out in the entry direction's continuation, rotation
+              speeding up as it goes. 280ms, alpha only in the last 120ms.
+     sound    air + soft low impact + a tick on the frame landing. One cue.
+   ===================================================================== */
+
+/* ==========================================================================
+   SHARED: the palette book and the full-bleed plate.
+   Paste verbatim above this build's config object. Nothing here knows what the
+   build draws; the build maps the nine roles onto its own colour fields.
+   ========================================================================== */
+
+/* THE PALETTES ARE BUILT, NOT PICKED. Ten named colour relationships, each
+   holding the same structure: a deep base, a deeper one under it, a lifted
+   value for the dimmed field, a face between the two, a near-neutral metal
+   ramp, a glow, one saturated accent, and white-ish ink.
+
+   Two rules run through all ten. THE METAL IS NEAR-NEUTRAL in every palette —
+   tint it and it stops reading as metal and becomes coloured plastic. THE
+   ACCENT IS THE ONLY SATURATED THING IN THE FRAME — base, dim field and face
+   are one hue at three values, so the accent has no competition. */
+const KHPAL = [
+  { id: 'novda',    name: 'Novda Green',        scheme: 'Monochromatic · one hue, value-separated',
+    bg: '#0A3A2B', bg2: '#042118', dim: '#1E7A59', tile: '#0D4632',
+    hi: '#F4F7F5', lo: '#87A196', glow: '#35E08A', accent: '#2BE07C', ink: '#FFFFFF' },
+  { id: 'ink',      name: 'Ink & Amber',        scheme: 'Complementary · blue 220° against amber 40°',
+    bg: '#0C1626', bg2: '#050B14', dim: '#2E4E7C', tile: '#12203A',
+    hi: '#F6F3EC', lo: '#949DAD', glow: '#FFB020', accent: '#FFB629', ink: '#FFFFFF' },
+  { id: 'oxblood',  name: 'Oxblood & Coral',    scheme: 'Monochromatic warm · red base, coral two values above it',
+    bg: '#1F090C', bg2: '#0E0406', dim: '#6B252E', tile: '#2B0F13',
+    hi: '#FBF3EA', lo: '#B2948C', glow: '#FF7A5E', accent: '#FF8A6E', ink: '#FFF6F2' },
+  { id: 'cobalt',   name: 'Cobalt & Citrus',    scheme: 'Split-complementary · cobalt 225° against citrus 78°',
+    bg: '#0A1A3C', bg2: '#040C20', dim: '#2A50A8', tile: '#10254F',
+    hi: '#F2F6FF', lo: '#8D9EC1', glow: '#C8FF3D', accent: '#C6FF43', ink: '#FFFFFF' },
+  { id: 'violet',   name: 'Violet & Lime',      scheme: 'Complementary · violet 275° against lime 95°',
+    bg: '#1A0E33', bg2: '#0C0520', dim: '#4B2C8C', tile: '#23133F',
+    hi: '#F7F3FF', lo: '#9E93BE', glow: '#A6FF4D', accent: '#A8FF52', ink: '#FFFFFF' },
+  { id: 'teal',     name: 'Teal & Coral',       scheme: 'Complementary · teal 185° against coral 12°',
+    bg: '#06282E', bg2: '#021418', dim: '#166B7C', tile: '#093640',
+    hi: '#EFF9FA', lo: '#89A9AE', glow: '#FF6B4A', accent: '#FF7452', ink: '#FFFFFF' },
+  { id: 'graphite', name: 'Graphite & Electric', scheme: 'Achromatic plus one · neutral base, single saturated hue',
+    bg: '#131417', bg2: '#08090B', dim: '#3E4249', tile: '#1B1D21',
+    hi: '#FAFAFB', lo: '#95989F', glow: '#3D8BFF', accent: '#4A93FF', ink: '#FFFFFF' },
+  { id: 'plum',     name: 'Plum & Gold',        scheme: 'Analogous wide · plum 320° with gold 45°, separated by value',
+    bg: '#240C22', bg2: '#12050F', dim: '#62245A', tile: '#2E0F2A',
+    hi: '#FBF2F7', lo: '#B190A7', glow: '#F5C451', accent: '#F7CB5E', ink: '#FFF4FA' },
+  { id: 'forest',   name: 'Forest & Copper',    scheme: 'Complementary · forest 145° against copper 22°',
+    bg: '#0C2418', bg2: '#05120B', dim: '#256845', tile: '#103020',
+    hi: '#F5F2EC', lo: '#9D9D8D', glow: '#E08A3C', accent: '#E89448', ink: '#F7FBF6' },
+  { id: 'midnight', name: 'Midnight & Mint',    scheme: 'Cool monochrome · value contrast rather than hue contrast',
+    bg: '#080D1C', bg2: '#03050E', dim: '#233057', tile: '#0D1428',
+    hi: '#F1F6FF', lo: '#8894B1', glow: '#57F5C4', accent: '#63F7CB', ink: '#FFFFFF' }
+];
+const KHPALBY = id => KHPAL.filter(p => p.id === id)[0] || null;
+
+/* ---------- the full-bleed plate ----------
+   In 9:16 a plate cut to the graphic reads as a sticker laid on the shot. The
+   plate becomes the composition instead: it fills the frame, and a vignette
+   carries the eye back to the middle where the graphic is.
+
+   THE VIGNETTE RUNS IN ONE AXIS, IN FLAT ROWS. Concentric rectangular or
+   rounded bands are the obvious build and both are wrong: the eye reads the
+   alpha step as a contour, so a 500px reach contours into visible nested
+   shapes no matter how many bands you spend, and rounding the corners to hide
+   it turns the full bleed back into a card. A row ramp has no shape to
+   contour — the variation is one-dimensional, so there is nothing to see but
+   light falling off toward the top and bottom of frame.
+
+   It is also the cheapest thing that can be drawn here. qtrle is row-based
+   run-length: a full-width flat row is ONE run, so the whole vignette costs
+   about what an empty frame costs. A concentric build breaks the run on every
+   band edge every scanline crosses.
+
+   `base` is the alpha over the whole frame, `vig` the EXTRA alpha at the top
+   and bottom edges. Each row band is drawn once over the base, so its own
+   alpha solves the composite: a = 1 - (1-C)/(1-base). Bands are spaced by
+   EQUAL ALPHA rather than equal distance — the falloff is steep at the edge
+   and flat in the middle, so equal-distance bands spend edges where nothing is
+   changing. w(t) = (1+cos(pi·t))/2 inverts in closed form, which is why it is
+   the curve and not a smoothstep. */
+function khFullPlate(g, W, H, col, base, vig, depth, bands){
+  const D = Math.max(1, Math.min(depth || H * 0.42, H / 2 - 1));
+  /* one band per ~4px of reach: the alpha step then sits under what the eye
+     resolves as an edge, at any reach */
+  const N = bands || Math.max(16, Math.min(160, Math.round(D / 4)));
+  g.save();
+  g.fillStyle = col;
+  if (base > 0.002){ g.globalAlpha = base; g.fillRect(0, 0, W, H); }
+  if (vig > 0.002){
+    const t = i => Math.acos(2 * Math.max(0, Math.min(1, 1 - i / N)) - 1) / Math.PI;
+    for (let i = 0; i < N; i++){
+      /* SNAPPED TO WHOLE ROWS. A fractional edge antialiases, so the row where
+         two bands meet takes partial coverage from both and composites BELOW
+         either of them — a one-pixel dark seam at every boundary, which is
+         worse than the contour the banding was avoiding. Integer, exactly
+         tiled, non-overlapping. */
+      const y0 = Math.round(D * t(i)), y1 = Math.round(D * t(i + 1));
+      if (y1 <= y0) continue;
+      const C = base + vig * (1 - (i + 0.5) / N);
+      const a = base >= 0.999 ? 1 : 1 - (1 - C) / (1 - base);
+      if (a <= 0.002) continue;
+      g.globalAlpha = Math.min(1, a);
+      g.fillRect(0, y0, W, y1 - y0);
+      g.fillRect(0, H - y1, W, y1 - y0);
+    }
+  }
+  g.restore();
+}
+
+const PAL = {
+  ink:    '#0D1114',
+  paper:  '#F4F1EA',
+  line:   '#CDC5B6',
+  accent: '#2ED3B7',
+  dim:    'rgba(13,17,20,0.55)',
+  /* the backdrop was a literal inside scrim(); it is a field now because a
+     palette has to be able to reach it, not because the value changed */
+  back:   '#0A0E11'
+};
+const SERIF = "'Fraunces', Georgia, serif";
+const SANS  = "'Archivo', system-ui, sans-serif";
+
+/* Live subject state — driven by the Subject panel in the rail. */
+const SUBJ = {
+  img: null,
+  fx: 0.50,           // focal point across the photo, 0 = left edge
+  fy: 0.38,           // 0 = top edge. Faces sit high, so this defaults high.
+  zoom: 1.00,
+  name: 'Meera Raghavan',
+  role: 'Mechanical engineer → data',
+
+  /* backdrop surface. flat is the authored 16:9 look — a matte fill with grain.
+     full is the same fill carried edge to edge with a vignette under it. */
+  bg: 'flat',              // off | flat | full
+  /* extra alpha at the very top and bottom of frame, and how far that reach
+     runs as a fraction of the frame height */
+  bgVig: 0.34, bgVigD: 0.46,
+  palette: 'custom',
+
+  vertical: false
+};
+
+/* Where the frames sit and how big they are. Every scene reads its seat and its
+   size from here instead of carrying a 1920x1080 literal, so one function in the
+   rail moves the whole set when the canvas changes shape. Sizes are multipliers
+   on the authored card body, not new dimensions — the compositions inside the
+   cards were tuned against each other and should stay in proportion. */
+let LAY = {
+  cardX: 1400, cardY: 470,       // right third, clear of a left-seated speaker
+  cardS: 1.00,                   // card body size
+  typeS: 1.00,                   // type size, on top of cardS
+  bPhotoX: 1330, bPhotoY: 480,   // bento photo tile
+  bLabelX: 1600, bLabelY: 480,   // bento label tile, beside the photo
+  bLabelW: 250, bLabelH: 360,
+  bSlideX: 150, bSlideY: 0,      // where the label slides out from — behind the photo
+  cineX: 960, cineY: 760, cineS: 1.00
+};
+/* One seat per group, so the scene definitions and setOrientation cannot drift
+   apart — an anchor written twice is an anchor that will be updated once. */
+function seat(sceneId, groupId){
+  if (sceneId === 'cinema') return { x: LAY.cineX, y: LAY.cineY };
+  if (sceneId === 'bento') return groupId === 'label'
+    ? { x: LAY.bLabelX, y: LAY.bLabelY }
+    : { x: LAY.bPhotoX, y: LAY.bPhotoY };
+  return { x: LAY.cardX, y: LAY.cardY };
+}
+
+/* ---------- deterministic scatter (draw() must be pure) ---------- */
+function lcg(seed){ let s = seed; return () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296; }
+const TORN = (() => { const r = lcg(7717), a = []; for (let i = 0; i < 120; i++) a.push(r()); return a; })();
+const GRAIN = (() => { const r = lcg(9091), a = []; for (let i = 0; i < 2600; i++) a.push({ x: r(), y: r(), a: 0.05 + r() * 0.16 }); return a; })();
+
+/* ---------- shapes ---------- */
+function pathSquircle(g, x, y, w, h, n){
+  const N = n || 4.2, cx = x + w / 2, cy = y + h / 2, a = w / 2, b = h / 2, STEPS = 168;
+  g.beginPath();
+  for (let i = 0; i <= STEPS; i++){
+    const th = i / STEPS * Math.PI * 2;
+    const ct = Math.cos(th), st = Math.sin(th);
+    const px = cx + a * Math.sign(ct) * Math.pow(Math.abs(ct), 2 / N);
+    const py = cy + b * Math.sign(st) * Math.pow(Math.abs(st), 2 / N);
+    i ? g.lineTo(px, py) : g.moveTo(px, py);
+  }
+  g.closePath();
+}
+function pathArch(g, x, y, w, h){
+  const r = w / 2;
+  g.beginPath();
+  g.moveTo(x, y + h);
+  g.lineTo(x, y + r);
+  g.arc(x + r, y + r, r, Math.PI, 0);
+  g.lineTo(x + w, y + h);
+  g.closePath();
+}
+function pathTorn(g, x, y, w, h){
+  const step = 16, jag = 9;
+  g.beginPath();
+  g.moveTo(x, y);
+  let k = 0;
+  for (let px = x; px < x + w; px += step) g.lineTo(px, y + TORN[k++ % 120] * jag);
+  g.lineTo(x + w, y);
+  for (let py = y; py < y + h; py += step) g.lineTo(x + w - TORN[k++ % 120] * jag, py);
+  g.lineTo(x + w, y + h);
+  for (let px = x + w; px > x; px -= step) g.lineTo(px, y + h - TORN[k++ % 120] * jag);
+  g.lineTo(x, y + h);
+  for (let py = y + h; py > y; py -= step) g.lineTo(x + TORN[k++ % 120] * jag, py);
+  g.closePath();
+}
+
+/* ---------- the photo ---------- */
+function placeholder(g, x, y, w, h){
+  const gr = g.createLinearGradient(x, y, x, y + h);
+  gr.addColorStop(0, '#39424A'); gr.addColorStop(1, '#1C2226');
+  g.fillStyle = gr; g.fillRect(x, y, w, h);
+  const cx = x + w / 2, hr = Math.min(w, h) * 0.16, hy = y + h * 0.34;
+  g.fillStyle = 'rgba(255,255,255,0.15)';
+  g.beginPath(); g.arc(cx, hy, hr, 0, 7); g.fill();
+  g.beginPath();
+  g.moveTo(cx - hr * 2.3, y + h);
+  g.quadraticCurveTo(cx, hy + hr * 0.55, cx + hr * 2.3, y + h);
+  g.closePath(); g.fill();
+  g.save();
+  g.font = '700 17px ' + SANS; g.textAlign = 'center';
+  g.fillStyle = 'rgba(255,255,255,0.42)';
+  g.fillText('LOAD A PHOTO', cx, y + h - 26);
+  g.restore();
+}
+/* Cover-fit: the photo always fills the frame's box, cropped, positioned by
+   the focal sliders. This is what makes "composition relative to the frame"
+   true — the arch and the letterbox get different crops of the same file. */
+function coverDraw(g, x, y, w, h, extraZoom, px, py){
+  const im = SUBJ.img;
+  if (!im || !im.complete || !im.naturalWidth){ placeholder(g, x, y, w, h); return; }
+  const z = (SUBJ.zoom || 1) * (extraZoom || 1);
+  const ar = im.naturalWidth / im.naturalHeight;
+  let dw = w * z, dh = dw / ar;
+  if (dh < h * z){ dh = h * z; dw = dh * ar; }
+  g.drawImage(im, x + (w - dw) * SUBJ.fx + (px || 0), y + (h - dh) * SUBJ.fy + (py || 0), dw, dh);
+}
+
+/* ---------- motion grammar ---------- */
+let SHADOW = 1;  /* cast-shadow amount, Depth slider */
+let SCRIM  = 0.72;  /* full-frame matte backdrop, Backdrop slider. 0 = off */
+
+/* ---------- standing off the footage ----------
+   Two problems, two devices.
+
+   A frame has to read on a bright wall AND on a dark jacket, and a single
+   light border fails on the first while a single dark one fails on the second.
+   edge() draws three: an outer ink keyline that holds against light footage, a
+   paper border that holds against dark, and an inner hairline that stops the
+   photo bleeding into the border. That sandwich is why picture frames have a
+   rebate — same problem, same answer.
+
+   cast() puts a real contact shadow under the card. Note the house rule here is
+   no drop shadows, because a soft halo at 20% is the single clearest amateur
+   tell in motion graphics. Overridden on request, but implemented as contact
+   rather than glow: offset down, tight-ish blur, and dark enough to be a
+   decision. If it ever looks like a sticker, that is the Depth slider at fault
+   and the fix is less, not more. Alpha is preserved in the export, so the
+   shadow arrives in the NLE as real semi-transparent pixels. */
+function cast(g, pathFn, o){
+  if (SHADOW <= 0.001) return;
+  o = o || {};
+  g.save();
+  g.shadowColor = o.colour || 'rgba(4,7,9,0.62)';
+  g.shadowBlur = (o.blur || 44) * SHADOW;
+  g.shadowOffsetX = (o.dx || 0) * SHADOW;
+  g.shadowOffsetY = (o.dy || 18) * SHADOW;
+  g.fillStyle = o.fill || '#000';
+  pathFn();
+  g.fill();
+  g.restore();
+}
+function edge(g, pathFn, o){
+  o = o || {};
+  g.save();
+  g.lineJoin = 'round';
+  /* outer ink keyline — carries the shape against light footage */
+  g.strokeStyle = o.outer || 'rgba(8,11,13,0.78)';
+  g.lineWidth = (o.w || 5) + 5;
+  pathFn(); g.stroke();
+  /* main border — carries it against dark footage */
+  g.strokeStyle = o.main || PAL.paper;
+  g.lineWidth = o.w || 5;
+  pathFn(); g.stroke();
+  /* inner hairline — stops the photo bleeding into the border */
+  if (o.inner !== false){
+    g.strokeStyle = o.inner || 'rgba(8,11,13,0.30)';
+    g.lineWidth = 1.5;
+    pathFn(); g.stroke();
+  }
+  g.restore();
+}
+
+/* Matte backdrop across the whole frame. In flat mode, deliberately no gradient
+   and no vignette — a sheen on a full-bleed scrim is the glossiest thing you can
+   put on screen. The grain is there to stop an absolutely flat fill banding on
+   compression, and to read as paper rather than as a UI panel. */
+const SCRIM_GRAIN = (() => { const r = lcg(4231), a = []; for (let i = 0; i < 2400; i++) a.push({ x: r(), y: r(), a: 0.03 + r() * 0.05 }); return a; })();
+function scrim(g, t, dur){
+  if (SUBJ.bg === 'off' || SCRIM <= 0.001) return;
+  const ramp = E.outCubic(win(t, 0, 380)) * (1 - E.inCubic(win(t, dur - 300, dur)));
+  const a = SCRIM * ramp;
+  if (a <= 0.002) return;
+  /* The flat scrim already covers the whole frame, so full bleed REPLACES it
+     rather than stacking on it — two full-frame coats would matte the footage
+     twice and the Backdrop slider would stop meaning what it says. What full
+     bleed adds is the falloff the flat version deliberately never had, which is
+     defensible here only because it runs in flat rows: the objection above was
+     to a sheen, and a one-axis ramp has no shape to catch a highlight on.
+     The grain goes with the flat fill: it existed to break a dead-flat field,
+     the row ramp already does that, and a 2.4px dot is precisely the one-row
+     alpha step the plate is built to avoid. */
+  if (SUBJ.bg === 'full'){
+    khFullPlate(g, PROJECT.w, PROJECT.h, PAL.back, a,
+                SUBJ.bgVig * ramp, PROJECT.h * SUBJ.bgVigD);
+    return;
+  }
+  g.save();
+  g.globalAlpha = a;
+  g.fillStyle = PAL.back;
+  g.fillRect(0, 0, PROJECT.w, PROJECT.h);
+  const ph = Math.floor(t / 66) % 5;
+  for (let i = 0; i < SCRIM_GRAIN.length; i++){
+    const q = SCRIM_GRAIN[(i + ph * 617) % SCRIM_GRAIN.length];
+    g.globalAlpha = a * q.a;
+    g.fillStyle = i % 2 ? '#FFFFFF' : '#000000';
+    g.fillRect(q.x * PROJECT.w, q.y * PROJECT.h, 2.4, 2.4);
+  }
+  g.restore();
+}
+
+let DRIFT = 1;   /* float amount, driven by the Motion slider */
+let MA = 1;   /* master alpha for the current card — layers multiply by it */
+const TAU = Math.PI * 2;
+function drift(t, seed){
+  /* Periods are written in milliseconds, which is the whole point of this
+     version. The first two attempts divided t by a constant and treated that
+     constant as the period — it is not, the period is 2*PI times it, so every
+     component was running six times slower than intended and a card travelled
+     about 6px across a four-second hold. Technically moving, visibly static.
+
+     Now the largest component completes roughly one full cycle inside a normal
+     scene, so the card actually reaches the ends of its path. The two smaller
+     ones sit on incommensurate periods so it never closes into a visible loop.
+     Still a pure function of t — the exporter renders frames out of order. */
+  const s2 = seed * 1.7, D = DRIFT;
+  return {
+    x: (Math.sin(TAU * t / 4200 + s2) * 15.0 + Math.sin(TAU * t / 2600 + s2 * 2.1) * 7.0 + Math.sin(TAU * t / 6100 + s2 * 0.6) * 4.0) * D,
+    y: (Math.cos(TAU * t / 3400 + s2) * 12.0 + Math.sin(TAU * t / 5200 + s2 * 1.4) * 6.0 + Math.cos(TAU * t / 2300 + s2 * 1.9) * 3.5) * D,
+    r: (Math.sin(TAU * t / 5600 + s2) * 0.52 + Math.sin(TAU * t / 3700 + s2 * 0.6) * 0.26) * D * Math.PI / 180,
+    /* breath — a slow scale pulse. A card that only translates reads as a
+       sliding sticker; one that also breathes reads as suspended. */
+    s: 1 + Math.sin(TAU * t / 4800 + s2 * 1.1) * 0.008 * D
+  };
+}
+/* Entry and exit lengths scale with the scene, so a 1s frame is not a 5s frame
+   with 4s cut out of the middle. Clamped at both ends: below ~180ms an entry
+   stops reading as a move and becomes a cut, and above 420ms it drags. */
+function phases(dur){
+  return {
+    IN:  Math.max(180, Math.min(420, dur * 0.34)),
+    OUT: Math.max(140, Math.min(280, dur * 0.22))
+  };
+}
+
+/* Entry, float, exit — identical physics in all eight scenes. Draws the body
+   centred on the origin; cx/cy is where that origin lands in frame. */
+/* sz is the frame-driven size multiplier. It multiplies the settle scale rather
+   than the body's own numbers, so a card grows around its own centre and the
+   entry travel and drift stay measured in frame pixels. */
+function card(g, t, dur, cx, cy, seed, dir, body, sz){
+  const ph = phases(dur);
+  const inP  = E.outBack(win(t, 0, ph.IN), 1.2);
+  const outP = E.inCubic(win(t, dur - ph.OUT, dur));
+  const d = drift(t, seed);
+  const alpha = win(t, 0, ph.IN * 0.36) * (1 - win(t, dur - ph.OUT * 0.43, dur));
+  if (alpha <= 0.001) return;
+  const s = (0.88 + 0.12 * inP) * (1 + E.settle(t, ph.IN + 20, 0.014, 320)) * d.s * (sz === undefined ? 1 : sz);
+  g.save();
+  MA = alpha;
+  g.globalAlpha = alpha;
+  g.translate(
+    cx + d.x + dir.x * (1 - inP) * 110 + dir.x * outP * 300,
+    cy + d.y + dir.y * (1 - inP) * 110 + dir.y * outP * 300
+  );
+  g.rotate(d.r * (1 + outP * 3.4) + (dir.rot || 0));
+  g.scale(s, s);
+  /* bt is build time: t rescaled so reveals authored against a 420ms entry
+     compress into a shorter one. Continuous motion (grain, weave, specular
+     sweep) reads raw t and keeps its real-world rate. */
+  body(g, { t: t, bt: t * (420 / ph.IN), inP: inP, outP: outP, px: -d.x * 0.35, py: -d.y * 0.35 });
+  g.restore();
+  MA = 1;
+}
+/* ---------- sound ----------
+   Boom on the entry, whoosh on the exit. Nothing else — no ticks.
+
+   That split is the right way round for this graphic. The entry ENDS in a
+   landing, so it wants weight at the moment the card stops: a boom. The exit
+   BEGINS with an acceleration away, so it wants air that recedes: a whoosh.
+   Sounding them the other way round is the usual mistake.
+
+   boom() is three layers because a single sine drop has no attack — you feel it
+   and never hear it start. Sub carries the weight, a short triangle gives the
+   knock the ear locks onto, and a lowpassed noise decay is the room the boom
+   happened in. Remove the room layer and it sounds synthesised, which it is.
+
+   swoosh() runs in depart mode here: the bandpass starts high and falls while
+   the gain decays, which is an object receding. A rising sweep on an exit reads
+   as something arriving that never turns up.
+
+   Note: the house rule in this pipeline is never to sound an exit, on the
+   grounds that it pulls the eye back to something already leaving. Overridden
+   on request. If a frame exits under narration rather than in a gap, drop the
+   Exit whoosh to 0% — that is the setting to reach for first.
+
+   Entry peaks near -11 dBFS, exit near -20. The Sound panel scales both and the
+   values bake into the export, so set them against your real voiceover. */
+const MIX = { entry: 1.00, exit: 1.00 };
+
+function boom(A, t, o){
+  o = o || {};
+  const G = (o.gain === undefined ? 1 : o.gain) * MIX.entry;
+  if (G <= 0.001) return;
+  const dur = o.dur || 1.15;
+  /* sub — the weight */
+  const sub = A.ctx.createOscillator(); sub.type = 'sine';
+  sub.frequency.setValueAtTime(o.from || 104, t);
+  sub.frequency.exponentialRampToValueAtTime(o.to || 28, t + dur * 0.5);
+  const gs = A.ctx.createGain(); env(gs, t, 0.013, 0.215 * G, dur);
+  sub.connect(gs); gs.connect(A.dest);
+  sub.start(t); sub.stop(t + dur + 0.05);
+  /* knock — the attack the ear locks onto */
+  if (o.knock !== false){
+    const bd = A.ctx.createOscillator(); bd.type = 'triangle';
+    bd.frequency.setValueAtTime(o.knock || 176, t);
+    bd.frequency.exponentialRampToValueAtTime(58, t + 0.18);
+    const gb = A.ctx.createGain(); env(gb, t, 0.005, 0.092 * G, 0.28);
+    bd.connect(gb); gb.connect(A.dest);
+    bd.start(t); bd.stop(t + 0.34);
+  }
+  /* room — lowpassed noise decay. Without this it reads as a synth patch. */
+  if (o.room !== false){
+    const n = A.ctx.createBufferSource(); n.buffer = noiseBuf(A.ctx, dur);
+    const lp = A.ctx.createBiquadFilter(); lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(o.roomTop || 270, t);
+    lp.frequency.exponentialRampToValueAtTime(80, t + dur);
+    const gn = A.ctx.createGain(); env(gn, t, 0.020, (o.roomGain || 0.058) * G, dur * 0.92);
+    n.connect(lp); lp.connect(gn); gn.connect(A.dest);
+    n.start(t); n.stop(t + dur);
+  }
+}
+
+function swoosh(A, t, o){
+  o = o || {};
+  const dur = o.dur || 0.40, G = (o.gain === undefined ? 1 : o.gain) * MIX.exit;
+  if (G <= 0.001) return;
+  /* air — bandpass falling away, gain decaying from an immediate attack */
+  const s = A.ctx.createBufferSource(); s.buffer = noiseBuf(A.ctx, dur + 0.06);
+  const bp = A.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = o.q || 0.85;
+  bp.frequency.setValueAtTime(o.from || 2600, t);
+  bp.frequency.exponentialRampToValueAtTime(o.to || 420, t + dur);
+  const g1 = A.ctx.createGain(); env(g1, t, 0.05, 0.190 * G, dur);
+  s.connect(bp); bp.connect(g1); g1.connect(A.dest);
+  s.start(t); s.stop(t + dur + 0.06);
+  /* body — lowpassed noise so the air has mass and does not live only in the
+     1-3 kHz band where the consonants are */
+  const s2 = A.ctx.createBufferSource(); s2.buffer = noiseBuf(A.ctx, dur + 0.06);
+  const lp = A.ctx.createBiquadFilter(); lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(o.bodyFrom || 1200, t);
+  lp.frequency.exponentialRampToValueAtTime(320, t + dur);
+  const g2 = A.ctx.createGain(); env(g2, t, 0.06, 0.105 * G, dur);
+  s2.connect(lp); lp.connect(g2); g2.connect(A.dest);
+  s2.start(t); s2.stop(t + dur + 0.06);
+}
+
+/* Entry boom lands on the frame the card settles (420ms), pulled 30ms early
+   because the ear locks to the attack and an attack that arrives with the
+   picture reads as late. Exit whoosh starts on the frame the card begins
+   leaving (dur-280ms), same 40ms lead. `dur` comes from the scene, so retiming
+   in the rail keeps both cues attached to the motion. */
+function sig(A, t0, dur, o){
+  o = o || {};
+  const ph = phases(dur);
+  /* boom 30ms before the card settles; the ear locks to the attack, so an
+     attack that arrives with the picture reads as late */
+  boom(A, t0 + (ph.IN - 30 + (o.lag || 0)) / 1000, o.entry || {});
+  const x = o.exitAir || {};
+  const air = Math.min(x.dur || 0.40, ph.OUT / 1000 + 0.14);
+  swoosh(A, t0 + (dur - ph.OUT) / 1000 - 0.04, {
+    dur: air,
+    gain: x.gain === undefined ? 1 : x.gain,
+    from: x.from || 2600,
+    to: x.to || 420,
+    bodyFrom: x.bodyFrom || 1200
+  });
+}
+
+/* Name block. Serif name, tracked sans role, one hairline. Same everywhere. */
+function nameBlock(g, x, y, p, align, colour, ruleColour){
+  const rev = E.outCubic(win(p.bt, 220, 620));
+  if (rev <= 0.01) return;
+  const T = LAY.typeS;
+  g.save();
+  g.globalAlpha = MA * (rev);
+  g.textAlign = align || 'left';
+  g.fillStyle = colour || PAL.ink;
+  g.font = '600 ' + (40 * T) + 'px ' + SERIF;
+  g.fillText(SUBJ.name, x, y + (1 - rev) * 10);
+  g.font = '700 ' + (17 * T) + 'px ' + SANS;
+  g.letterSpacing = (2.4 * T) + 'px';
+  g.fillStyle = colour || PAL.ink;
+  g.globalAlpha = MA * (rev * 0.62);
+  g.fillText(SUBJ.role.toUpperCase(), x, y + 30 * T + (1 - rev) * 10);
+  g.letterSpacing = '0px';
+  g.restore();
+  const rw = E.outQuint(win(p.bt, 300, 760));
+  if (rw > 0.01){
+    g.save();
+    g.strokeStyle = ruleColour || PAL.accent;
+    g.lineWidth = 3; g.lineCap = 'round';
+    g.beginPath();
+    const sx = align === 'right' ? x : x;
+    g.moveTo(sx, y - 44);
+    g.lineTo(sx + (align === 'right' ? -1 : 1) * 78 * rw, y - 44);
+    g.stroke();
+    g.restore();
+  }
+}
+
+const PROJECT = {
+  w: 1920, h: 1080, fps: 60,
+  scenes: [
+
+  /* ------------------------------------------------------------ 1 */
+  {
+    id: 'squircle', label: 'Squircle', form: 'portrait card',
+    start: 0, dur: 3000,
+    note: 'JOB: put a face to a name the narration just used, without stealing the sentence. ' +
+          'FORM: portrait card — a squircle, the 2026 corner shape: a superellipse (n=4.2), not a rounded rect. ' +
+          'PLACE: right third, clear of a left-seated speaker; drag the group if your still disagrees. ' +
+          'MOTION: enters from the right edge with a 420ms outBack; the offset accent ring lands 80ms behind the photo so the frame reads as assembling. ' +
+          'HOLD: continuous float, photo counter-drifting at 35% for parallax. Never repeats. ' +
+          'EXIT: continues right and accelerates, rotation speeding up. ' +
+          'SOUND: air, soft low impact, tick on the ring. ' +
+          'GROUPS: one — the photo, its ring and the name are a single compositional unit. ' +
+          'CUT: dropped a second concentric ring; one is structure, two is decoration.',
+    groups: [{ id: 'card', label: 'Portrait card', anchor: seat('squircle', 'card') }],
+    draw(g, t, P, G){
+      scrim(g, t, this.dur);
+      const A = seat(this.id, 'card');
+      useGroup(g, G, 'card', () => {
+        card(g, t, this.dur, A.x, A.y, 1, { x: 1, y: 0 }, (g, p) => {
+          const W = 540, H = 540, x = -W / 2, y = -H / 2;
+          const P0 = () => pathSquircle(g, x, y, W, H, 4.2);
+          cast(g, P0);
+          const ring = E.outQuint(win(p.bt, 80, 560));
+          if (ring > 0.01){
+            g.save();
+            g.globalAlpha = MA * (0.9 * ring);
+            g.strokeStyle = PAL.accent; g.lineWidth = 4;
+            pathSquircle(g, x - 18 * ring, y - 18 * ring, W + 36 * ring, H + 36 * ring, 4.2);
+            g.stroke();
+            g.restore();
+          }
+          g.save();
+          pathSquircle(g, x, y, W, H, 4.2);
+          g.clip();
+          coverDraw(g, x, y, W, H, 1.06, p.px, p.py);
+          g.restore();
+          edge(g, P0);
+          nameBlock(g, x + 4, y + H + 74, p, 'left', PAL.paper);
+        }, LAY.cardS);
+      });
+    },
+    sfx(A, t0){ sig(A, t0, this.dur); }
+  },
+
+  /* ------------------------------------------------------------ 2 */
+  {
+    id: 'arch', label: 'Arch', form: 'portrait card',
+    start: 3400, dur: 3000,
+    note: 'JOB: same as scene 1, editorial register. FORM: arch crop — the cathedral shape print has used for portraits for a century, and the clearest example of "photography escaping the rectangle". ' +
+          'PLACE: right third, tall. Needs headroom above the speaker\'s eyeline, so it sits higher than the squircle. ' +
+          'MOTION: rises from below with the arch drawing itself top-down as it comes. ' +
+          'HOLD: float plus parallax, identical rates to scene 1. EXIT: drops down and away. ' +
+          'SOUND: project signature. CUT: dropped the plinth rule under the arch — the name rule already does that job.',
+    groups: [{ id: 'card', label: 'Arch portrait', anchor: seat('arch', 'card') }],
+    draw(g, t, P, G){
+      scrim(g, t, this.dur);
+      const A = seat(this.id, 'card');
+      useGroup(g, G, 'card', () => {
+        card(g, t, this.dur, A.x, A.y, 2, { x: 0, y: 1 }, (g, p) => {
+          const W = 480, H = 660, x = -W / 2, y = -H / 2;
+          const P0 = () => pathArch(g, x, y, W, H);
+          cast(g, P0);
+          g.save(); P0(); g.fillStyle = '#12181C'; g.fill(); g.restore();
+          const rev = E.outQuint(win(p.bt, 60, 600));
+          g.save();
+          pathArch(g, x, y, W, H);
+          g.clip();
+          g.save();
+          g.beginPath(); g.rect(x, y, W, H * rev); g.clip();
+          coverDraw(g, x, y, W, H, 1.04, p.px, p.py);
+          g.restore();
+          g.restore();
+          g.save();
+          g.globalAlpha = MA * (rev);
+          edge(g, P0);
+          g.restore();
+          const k = E.outCubic(win(p.bt, 300, 700));
+          if (k > 0.01){
+            g.save();
+            g.globalAlpha = MA * (k * 0.9);
+            g.strokeStyle = PAL.accent; g.lineWidth = 3;
+            pathArch(g, x - 14, y - 14, W + 28, H + 20);
+            g.setLineDash([W * 2, 10000]);
+            g.lineDashOffset = -(W * 2) * k;
+            g.stroke();
+            g.setLineDash([]);
+            g.restore();
+          }
+          nameBlock(g, x + 2, y + H + 78, p, 'left', PAL.paper);
+        }, LAY.cardS);
+      });
+    },
+    sfx(A, t0){ sig(A, t0, this.dur); }
+  },
+
+  /* ------------------------------------------------------------ 3 */
+  {
+    id: 'glass', label: 'Glass slab', form: 'portrait card',
+    start: 6800, dur: 3000,
+    note: 'JOB: as scene 1, tech register. FORM: glass slab — translucency and blur signalling layers, the 2026 depth device that replaces the drop shadow. ' +
+          'PLACE: right third. The name sits INSIDE the frame on a frosted strip, so the whole graphic is one rectangle of screen. ' +
+          'MOTION: enters from the right; the frosted strip wipes up across the photo 120ms later. ' +
+          'HOLD: float, parallax, plus a slow specular sweep that never returns to the same position within the scene. ' +
+          'EXIT: right and out. SOUND: project signature. ' +
+          'CUT: dropped a second highlight streak on the lower bevel.',
+    groups: [{ id: 'card', label: 'Glass slab', anchor: seat('glass', 'card') }],
+    draw(g, t, P, G){
+      scrim(g, t, this.dur);
+      const A = seat(this.id, 'card');
+      useGroup(g, G, 'card', () => {
+        card(g, t, this.dur, A.x, A.y, 3, { x: 1, y: 0 }, (g, p) => {
+          const W = 520, H = 660, x = -W / 2, y = -H / 2, R = 26;
+          const P0 = () => roundRect(g, x, y, W, H, R);
+          cast(g, P0);
+          g.save();
+          roundRect(g, x, y, W, H, R);
+          g.clip();
+          coverDraw(g, x, y, W, H, 1.05, p.px, p.py);
+          /* frosted strip */
+          const st = E.outQuint(win(p.bt, 180, 720)), SH = 150;
+          if (st > 0.01){
+            const sy = y + H - SH * st;
+            g.save();
+            g.beginPath(); g.rect(x, sy, W, SH * st); g.clip();
+            g.filter = 'blur(18px)';
+            coverDraw(g, x, y, W, H, 1.05, p.px, p.py);
+            g.filter = 'none';
+            g.fillStyle = 'rgba(13,17,20,0.42)';
+            g.fillRect(x, sy, W, SH);
+            g.strokeStyle = 'rgba(244,241,234,0.30)'; g.lineWidth = 1.5;
+            g.beginPath(); g.moveTo(x, sy + 0.75); g.lineTo(x + W, sy + 0.75); g.stroke();
+            g.restore();
+            g.save();
+            g.globalAlpha = MA * (st);
+            g.fillStyle = PAL.paper;
+            g.font = '600 ' + (38 * LAY.typeS) + 'px ' + SERIF;
+            g.fillText(SUBJ.name, x + 30, sy + 60);
+            g.font = '700 ' + (16 * LAY.typeS) + 'px ' + SANS; g.letterSpacing = (2.4 * LAY.typeS) + 'px';
+            g.globalAlpha = MA * (st * 0.66);
+            g.fillText(SUBJ.role.toUpperCase(), x + 30, sy + 94);
+            g.letterSpacing = '0px';
+            g.restore();
+          }
+          /* specular sweep — incommensurate with the float, so it never re-aligns */
+          const sw = ((p.t / 5400) % 1);
+          const gr = g.createLinearGradient(x + W * (sw * 1.9 - 0.45) - 120, y, x + W * (sw * 1.9 - 0.45) + 120, y + H);
+          gr.addColorStop(0, 'rgba(255,255,255,0)');
+          gr.addColorStop(0.5, 'rgba(255,255,255,0.11)');
+          gr.addColorStop(1, 'rgba(255,255,255,0)');
+          g.fillStyle = gr; g.fillRect(x, y, W, H);
+          g.restore();
+          edge(g, P0, { w: 4, main: 'rgba(244,241,234,0.88)' });
+          const tab = E.outBack(win(p.bt, 260, 700), 1.4);
+          if (tab > 0.01){
+            g.save();
+            g.globalAlpha = MA * (tab);
+            g.fillStyle = PAL.accent;
+            roundRect(g, x + 30, y + 26, 78 * tab, 8, 4);
+            g.fill();
+            g.restore();
+          }
+        }, LAY.cardS);
+      });
+    },
+    sfx(A, t0){ sig(A, t0, this.dur); }
+  },
+
+  /* ------------------------------------------------------------ 4 */
+  {
+    id: 'filmstrip', label: 'Film cell', form: 'portrait card',
+    start: 10200, dur: 3000,
+    note: 'JOB: as scene 1, with an archival implication — use this when the person is being cited rather than introduced. ' +
+          'FORM: film cell, 4:5, sprocket bands top and bottom. Analog reference is doing real work here: it says "this is a record of somebody", not "this is a UI card". ' +
+          'PLACE: right third. MOTION: the strip slides up as if advancing one frame, then locks. ' +
+          'HOLD: float plus a 3px vertical gate weave — the tiny instability real film has in the gate. ' +
+          'EXIT: advances up and out, as though the next frame is coming. SOUND: project signature. ' +
+          'CUT: dropped the edge-printed film stock lettering; at 1080p it read as noise.',
+    groups: [{ id: 'card', label: 'Film cell', anchor: seat('filmstrip', 'card') }],
+    draw(g, t, P, G){
+      scrim(g, t, this.dur);
+      const A = seat(this.id, 'card');
+      useGroup(g, G, 'card', () => {
+        card(g, t, this.dur, A.x, A.y, 4, { x: 0, y: -1 }, (g, p) => {
+          const W = 460, IH = 575, BH = 46, H = IH + BH * 2, x = -W / 2, y = -H / 2;
+          const weave = Math.sin(p.t / 137) * 1.4 + Math.sin(p.t / 61) * 0.6;
+          const P0 = () => { g.beginPath(); g.rect(x, y + weave, W, H); };
+          cast(g, P0);
+          g.save();
+          g.translate(0, weave);
+          g.fillStyle = PAL.ink;
+          g.fillRect(x, y, W, H);
+          g.save();
+          g.beginPath(); g.rect(x, y + BH, W, IH); g.clip();
+          coverDraw(g, x, y + BH, W, IH, 1.03, p.px, p.py);
+          g.restore();
+          g.fillStyle = PAL.paper;
+          for (let i = 0; i < 6; i++){
+            const sx = x + 22 + i * ((W - 44) / 6) + 4;
+            roundRect(g, sx, y + 13, 42, 22, 5); g.fill();
+            roundRect(g, sx, y + H - 35, 42, 22, 5); g.fill();
+          }
+          const cnt = E.outCubic(win(p.bt, 260, 620));
+          if (cnt > 0.01){
+            g.save();
+            g.globalAlpha = MA * (cnt);
+            g.fillStyle = PAL.accent;
+            g.font = '800 ' + (15 * LAY.typeS) + 'px ' + SANS; g.letterSpacing = (2 * LAY.typeS) + 'px';
+            g.fillText('FRAME 01', x + W - 118, y + H - 18);
+            g.letterSpacing = '0px';
+            g.restore();
+          }
+          g.restore();
+          edge(g, P0, { w: 4, main: 'rgba(244,241,234,0.72)', inner: false });
+          nameBlock(g, x + 2, y + H + 76, p, 'left', PAL.paper);
+        }, LAY.cardS);
+      });
+    },
+    sfx(A, t0){ sig(A, t0, this.dur); }
+  },
+
+  /* ------------------------------------------------------------ 5 */
+  {
+    id: 'instant', label: 'Instant print', form: 'portrait card',
+    start: 13600, dur: 3000,
+    note: 'JOB: as scene 1, warm register — a person you know rather than a source you cite. ' +
+          'FORM: instant print. Deliberate imperfection: sits 3.2 degrees off square, and the chin carries a handwritten-weight caption. This is the craft/authenticity trend, and it only works if it is NOT perfectly aligned. ' +
+          'PLACE: right third. MOTION: drops in from above with a heavier settle than the other frames — it has physical weight. ' +
+          'HOLD: float and parallax, around the tilted axis so the tilt reads as rest rather than error. ' +
+          'EXIT: down and out. SOUND: project signature. ' +
+          'CUT: dropped the paper texture overlay; it cost export time and read as dirt at 1080p.',
+    groups: [{ id: 'card', label: 'Instant print', anchor: seat('instant', 'card') }],
+    draw(g, t, P, G){
+      scrim(g, t, this.dur);
+      const A = seat(this.id, 'card');
+      useGroup(g, G, 'card', () => {
+        card(g, t, this.dur, A.x, A.y, 5, { x: 0, y: -1, rot: -3.2 * Math.PI / 180 }, (g, p) => {
+          const PW = 500, IW = 440, IH = 440, PAD = 30, CHIN = 118;
+          const H = IH + PAD + CHIN, x = -PW / 2, y = -H / 2;
+          const P0 = () => { g.beginPath(); g.rect(x, y, PW, H); };
+          cast(g, P0, { dy: 20, blur: 48 });
+          g.fillStyle = PAL.paper;
+          g.fillRect(x, y, PW, H);
+          g.save();
+          g.beginPath(); g.rect(x + PAD, y + PAD, IW, IH); g.clip();
+          coverDraw(g, x + PAD, y + PAD, IW, IH, 1.02, p.px, p.py);
+          g.restore();
+          edge(g, () => { g.beginPath(); g.rect(x + PAD, y + PAD, IW, IH); },
+               { w: 3, main: 'rgba(13,17,20,0.22)', outer: 'rgba(13,17,20,0.10)', inner: false });
+          edge(g, P0, { w: 3, main: 'rgba(255,255,255,0.9)', outer: 'rgba(8,11,13,0.45)', inner: false });
+          const wr = E.outCubic(win(p.bt, 300, 780));
+          if (wr > 0.01){
+            g.save();
+            g.globalAlpha = MA * (wr);
+            g.fillStyle = PAL.ink;
+            g.font = '600 ' + (34 * LAY.typeS) + 'px ' + SERIF;
+            g.fillText(SUBJ.name, x + PAD + 2, y + IH + PAD + 56);
+            g.font = '700 ' + (14 * LAY.typeS) + 'px ' + SANS; g.letterSpacing = (2.2 * LAY.typeS) + 'px';
+            g.globalAlpha = MA * (wr * 0.6);
+            g.fillText(SUBJ.role.toUpperCase(), x + PAD + 2, y + IH + PAD + 86);
+            g.letterSpacing = '0px';
+            g.restore();
+          }
+        }, LAY.cardS);
+      });
+    },
+    sfx(A, t0){ sig(A, t0, this.dur, { lag: 10,
+      entry: { from: 126, to: 42, dur: 0.68, knock: 210, roomTop: 340, roomGain: 0.044 },
+      exitAir: { dur: 0.30, gain: 0.95, from: 2000, to: 500, bodyFrom: 900 } }); }
+  },
+
+  /* ------------------------------------------------------------ 6 */
+  {
+    id: 'bento', label: 'Bento pair', form: 'portrait card',
+    start: 17000, dur: 3000,
+    note: 'JOB: as scene 1, but where the role matters as much as the face — the label gets its own compartment instead of hanging under the photo. ' +
+          'FORM: bento. Modular compartments, squircle corners shared with scene 1 so the two read as one system. ' +
+          'PLACE: right third, landscape. Two groups, because the label tile is an independent compositional question — you may want it under the photo on a tighter frame. ' +
+          'MOTION: photo tile lands first, label tile slides out from behind it 90ms later. That order is the meaning: face, then who they are. ' +
+          'HOLD: both tiles float on the same phase so the pair stays rigid; only the photo parallaxes. ' +
+          'EXIT: label retracts behind the photo, photo leaves right. Reverse of the entry, staggered 70ms. ' +
+          'SOUND: project signature plus a second tick on the label. CUT: dropped an index numeral in the label tile.',
+    groups: [
+      { id: 'photo', label: 'Photo tile', anchor: seat('bento', 'photo') },
+      { id: 'label', label: 'Label tile', anchor: seat('bento', 'label') }
+    ],
+    draw(g, t, P, G){
+      const dur = this.dur;
+      scrim(g, t, dur);
+      const A = seat(this.id, 'photo'), B = seat(this.id, 'label');
+      useGroup(g, G, 'label', () => {
+        card(g, t, dur, B.x, B.y, 6, { x: 1, y: 0 }, (g, p) => {
+          const slide = E.outBack(win(p.bt, 90, 520), 1.1);
+          if (slide <= 0.01) return;
+          const W = LAY.bLabelW, H = LAY.bLabelH;
+          const x = -W / 2 - (1 - slide) * LAY.bSlideX, y = -H / 2 - (1 - slide) * LAY.bSlideY;
+          const PL = () => pathSquircle(g, x, y, W, H, 4.2);
+          g.save();
+          g.globalAlpha = MA * (slide);
+          cast(g, PL, { blur: 36, dy: 14 });
+          g.fillStyle = PAL.ink;
+          PL(); g.fill();
+          edge(g, PL, { w: 3.5, main: 'rgba(244,241,234,0.70)', inner: false });
+          g.fillStyle = PAL.accent;
+          roundRect(g, x + 26, y + 30, 54, 7, 4); g.fill();
+          g.fillStyle = PAL.paper;
+          g.font = '600 ' + (34 * LAY.typeS) + 'px ' + SERIF;
+          const words = SUBJ.name.split(' ');
+          words.slice(0, 2).forEach((wd, i) => g.fillText(wd, x + 26, y + 96 + i * 40));
+          g.font = '700 ' + (14 * LAY.typeS) + 'px ' + SANS; g.letterSpacing = (2 * LAY.typeS) + 'px';
+          g.globalAlpha = MA * (slide * 0.6);
+          g.fillText(SUBJ.role.toUpperCase().slice(0, 22), x + 26, y + H - 34);
+          g.letterSpacing = '0px';
+          g.restore();
+        }, LAY.cardS);
+      });
+      useGroup(g, G, 'photo', () => {
+        card(g, t, dur, A.x, A.y, 6, { x: 1, y: 0 }, (g, p) => {
+          const W = 360, H = 360, x = -W / 2, y = -H / 2;
+          const PP = () => pathSquircle(g, x, y, W, H, 4.2);
+          cast(g, PP, { blur: 36, dy: 14 });
+          g.save();
+          PP();
+          g.clip();
+          coverDraw(g, x, y, W, H, 1.06, p.px, p.py);
+          g.restore();
+          edge(g, PP);
+        }, LAY.cardS);
+      });
+    },
+    sfx(A, t0){ sig(A, t0, this.dur); }
+  },
+
+  /* ------------------------------------------------------------ 7 */
+  {
+    id: 'collage', label: 'Cutout collage', form: 'portrait card',
+    start: 20400, dur: 3000,
+    note: 'JOB: as scene 1, informal register — use for a viewer-submitted face or a person being characterised rather than credited. ' +
+          'FORM: cutout collage. Torn paper edge, tape strip, halftone band under the photo. Cutout craft is the strongest anti-AI-sameness signal in 2026 motion design and it is the only frame here that looks handmade. ' +
+          'PLACE: right third. MOTION: the tape lands first and the photo swings down from it, pivoting around the tape rather than the card centre. ' +
+          'HOLD: float with a slightly larger rotation than the other frames, hinged at the tape. ' +
+          'EXIT: swings off its pivot and drops. SOUND: project signature, drier — less air, more impact. ' +
+          'CUT: dropped a second tape strip on the lower right; two pieces of tape reads as a template.',
+    groups: [{ id: 'card', label: 'Collage portrait', anchor: seat('collage', 'card') }],
+    draw(g, t, P, G){
+      scrim(g, t, this.dur);
+      const A = seat(this.id, 'card');
+      useGroup(g, G, 'card', () => {
+        card(g, t, this.dur, A.x, A.y, 7, { x: 0, y: -1 }, (g, p) => {
+          const W = 470, H = 600, x = -W / 2, y = -H / 2;
+          const swing = E.outBack(win(p.bt, 120, 620), 1.5);
+          g.save();
+          g.translate(x + 70, y);
+          g.rotate((1 - swing) * -0.16);
+          g.translate(-(x + 70), -y);
+          const P0 = () => pathTorn(g, x, y, W, H);
+          cast(g, P0, { blur: 34, dy: 15 });
+          g.save();
+          P0();
+          g.fillStyle = PAL.paper; g.fill();
+          g.clip();
+          const IP = 18;
+          g.save();
+          g.beginPath(); g.rect(x + IP, y + IP, W - IP * 2, H - IP * 2 - 96); g.clip();
+          coverDraw(g, x + IP, y + IP, W - IP * 2, H - IP * 2 - 96, 1.02, p.px, p.py);
+          g.restore();
+          /* halftone band — print texture, deterministic grid */
+          const by = y + H - 96 - IP, bh = 40;
+          for (let cy2 = 0; cy2 < bh; cy2 += 9){
+            for (let cx2 = 0; cx2 < W - IP * 2; cx2 += 9){
+              const r = 3.4 * (1 - cy2 / bh);
+              if (r <= 0.2) continue;
+              g.fillStyle = 'rgba(13,17,20,0.55)';
+              g.beginPath(); g.arc(x + IP + cx2, by + cy2, r, 0, 7); g.fill();
+            }
+          }
+          g.restore();
+          const wr = E.outCubic(win(p.bt, 320, 800));
+          if (wr > 0.01){
+            g.save();
+            g.globalAlpha = MA * (wr);
+            g.fillStyle = PAL.ink;
+            g.font = '600 ' + (32 * LAY.typeS) + 'px ' + SERIF;
+            g.fillText(SUBJ.name, x + IP + 2, y + H - 46);
+            g.font = '700 ' + (13 * LAY.typeS) + 'px ' + SANS; g.letterSpacing = (2 * LAY.typeS) + 'px';
+            g.globalAlpha = MA * (wr * 0.62);
+            g.fillText(SUBJ.role.toUpperCase(), x + IP + 2, y + H - 22);
+            g.letterSpacing = '0px';
+            g.restore();
+          }
+          edge(g, P0, { w: 3, main: 'rgba(255,255,255,0.92)', outer: 'rgba(8,11,13,0.42)', inner: false });
+          /* tape */
+          const tp = E.outCubic(win(p.bt, 0, 260));
+          if (tp > 0.01){
+            g.save();
+            g.globalAlpha = MA * (0.86 * tp);
+            g.translate(x + 70, y + 6);
+            g.rotate(-17 * Math.PI / 180);
+            g.fillStyle = 'rgba(255,255,255,0.62)';
+            g.fillRect(-95, -22, 190 * tp, 44);
+            g.strokeStyle = 'rgba(13,17,20,0.10)'; g.lineWidth = 1;
+            g.strokeRect(-95, -22, 190 * tp, 44);
+            g.restore();
+          }
+          g.restore();
+        }, LAY.cardS);
+      });
+    },
+    sfx(A, t0){ sig(A, t0, this.dur, { lag: 10,
+      entry: { from: 136, to: 38, dur: 0.60, knock: 200, roomTop: 300, roomGain: 0.036 },
+      exitAir: { dur: 0.26, gain: 0.90, from: 1800, to: 520, bodyFrom: 820 } }); }
+  },
+
+  /* ------------------------------------------------------------ 8 */
+  {
+    id: 'cinema', label: 'Cinematic still', form: 'portrait card',
+    start: 23800, dur: 3000,
+    note: 'JOB: as scene 1, at maximum weight — the one to use when the person IS the point of the sentence. ' +
+          'FORM: cinematic still. 2.39:1 letterbox, moving grain, serif title card inside the frame. This is the "Director\'s Cut" register: a film title sequence paused on the best frame. ' +
+          'PLACE: lower band, wide. It is the only frame here that crosses the centre line, so it must land in a gap in the narration, not under a gesture. ' +
+          'MOTION: letterbox bars open from the centre to reveal the photo, then the name types on. ' +
+          'HOLD: float, parallax, and grain that re-phases every 42ms — the grain is what stops a wide static crop reading as a freeze frame. ' +
+          'EXIT: bars close back to centre, faster than they opened. SOUND: project signature, lower and slower. ' +
+          'CUT: dropped an anamorphic flare streak; it was the most template-looking element in the set.',
+    groups: [{ id: 'card', label: 'Cinematic still', anchor: seat('cinema', 'card') }],
+    draw(g, t, P, G){
+      scrim(g, t, this.dur);
+      const A = seat(this.id, 'card');
+      useGroup(g, G, 'card', () => {
+        card(g, t, this.dur, A.x, A.y, 8, { x: 0, y: 1 }, (g, p) => {
+          const W = 880, H = 368, x = -W / 2, y = -H / 2;
+          const open = E.outQuint(win(p.bt, 60, 700));
+          const vis = H * open;
+          const P0 = () => { g.beginPath(); g.rect(x, -vis / 2, W, vis); };
+          cast(g, P0, { blur: 52, dy: 20 });
+          g.save();
+          P0(); g.clip();
+          coverDraw(g, x, y, W, H, 1.08, p.px, p.py);
+          /* grain, re-phasing on a 42ms step so it lives without flickering */
+          const ph = Math.floor(p.t / 42) % 7;
+          g.save();
+          for (let i = 0; i < 900; i++){
+            const q = GRAIN[(i * 7 + ph * 311) % GRAIN.length];
+            g.globalAlpha = MA * (q.a * 0.7);
+            g.fillStyle = i % 2 ? '#FFFFFF' : '#000000';
+            g.fillRect(x + q.x * W, y + q.y * H, 1.6, 1.6);
+          }
+          g.restore();
+          const gr = g.createLinearGradient(x, y + H * 0.35, x, y + H);
+          gr.addColorStop(0, 'rgba(13,17,20,0)');
+          gr.addColorStop(1, 'rgba(13,17,20,0.72)');
+          g.fillStyle = gr; g.fillRect(x, y, W, H);
+          const nm = E.outCubic(win(p.bt, 420, 900));
+          if (nm > 0.01){
+            g.save();
+            g.globalAlpha = MA * (nm);
+            g.fillStyle = PAL.paper;
+            g.font = '600 ' + (46 * LAY.typeS) + 'px ' + SERIF;
+            g.fillText(SUBJ.name.slice(0, Math.ceil(SUBJ.name.length * nm)), x + 44, y + H - 66);
+            g.font = '700 ' + (15 * LAY.typeS) + 'px ' + SANS; g.letterSpacing = (3 * LAY.typeS) + 'px';
+            g.globalAlpha = MA * (nm * 0.7);
+            g.fillText(SUBJ.role.toUpperCase(), x + 46, y + H - 34);
+            g.letterSpacing = '0px';
+            g.restore();
+          }
+          g.restore();
+          edge(g, P0, { w: 4, main: 'rgba(244,241,234,0.80)', inner: false });
+          const bar = E.outQuint(win(p.bt, 60, 700));
+          if (bar > 0.005){
+            g.save();
+            g.globalAlpha = MA * (0.9);
+            g.strokeStyle = PAL.accent; g.lineWidth = 4; g.lineCap = 'butt';
+            g.beginPath();
+            g.moveTo(x, -vis / 2 - 2); g.lineTo(x + W * bar, -vis / 2 - 2);
+            g.moveTo(x + W, vis / 2 + 2); g.lineTo(x + W - W * bar, vis / 2 + 2);
+            g.stroke();
+            g.restore();
+          }
+        }, LAY.cineS);
+      });
+    },
+    sfx(A, t0){ sig(A, t0, this.dur, { lag: 70,
+      entry: { gain: 1.15, from: 88, to: 22, dur: 1.7, knock: 148, roomTop: 220, roomGain: 0.072 },
+      exitAir: { dur: 0.58, gain: 1.2, from: 2200, to: 300, bodyFrom: 1400 } }); }
+  }
+
+]};
+
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d', { alpha: true, willReadFrequently: true });
+const RATE = 48000;
+let cur = 0, playing = false, raf = null, t0 = 0, muted = false;
+/* `held` is where the playhead is parked when nothing is running — the frame
+   you are actually looking at. Pause, scrub and scene change all write it, and
+   play reads it, which is the whole of the transport's memory. */
+let held = 0, sfxGain = null;
+let voBuf = null, voEl = null, voSrc = null, ac = null;
+
+cv.width = PROJECT.w; cv.height = PROJECT.h;
+
+function scene(){ return PROJECT.scenes[cur]; }
+function groupsOf(sc){
+  if (!sc._g){
+    sc._g = {};
+    (sc.groups || []).forEach(gr => {
+      sc._g[gr.id] = { anchor: gr.anchor, label: gr.label || gr.id, dx: gr.dx || 0, dy: gr.dy || 0, scale: gr.scale === undefined ? 1 : gr.scale };
+    });
+  }
+  return sc._g;
+}
+let gsel = null, guides = true;
+function say(m){ $('status').textContent = m; }
+function actx(){ ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; }
+
+function paint(ms){
+  const sc = scene();
+  ctx.clearRect(0, 0, PROJECT.w, PROJECT.h);
+  sc.draw(ctx, ms, PROJECT, groupsOf(sc));
+  drawHud();
+  $('scrub').value = Math.round(ms);
+  $('tc').textContent = String(Math.round(ms)).padStart(4, '0') + ' / ' + sc.dur + ' ms';
+  if (voEl && !playing) { try { voEl.currentTime = (sc.start + ms) / 1000; } catch (e) {} }
+  const pv = $('plateVid');
+  if (!pv.hidden && !playing) { try { pv.currentTime = (sc.start + ms) / 1000; } catch (e) {} }
+  drawWave(ms);
+}
+
+function renderList(){
+  const box = $('sceneList');
+  box.innerHTML = '';
+  PROJECT.scenes.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.className = 'scene';
+    b.setAttribute('aria-current', i === cur);
+    b.innerHTML = '<b></b><span></span>';
+    b.querySelector('b').textContent = (i + 1) + '. ' + s.label;
+    b.querySelector('span').textContent = (s.start / 1000).toFixed(2) + 's · ' + s.dur + 'ms · ' + (s.form || '');
+    b.onclick = () => select(i);
+    box.appendChild(b);
+  });
+}
+function select(i){
+  cur = i; playing = false; cancelAnimationFrame(raf); killSfx(); held = 0;
+  const sc = scene();
+  $('scrub').max = sc.dur;
+  $('startMs').value = sc.start;
+  $('durMs').value = sc.dur;
+  renderList();
+  renderGroups();
+  paint(0);
+  syncPlay();
+}
+
+/* ---------- transport ----------
+   One button, three states: Play scene from the top, Pause where it stands,
+   Resume from there. A graphic is tuned by stopping on the frame that is wrong,
+   and a control that can only replay from zero makes you hunt for that frame
+   every time. */
+function killSfx(){
+  /* a cue is scheduled ahead on the audio clock, so pausing the picture does not
+     stop it — the whole thing already sits in the context's future. Ducking the
+     bus it was built on is the only way to take it back. */
+  if (sfxGain){
+    try { sfxGain.gain.cancelScheduledValues(0); sfxGain.gain.value = 0; sfxGain.disconnect(); } catch (e) {}
+    sfxGain = null;
+  }
+}
+function syncPlay(){
+  /* parked on the last frame is not a resume point — play from there restarts,
+     so the button has to say so or it is lying about what it will do */
+  const b = $('play'), d = scene().dur;
+  if (b) b.textContent = playing ? 'Pause' : (held > 0.5 && held < d - 1 ? 'Resume' : 'Play scene');
+}
+function pauseScene(){
+  if (!playing) return;
+  playing = false;
+  cancelAnimationFrame(raf);
+  killSfx();
+  if (voEl) voEl.pause();
+  const pv = $('plateVid'); if (!pv.hidden) pv.pause();
+  paint(held);
+  syncPlay();
+}
+function togglePlay(){ playing ? pauseScene() : playScene(); }
+
+function playScene(){
+  cancelAnimationFrame(raf);
+  killSfx();
+  const sc = scene();
+  let from = Math.max(0, Math.min(held, sc.dur));
+  if (from >= sc.dur - 1) from = 0;          /* parked on the last frame means replay */
+  playing = true;
+  t0 = performance.now() - from;
+  /* SOUND ONLY FROM THE TOP. A cue is a one-shot written against the scene's
+     start, and there is no way to enter it halfway: scheduling it with a
+     negative offset either dumps every past event at once or asks the audio
+     clock for a negative time, which throws. Picture and voiceover resume —
+     they can seek — and the cue waits for a run from zero. */
+  if (!muted && from < 30){
+    const A = { ctx: actx(), dest: actx().createGain() };
+    A.dest.gain.value = 1; A.dest.connect(A.ctx.destination);
+    sfxGain = A.dest;
+    if (sc.sfx) sc.sfx(A, A.ctx.currentTime + 0.03);
+  }
+  if (voEl){ voEl.currentTime = (sc.start + from) / 1000; voEl.play(); }
+  const pv = $('plateVid');
+  if (!pv.hidden){ pv.currentTime = (sc.start + from) / 1000; pv.play(); }
+  const step = now => {
+    if (!playing) return;
+    const ms = now - t0;
+    if (ms >= sc.dur){
+      held = sc.dur;
+      playing = false; killSfx();
+      if (voEl) voEl.pause(); if (!pv.hidden) pv.pause();
+      paint(sc.dur); syncPlay(); return;
+    }
+    held = ms;
+    paint(ms);
+    raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+  syncPlay();
+}
+
+/* ---------- groups ---------- */
+function renderGroups(){
+  const sc = scene(), gs = groupsOf(sc), box = $('groupChips');
+  box.innerHTML = '';
+  const ids = Object.keys(gs);
+  if (!ids.length){ box.innerHTML = '<span class="note" style="margin:0">This scene declares no groups.</span>'; gsel = null; return; }
+  if (!gsel || !gs[gsel]) gsel = ids[0];
+  ids.forEach(id => {
+    const b = document.createElement('button');
+    b.className = 'gchip';
+    b.type = 'button';
+    b.setAttribute('aria-pressed', id === gsel);
+    b.textContent = gs[id].label;
+    b.onclick = () => { gsel = id; renderGroups(); syncGroup(); paint(+$('scrub').value); };
+    box.appendChild(b);
+  });
+  syncGroup();
+}
+function syncGroup(){
+  const q = groupsOf(scene())[gsel];
+  if (!q) return;
+  $('gx').value = Math.round(q.dx);
+  $('gy').value = Math.round(q.dy);
+  $('gs').value = Math.round(q.scale * 100);
+  $('gsV').textContent = Math.round(q.scale * 100) + '%';
+}
+function drawHud(){
+  const h = $('hud'), g = h.getContext('2d');
+  g.clearRect(0, 0, PROJECT.w, PROJECT.h);
+  if (!guides) return;
+  const gs = groupsOf(scene());
+  Object.keys(gs).forEach(id => {
+    const q = gs[id], x = q.anchor.x + q.dx, y = q.anchor.y + q.dy, on = id === gsel;
+    g.strokeStyle = on ? '#2ED3B7' : 'rgba(255,255,255,.34)';
+    g.lineWidth = on ? 3 : 2;
+    g.beginPath(); g.arc(x, y, on ? 24 : 15, 0, Math.PI * 2); g.stroke();
+    g.beginPath();
+    g.moveTo(x - 40, y); g.lineTo(x - 9, y); g.moveTo(x + 9, y); g.lineTo(x + 40, y);
+    g.moveTo(x, y - 40); g.lineTo(x, y - 9); g.moveTo(x, y + 9); g.lineTo(x, y + 40);
+    g.stroke();
+    if (on){
+      g.fillStyle = '#2ED3B7';
+      g.font = '500 26px Archivo, sans-serif';
+      g.textAlign = 'center';
+      g.fillText(q.label, x, y - 46);
+    }
+  });
+}
+const hud = $('hud');
+let drag = null;
+hud.addEventListener('pointerdown', e => {
+  const gs = groupsOf(scene()), ids = Object.keys(gs);
+  if (!ids.length) return;
+  const r = hud.getBoundingClientRect(), k = PROJECT.w / r.width;
+  const px = (e.clientX - r.left) * k, py = (e.clientY - r.top) * k;
+  let best = gsel, bd = Infinity;
+  ids.forEach(id => {
+    const q = gs[id];
+    const d = Math.hypot(px - (q.anchor.x + q.dx), py - (q.anchor.y + q.dy));
+    if (d < bd){ bd = d; best = id; }
+  });
+  if (best !== gsel){ gsel = best; renderGroups(); }
+  drag = { x: e.clientX, y: e.clientY, dx: gs[gsel].dx, dy: gs[gsel].dy, k };
+  hud.setPointerCapture(e.pointerId);
+  hud.classList.add('dragging');
+  paint(+$('scrub').value);
+});
+hud.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const q = groupsOf(scene())[gsel];
+  q.dx = Math.round(drag.dx + (e.clientX - drag.x) * drag.k);
+  q.dy = Math.round(drag.dy + (e.clientY - drag.y) * drag.k);
+  syncGroup();
+  paint(+$('scrub').value);
+});
+hud.addEventListener('pointerup', e => { drag = null; hud.classList.remove('dragging'); });
+hud.addEventListener('pointercancel', () => { drag = null; hud.classList.remove('dragging'); });
+
+$('gx').oninput = e => { const q = groupsOf(scene())[gsel]; if (q){ q.dx = +e.target.value; paint(+$('scrub').value); } };
+$('gy').oninput = e => { const q = groupsOf(scene())[gsel]; if (q){ q.dy = +e.target.value; paint(+$('scrub').value); } };
+$('gs').oninput = e => {
+  const q = groupsOf(scene())[gsel];
+  if (!q) return;
+  q.scale = +e.target.value / 100;
+  $('gsV').textContent = e.target.value + '%';
+  paint(+$('scrub').value);
+};
+$('gReset').onclick = () => { const q = groupsOf(scene())[gsel]; if (q){ q.dx = 0; q.dy = 0; q.scale = 1; syncGroup(); paint(+$('scrub').value); } };
+$('gGuides').onclick = e => { guides = !guides; e.target.textContent = guides ? 'Hide guides' : 'Show guides'; drawHud(); };
+$('gCopy').onclick = async () => {
+  const gs = groupsOf(scene());
+  const lines = Object.keys(gs).map(id => {
+    const q = gs[id];
+    return "        { id: '" + id + "', label: '" + q.label + "', anchor: { x: " + q.anchor.x + ", y: " + q.anchor.y +
+      " }, dx: " + Math.round(q.dx) + ", dy: " + Math.round(q.dy) + ", scale: " + q.scale.toFixed(3).replace(/0+$/, '').replace(/\.$/, '') + " }";
+  });
+  const txt = '      groups: [\n' + lines.join(',\n') + '\n      ],';
+  try { await navigator.clipboard.writeText(txt); say('Offsets copied — paste over the groups block.'); }
+  catch { say('Copy blocked by the browser.'); }
+};
+
+/* ---------- waveform ---------- */
+function drawWave(ms){
+  const c = $('wave'), g = c.getContext('2d'), W = c.width, H = c.height;
+  g.clearRect(0, 0, W, H);
+  const sc = scene();
+  const span = voBuf ? voBuf.duration * 1000 : Math.max(8000, sc.start + sc.dur + 2000);
+  g.fillStyle = '#151A1D'; g.fillRect(0, 0, W, H);
+  if (voBuf){
+    const d = voBuf.getChannelData(0), step = Math.floor(d.length / W) || 1;
+    g.fillStyle = '#39424A';
+    for (let x = 0; x < W; x++){
+      let mx = 0;
+      for (let i = x * step; i < (x + 1) * step && i < d.length; i++){ const v = Math.abs(d[i]); if (v > mx) mx = v; }
+      const h = mx * (H - 8);
+      g.fillRect(x, (H - h) / 2, 1, Math.max(1, h));
+    }
+  }
+  PROJECT.scenes.forEach((s, i) => {
+    const x = s.start / span * W, w = Math.max(2, s.dur / span * W);
+    g.fillStyle = i === cur ? 'rgba(46,211,183,.30)' : 'rgba(255,255,255,.10)';
+    g.fillRect(x, 0, w, H);
+    g.fillStyle = i === cur ? '#2ED3B7' : '#6C7378';
+    g.fillRect(x, 0, 1.5, H);
+  });
+  const px = (sc.start + ms) / span * W;
+  g.fillStyle = '#fff'; g.fillRect(px, 0, 1, H);
+}
+$('wave').onclick = e => {
+  const r = e.target.getBoundingClientRect();
+  const span = voBuf ? voBuf.duration * 1000 : 10000;
+  const t = (e.clientX - r.left) / r.width * span;
+  let best = 0;
+  PROJECT.scenes.forEach((s, i) => { if (t >= s.start) best = i; });
+  select(best);
+  paint(clamp(t - PROJECT.scenes[best].start, 0, PROJECT.scenes[best].dur));
+};
+
+/* ---------- export ---------- */
+async function renderScene(sc){
+  const { w, h, fps } = PROJECT;
+  const total = Math.max(1, Math.round(fps * sc.dur / 1000));
+  const off = document.createElement('canvas');
+  off.width = w; off.height = h;
+  const g = off.getContext('2d', { alpha: true, willReadFrequently: true });
+  const chunks = [];
+  for (let i = 0; i < total; i++){
+    g.clearRect(0, 0, w, h);
+    sc.draw(g, i * 1000 / fps, PROJECT, groupsOf(sc));
+    const img = g.getImageData(0, 0, w, h);
+    chunks.push(encodeQtrleFrame(new Uint8Array(img.data.buffer), w, h));
+    if (i % 3 === 0){ say(sc.label + ' — frame ' + (i + 1) + '/' + total); await new Promise(r2 => setTimeout(r2)); }
+  }
+  const nS = Math.ceil(RATE * sc.dur / 1000);
+  const oc = new OfflineAudioContext(2, nS, RATE);
+  const master = oc.createGain(); master.gain.value = 1; master.connect(oc.destination);
+  if (sc.sfx) sc.sfx({ ctx: oc, dest: master }, 0);
+  const buf = await oc.startRendering();
+  const pcm = floatToPcm16([buf.getChannelData(0), buf.getChannelData(buf.numberOfChannels > 1 ? 1 : 0)]);
+  return new Blob(muxMov(chunks, w, h, fps, pcm, RATE, 2), { type: 'video/quicktime' });
+}
+function save(blob, name){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+async function guard(fn){
+  document.querySelectorAll('button').forEach(b => b.disabled = true);
+  try { await fn(); } catch (e){ say('Failed: ' + e.message); }
+  document.querySelectorAll('button').forEach(b => b.disabled = false);
+}
+$('dlOne').onclick = () => guard(async () => {
+  const sc = scene();
+  const blob = await renderScene(sc);
+  save(blob, String(cur + 1).padStart(2, '0') + '_' + slug(sc.label) + '.mov');
+  say('Saved ' + (blob.size / 1048576).toFixed(1) + ' MB.');
+});
+$('dlAll').onclick = () => guard(async () => {
+  for (let i = 0; i < PROJECT.scenes.length; i++){
+    const sc = PROJECT.scenes[i];
+    const blob = await renderScene(sc);
+    save(blob, String(i + 1).padStart(2, '0') + '_' + slug(sc.label) + '.mov');
+    await new Promise(r => setTimeout(r, 700));
+  }
+  say('All ' + PROJECT.scenes.length + ' scenes exported.');
+});
+$('muteSfx').onclick = e => { muted = !muted; e.target.textContent = muted ? 'Unmute preview' : 'Mute preview'; };
+
+/* ---------- inputs ---------- */
+$('plate').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const url = URL.createObjectURL(f);
+  const img = $('plateImg'), vid = $('plateVid');
+  if (f.type.startsWith('video')){ vid.src = url; vid.hidden = false; img.hidden = true; }
+  else { img.src = url; img.hidden = false; vid.hidden = true; }
+  $('checker').style.display = 'none';
+};
+
+/* ---------- subject ---------- */
+$('subj').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const im = new Image();
+  im.onload = () => { SUBJ.img = im; paint(+$('scrub').value); say('Photo loaded — ' + im.naturalWidth + '\u00D7' + im.naturalHeight + '.'); };
+  im.src = URL.createObjectURL(f);
+};
+$('sname').value = SUBJ.name;
+$('srole').value = SUBJ.role;
+$('sname').oninput = e => { SUBJ.name = e.target.value; paint(+$('scrub').value); };
+$('srole').oninput = e => { SUBJ.role = e.target.value; paint(+$('scrub').value); };
+$('sfx').oninput = e => { SUBJ.fx = +e.target.value / 100; paint(+$('scrub').value); };
+$('sfy').oninput = e => { SUBJ.fy = +e.target.value / 100; paint(+$('scrub').value); };
+$('szoom').oninput = e => { SUBJ.zoom = +e.target.value / 100; $('szV').textContent = SUBJ.zoom.toFixed(2); paint(+$('scrub').value); };
+
+function setAllDur(ms){
+  let at = 0;
+  PROJECT.scenes.forEach(sc => { sc.dur = ms; sc.start = at; at += ms + 400; });
+  $('durMs').value = ms;
+  $('scrub').max = ms;
+  $('scrub').value = 0;
+  ['dur1','dur2','dur3'].forEach(id => $(id).style.borderColor = '');
+  $('dur' + Math.round(ms / 1000)).style.borderColor = 'var(--accent, #2ED3B7)';
+  renderList(); paint(0);
+  say('All frames set to ' + (ms / 1000) + 's.');
+}
+$('dur1').onclick = () => setAllDur(1000);
+$('dur2').onclick = () => setAllDur(2000);
+$('dur3').onclick = () => setAllDur(3000);
+$('mixS').oninput = e => { SHADOW = +e.target.value / 100; $('mixSV').textContent = e.target.value + '%'; paint(+$('scrub').value); };
+$('mixC').oninput = e => { SCRIM = +e.target.value / 100; $('mixCV').textContent = e.target.value + '%'; paint(+$('scrub').value); };
+$('mixD').oninput = e => { DRIFT = +e.target.value / 100; $('mixDV').textContent = e.target.value + '%'; paint(+$('scrub').value); };
+$('fBg').value = SUBJ.bg;
+$('fBg').onchange = e => { SUBJ.bg = e.target.value; paint(+$('scrub').value); };
+$('fVig').oninput = e => { SUBJ.bgVig = +e.target.value / 100; $('fVigV').textContent = e.target.value + '%'; paint(+$('scrub').value); };
+$('fVigD').oninput = e => { SUBJ.bgVigD = +e.target.value / 100; $('fVigDV').textContent = e.target.value + '%'; paint(+$('scrub').value); };
+
+/* ---------- palette ----------
+   This build's note is "ink, paper, one accent. Nothing else." — so three of the
+   nine roles land and the other six are declined on purpose. paper is the card
+   stock and the border edge() draws around it are the same element, so there is
+   no separate metal to spend lo or hi on, and inventing one would give the set a
+   fourth colour it was designed without. The backdrop takes bg2, the value the
+   palette puts UNDER its base, so the plate stays behind the tile rather than
+   competing with it. */
+const CIN = { cInk: 'ink', cPaper: 'paper', cAccent: 'accent', cBack: 'back' };
+const syncSwatches = () => Object.keys(CIN).forEach(id => { $(id).value = PAL[CIN[id]]; });
+Object.keys(CIN).forEach(id => {
+  const el = $(id), k = CIN[id];
+  el.value = PAL[k];
+  el.oninput = e => {
+    PAL[k] = e.target.value;
+    /* a hand-picked colour leaves the palette behind — the rail naming a scheme
+       one field no longer belongs to is a lie */
+    if (SUBJ.palette !== 'custom'){ SUBJ.palette = 'custom'; $('fPal').value = 'custom'; showPal(); }
+    paint(+$('scrub').value);
+  };
+});
+function applyPal(id){
+  SUBJ.palette = id;
+  const P = KHPALBY(id);
+  if (P){
+    PAL.paper  = P.tile;
+    PAL.ink    = P.ink;
+    PAL.accent = P.accent;
+    PAL.back   = P.bg2;
+    syncSwatches();
+  }
+  showPal();
+  paint(+$('scrub').value);
+}
+function showPal(){
+  const P = KHPALBY(SUBJ.palette), box = $('fSwatch');
+  box.innerHTML = '';
+  (P ? [P.bg2, P.tile, P.ink, P.accent] : [PAL.back, PAL.paper, PAL.ink, PAL.accent]).forEach(c => {
+    const d = document.createElement('span');
+    d.style.cssText = 'width:20px;height:20px;border-radius:4px;border:1px solid rgba(0,0,0,.14);background:' + c;
+    box.appendChild(d);
+  });
+  $('fPalNote').textContent = P ? P.scheme : 'As built.';
+}
+(function(){
+  const sel = $('fPal');
+  const mk = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); };
+  mk('custom', 'Custom — as built');
+  KHPAL.forEach(P => mk(P.id, P.name));
+  sel.value = SUBJ.palette;
+  sel.onchange = e => applyPal(e.target.value);
+  showPal();
+})();
+
+$('mixW').oninput = e => { MIX.entry = +e.target.value / 100; $('mixWV').textContent = e.target.value + '%'; };
+$('mixB').oninput = e => { MIX.exit = +e.target.value / 100; $('mixBV').textContent = e.target.value + '%'; };
+
+/* ---------- frame ----------
+   9:16 is not a crop of 16:9. Every seat in this build was chosen against a
+   1920 frame that has thirds worth using; 1080 has none, so the cards centre on
+   the frame instead of sitting beside the speaker, and they have to grow — a
+   card that occupied 28% of a 1920 width occupies 50% of a 1080 one only if it
+   is left alone, which is not enough to carry a face on a phone. The one scene
+   that seats two tiles side by side stacks them, because 1080 across cannot
+   hold a portrait tile and a label tile and leave either of them legible. */
+function setOrientation(v){
+  SUBJ.vertical = !!v;
+  PROJECT.w = v ? 1080 : 1920;
+  PROJECT.h = v ? 1920 : 1080;
+  cv.width = PROJECT.w; cv.height = PROJECT.h;
+  hud.width = PROJECT.w; hud.height = PROJECT.h;
+  /* aspect-ratio alone is not enough: the box is width:100% with max-height,
+     so a 9:16 ratio gets clipped and the preview renders squashed */
+  const st = document.querySelector('.stageBox');
+  if (st){
+    st.style.aspectRatio = PROJECT.w + ' / ' + PROJECT.h;
+    st.style.width  = PROJECT.h > PROJECT.w ? 'auto' : '100%';
+    st.style.height = PROJECT.h > PROJECT.w ? '100%' : 'auto';
+  }
+  SAFE = { x: Math.round(PROJECT.w * 0.05), y: Math.round(PROJECT.h * 0.05),
+           w: Math.round(PROJECT.w * 0.90), h: Math.round(PROJECT.h * 0.90) };
+  /* the single-card scenes take the centre line — there is no third to hide in */
+  LAY.cardX = v ? 540 : 1400;
+  /* upper-middle, so the card and the name block under it clear the bottom 12%
+     where the platform's own UI sits */
+  LAY.cardY = v ? 820 : 470;
+  /* the card has to own most of the width or the face is a stamp; 1.42 puts a
+     540px body at ~770px, about 71% of the frame */
+  LAY.cardS = v ? 1.42 : 1.00;
+  /* type follows the card at 0.78 of its growth — scaling it with the card
+     would swallow the frame, leaving it alone would strand it inside a bigger
+     card. Net 1.10x the horizontal px size. */
+  LAY.typeS = v ? 1.10 : 1.00;
+  /* the bento pair stops being a pair across and becomes a pair down */
+  LAY.bPhotoX = v ? 540 : 1330;
+  LAY.bPhotoY = v ? 700 : 480;
+  LAY.bLabelX = v ? 540 : 1600;
+  LAY.bLabelY = v ? 1200 : 480;
+  /* stacked, the label reads as a plaque under the photo rather than a column
+     beside it, so it goes wide and shallow */
+  LAY.bLabelW = v ? 430 : 250;
+  LAY.bLabelH = v ? 200 : 360;
+  /* the label still slides out from behind the photo; behind is now above */
+  LAY.bSlideX = v ? 0 : 150;
+  LAY.bSlideY = v ? 150 : 0;
+  /* the letterbox is the only wide graphic in the set, so it takes the lower
+     band on its own and still stops short of the UI strip */
+  LAY.cineX = v ? 540 : 960;
+  LAY.cineY = v ? 1180 : 760;
+  /* the one card that does not grow: 880px of band is already 81% of a 1080
+     width, and any more of it lands outside the safe box */
+  LAY.cineS = 1.00;
+  /* float is written in absolute px, and the same 15px wander is a much larger
+     fraction of a 1080 width; left at 100% the cards visibly roam */
+  DRIFT = v ? 0.80 : 1.00;
+  $('mixD').value = Math.round(DRIFT * 100);
+  $('mixDV').textContent = Math.round(DRIFT * 100) + '%';
+  /* a plate cut to the graphic reads as a sticker in 9:16 — the plate has to BE
+     the composition. The 16:9 choice is remembered so flipping back does not
+     silently redesign the horizontal cut. */
+  if (v){
+    if (SUBJ.bg !== 'full'){ SUBJ._bgWas = SUBJ.bg; SUBJ.bg = 'full'; }
+  } else if (SUBJ._bgWas !== undefined){
+    SUBJ.bg = SUBJ._bgWas; SUBJ._bgWas = undefined;
+  }
+  if ($('fBg')) $('fBg').value = SUBJ.bg;
+  /* re-seat every scene, not just the current one, and drop the live offsets —
+     a nudge measured against 1920 says nothing about 1080. _g must be cleared
+     too: groupsOf caches the anchor object on first draw. */
+  PROJECT.scenes.forEach(s => {
+    (s.groups || []).forEach(gr => { gr.anchor = seat(s.id, gr.id); gr.dx = 0; gr.dy = 0; });
+    s._g = null;
+  });
+  renderGroups();
+  paint(+$('scrub').value || 0);
+}
+$('fOrient').value = SUBJ.vertical ? '1' : '0';
+$('fOrient').onchange = e => setOrientation(+e.target.value === 1);
+
+$('vo').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const url = URL.createObjectURL(f);
+  voEl = new Audio(url);
+  voBuf = await actx().decodeAudioData(await f.arrayBuffer());
+  paint(+$('scrub').value);
+};
+$('startMs').onchange = e => { scene().start = +e.target.value; renderList(); paint(+$('scrub').value); };
+$('durMs').onchange = e => { scene().dur = +e.target.value; $('scrub').max = scene().dur; renderList(); paint(0); };
+/* dragging the scrub bar is a pause: it moves the playhead, and the playhead
+   is the thing play resumes from */
+$('scrub').oninput = e => {
+  if (playing) pauseScene();
+  held = +e.target.value;
+  paint(held);
+  syncPlay();
+};
+$('play').onclick = togglePlay;
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  if (e.code === 'BracketRight'){ e.preventDefault(); select(Math.min(cur + 1, PROJECT.scenes.length - 1)); }
+  if (e.code === 'BracketLeft'){ e.preventDefault(); select(Math.max(cur - 1, 0)); }
+  const q = groupsOf(scene())[gsel];
+  if (q && e.code.startsWith('Arrow')){
+    e.preventDefault();
+    const n = e.shiftKey ? 10 : 1;
+    if (e.code === 'ArrowLeft') q.dx -= n;
+    if (e.code === 'ArrowRight') q.dx += n;
+    if (e.code === 'ArrowUp') q.dy -= n;
+    if (e.code === 'ArrowDown') q.dy += n;
+    syncGroup();
+    paint(+$('scrub').value);
+  }
+});
+
+(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => select(0));
+</script>
+</body>
+</html>
